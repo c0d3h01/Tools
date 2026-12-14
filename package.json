@@ -32,7 +32,7 @@
     "@expo-google-fonts/noto-sans-jp": "^0.4.4",
     "@expo-google-fonts/noto-sans-kr": "^0.4.4",
     "@expo-google-fonts/noto-sans-sc": "^0.4.4",
-    "@types/node": "^22.20.7",
+    "@types/node": "^26.6.12",
     "astro": "^7.4.14",
     "playwright": "^1.63.0",
     "svelte": "^5.60.2",
