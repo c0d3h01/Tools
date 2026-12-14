@@ -9,7 +9,6 @@ summary: Our best protection is the design itself. Your files are processed in y
 
 - **Processing on your device.** Every PDF tool runs in your browser tab. PDF.js, pdf-lib, qpdf (compiled to WebAssembly) and Tesseract run in web workers loaded from this site's own origin. The file is read from your disk into memory, and the result is offered to you as a download. It is never uploaded.
 - **A static site.** The website is a set of static files served by Cloudflare. It has no accounts, no database and no stored user content.
-- **One small server.** A Cloudflare Worker answers only the optional features that need a server: AI answers and summaries, which receive extracted text and never the PDF, and web page capture, which receives a public URL. It stores nothing it is sent, and it limits how many requests each IP address can make.
 
 ## Protections in the browser
 
@@ -22,7 +21,6 @@ summary: Our best protection is the design itself. Your files are processed in y
 ## What this does not protect against
 
 - **A compromised device.** If your device or browser is compromised, by malware or a malicious extension, files you open anywhere can be read. Tools cannot protect against that.
-- **Features that use a server.** The AI tools send the text of your document, not the file, to Cloudflare Workers AI. Use them only for documents whose text you're comfortable sending.
 - **Password strength.** Protecting a PDF uses AES-256, but a weak password can still be guessed.
 - **Signatures.** Tools adds a visible signature image. It is not a cryptographic digital signature and does not prove who signed or that the file is unchanged.
 
@@ -38,7 +36,7 @@ We aim to acknowledge a report within 3 working days and to share an assessment 
 
 ### In scope
 
-- The website and its client-side code, and the Worker at `/api/*`.
+- The website and its client-side code, including the local engine.
 - This repository's code, build scripts and continuous integration.
 - Content Security Policy bypasses, cross-site scripting, data exfiltration from a processed file, redaction that leaves recoverable content, and injection through crafted PDFs.
 
@@ -58,7 +56,7 @@ We won't pursue legal action, or ask anyone else to, for security research that:
 - stops as soon as it confirms a problem, and doesn't keep or share any data it reached;
 - gives us reasonable time to fix the problem before you publish anything.
 
-If you're unsure whether something is allowed, ask in a private report first. This safe harbour covers only Tools. It cannot authorise testing of Cloudflare, jsDelivr or any other company's systems.
+If you're unsure whether something is allowed, ask in a private report first. This safe harbour covers only Tools. It cannot authorise testing of Cloudflare or any other company's systems.
 
 ## Supported versions
 

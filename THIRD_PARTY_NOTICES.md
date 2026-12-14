@@ -1,8 +1,7 @@
 # Third-party notices
 
 Tools itself is licensed under the Apache License 2.0 (see `LICENSE`). The
-components below are shipped to browsers as part of the site, or run in the
-Cloudflare Worker. Their own licenses apply to them, not to Tools' code.
+components below are shipped to browsers or used for local integrations.
 Full license texts are included in each package in `node_modules` and in the
 built assets' license comments.
 
@@ -28,19 +27,7 @@ Copyright 2022 The Noto Project Authors (https://github.com/notofonts).
 | Svelte | 5 | MIT | https://github.com/sveltejs/svelte |
 | Astro (build tool; island runtime ships to the browser) | 7 | MIT | https://github.com/withastro/astro |
 
-Tesseract language data (`*.traineddata`) is downloaded at run time from
-jsDelivr (`@tesseract.js-data/*`) and is licensed Apache-2.0 by the Tesseract
-project.
-
-## Worker
-
-| Component | License | Source |
-| --- | --- | --- |
-| Hono | MIT | https://github.com/honojs/hono |
-
-Workers AI models are provided by Cloudflare under their own model licenses;
-the default (`AI_MODEL` in `wrangler.jsonc`) is Meta Llama 3.3, under the Llama
-3.3 Community License.
+Tesseract language data is bundled from @tesseract.js-data packages under Apache-2.0.
 
 ## Icons
 

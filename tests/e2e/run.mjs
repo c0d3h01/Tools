@@ -3,9 +3,8 @@
 //   npm run build && npm run test:e2e
 //   BASE_URL=https://staging.example npm run test:e2e   (skip the local server)
 //
-// The local server is `astro preview` (static files only, no /api), so AI
-// features exercise their on-device fallbacks; tools that need the API are
-// expected to report it as unavailable. Screenshots land in test-results/e2e.
+// Some browsers cannot install local translation packs. Check the
+// actionable unavailable state on those platforms. Results land in test-results/e2e.
 import { spawn } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -214,7 +213,7 @@ async function main() {
   const all = cases(fx);
   const ids = only.length ? only : Object.keys(all);
   const { base, stop } = await serve();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.TOOLS_CHROMIUM });
   const results = [];
   const kept = {};
   try {

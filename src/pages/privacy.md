@@ -7,9 +7,8 @@ summary: Tools is designed so that we never receive your documents. This policy 
 
 ## The short version
 
-- **Your files are not uploaded.** Every tool except the AI tools and web capture runs entirely in your browser tab. The file is read from your disk into the tab's memory, processed there and handed back to you as a download.
+- **Your files are not uploaded.** Every tool runs entirely in your browser tab. The file is read from your disk into the tab's memory, processed there and handed back to you as a download.
 - **No accounts, no analytics, no advertising, no cookies.** We do not profile you and we do not sell or share personal information.
-- **Two optional features send data to a service**, only when you use them: the AI tools (extracted text) and web capture (a web address or HTML). Each is described below.
 - **Our hosting provider sees basic request data**, such as your IP address, as any website host does. We use it only to run, protect and rate-limit the service.
 
 ## Who we are
@@ -26,30 +25,22 @@ When you open a tool, your browser downloads Tools' program code (for example pd
 
 ## Data that leaves your device
 
-### AI tools: AI Summarizer, Translate PDF and Ask a PDF
+### On-device translation
 
-These tools read your document on your device and then send **extracted text only**, never the file, to Tools' API, which passes it to [Cloudflare Workers AI](https://www.cloudflare.com/trust-hub/privacy-and-data-protection/) to generate the summary, translation or answer. For Ask a PDF, only the passages that best match your question are sent, together with the question. The text is processed to produce a response and is not stored by Tools. Cloudflare acts as our service provider (processor) and states that it does not use customer content sent to Workers AI to train models. If the service is unavailable, the summary and chat tools fall back to simpler methods that run on your device.
-
-### Web capture: HTML to PDF
-
-HTML files you choose are converted on your device. If you enter a web address, or ask for high-fidelity rendering, the address or the HTML is sent to Tools' API and to Cloudflare Browser Run, which opens it in a headless browser, prints it to PDF and returns the file. Nothing is kept after the response is sent.
+Your browser may download a language pack. It translates text locally. Summaries, document search and saved HTML conversion also run locally.
 
 ### OCR language data
 
-The first time you use OCR in a language, your browser downloads the language data file from the jsDelivr content delivery network. Your scans are not sent; jsDelivr receives an ordinary request for a public file, including your IP address, under [its own privacy policy](https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net).
+OCR downloads public language data from this site. Scans stay in your browser.
 
 ### Hosting and security logs
 
-Tools is served by Cloudflare. Like any web host, Cloudflare processes technical information about each request, including your IP address, the time, the address requested, your browser's user-agent string and the response status, in order to deliver the site and protect it from abuse. For Tools' API we additionally:
-
-- use your IP address, transiently, to apply rate limits so that one visitor cannot exhaust the service for others;
-- keep operational logs and error traces (request path, status, timing and error messages) for a short period set by Cloudflare, to diagnose faults. **Request bodies, and therefore your text, are not logged.**
+Tools is served by Cloudflare. Like any web host, Cloudflare processes technical information about each request, including your IP address, the time, the address requested, your browser's user-agent string and the response status, in order to deliver the site and protect it from abuse.
 
 ## Legal bases (EU and UK)
 
 Where the GDPR or UK GDPR applies, we rely on:
 
-- **performing the service you ask for** (Article 6(1)(b)) when you use an AI tool or web capture;
 - **our legitimate interests** (Article 6(1)(f)) in operating a secure, reliable service, for hosting and security logs and rate limiting.
 
 We do not make decisions about you based solely on automated processing.
@@ -58,8 +49,7 @@ We do not make decisions about you based solely on automated processing.
 
 | Recipient | What | Why |
 | --- | --- | --- |
-| Cloudflare, Inc. | Request data; extracted text for AI tools; addresses or HTML for web capture | Hosting, security, AI inference and page rendering |
-| jsDelivr | Requests for OCR language files | Delivering public files |
+| Cloudflare, Inc. | Technical request data | Hosting and security |
 
 We do not sell personal information, share it for cross-context behavioural advertising, or give it to data brokers.
 
@@ -70,7 +60,6 @@ Cloudflare operates a global network, so request data may be processed outside y
 ## How long we keep data
 
 - **Documents:** never received, so never kept.
-- **AI and web-capture inputs:** processed to produce the response, then discarded.
 - **Operational logs:** kept only for the short retention period of Cloudflare's logging service, then deleted automatically.
 
 ## Your rights

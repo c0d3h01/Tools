@@ -7,7 +7,7 @@ summary: These terms cover your use of the hosted Tools website. The source code
 
 ## 1. About these terms
 
-These terms of use ("Terms") apply to the Tools website and the tools, pages and API it provides (together, the "Service"). The Service is provided by the Tools project, maintained by Harshal Sawant and contributors ("we", "us"). By using the Service you agree to these Terms. If you do not agree, do not use the Service.
+These terms of use ("Terms") apply to the Tools website and the tools and pages it provides (together, the "Service"). The Service is provided by the Tools project, maintained by Harshal Sawant and contributors ("we", "us"). By using the Service you agree to these Terms. If you do not agree, do not use the Service.
 
 If you use the Service on behalf of an organisation, you confirm that you are allowed to accept these Terms for it.
 
@@ -21,7 +21,6 @@ The Service is free. We may add, change or remove features, and we may suspend o
 
 You keep all rights in the documents you work on. Because files are processed on your device, we do not receive them and claim no rights in them.
 
-For the optional AI and web-capture features, you grant us only the permission needed to send the text, address or HTML you provide to our service providers to produce your result, as described in the Privacy policy.
 
 You are responsible for having the right to use, modify and convert the documents you work with, and for keeping your own copies. Always keep a copy of the original before you edit, redact or compress a file.
 
@@ -31,7 +30,7 @@ You must use the Service lawfully and in line with the [Acceptable use policy](/
 
 ## 5. AI features
 
-The AI Summarizer, Translate PDF and Ask a PDF tools use machine-learning models. Their output can be incomplete, out of date or wrong, and may misstate what a document says even when it cites a page. AI output is not legal, medical, financial or other professional advice. Check important information against the original document before you rely on it.
+Summaries and PDF search use text ranking. Translation uses a local language model. Their output can be incomplete, out of date or wrong, and may misstate what a document says even when it cites a page. AI output is not legal, medical, financial or other professional advice. Check important information against the original document before you rely on it.
 
 ## 6. Redaction, signatures and security features
 
@@ -49,7 +48,7 @@ You can support the project through [GitHub Sponsors](https://github.com/sponsor
 
 ## 9. Third-party services
 
-Some features rely on services run by others, such as Cloudflare and jsDelivr. Your use of those services may also be subject to their terms. We are not responsible for third-party services or websites that the Service links to.
+Some features rely on services run by others, such as Cloudflare. Your use of those services may also be subject to their terms. We are not responsible for third-party services or websites that the Service links to.
 
 ## 10. Disclaimer
 
@@ -67,7 +66,7 @@ We may update these Terms from time to time. We will change the date at the top 
 
 ## 13. Ending your use
 
-You can stop using the Service at any time. We may block access to the Service, or to its API, for anyone who breaks these Terms or the Acceptable use policy.
+You can stop using the Service at any time. We may block access to the Service, for anyone who breaks these Terms or the Acceptable use policy.
 
 ## 14. General
 

@@ -1,6 +1,6 @@
 # Architecture
 
-Tools is a static Astro site with Svelte islands. All document and image work happens in the browser. A small Cloudflare Worker serves the site and answers `/api` for the few features that need a server.
+Tools is a static Astro site with Svelte islands. All document and image work happens in the browser.
 
 ```
  catalog (what tools exist)          engine (what tools do)
@@ -11,7 +11,7 @@ Tools is a static Astro site with Svelte islands. All document and image work ha
                                 │
                      src/engine/client.ts
                        ├── Web Worker (worker.ts): pdf-lib, fflate, qpdf, OffscreenCanvas
-                       └── main thread: pdf.js, tesseract.js, DOMParser, fetch to /api
+                       └── main thread: pdf.js, tesseract.js, DOMParser
 ```
 
 ## The catalog
@@ -66,15 +66,9 @@ Keep helpers pure where possible. Pure code runs in Vitest under Node; anything 
 - **Trim** reads the border colour from the four corners and finds the content box with a tolerance.
 - **Remove photo data** is lossless for JPEG, PNG and WebP (`util/metadata.ts` drops the metadata segments and copies pixel data byte for byte). A rotated JPEG keeps a tiny orientation-only EXIF block so it still displays upright.
 
-## The server
+## Local execution
 
-`worker/index.ts` is the Cloudflare Worker. It serves the static build and handles:
-
-- `/api/ai/summarize`, `/api/ai/translate`, `/api/ai/chat`: Workers AI. Only extracted text is sent, never the file.
-- `/api/render/pdf`: HTML to PDF through Browser Run, for web addresses and high-fidelity mode.
-- `/api/health`.
-
-`worker/guard.ts` checks the request origin, applies per-client rate limits and caps request sizes. The site works without the Worker: AI tools fall back to on-device summaries or report that the service is unavailable.
+The static build has no processing endpoints. The CLI and MCP adapter use Playwright to load the compiled browser engine from disk. See [integration instructions](../public/integrations.md). Locale-specific pages and search indexes use the same tool IDs and option values as the engine.
 
 ## Styling
 

@@ -1,5 +1,4 @@
 import { PDFDocument } from "@cantoo/pdf-lib";
-import { post, postJSON, sseTokens } from "../api";
 import { ToolError, invalid, throwIfAborted } from "../errors";
 import { Flow, heading, para, textBlocks, type Block, type Paragraph, type Span, type TableCell } from "../layout/flow";
 import { savePdf } from "../pdf/open";
@@ -105,33 +104,18 @@ export const summarize: ToolRun = async ([f], options, ctx) => {
   const text = pages.map((p) => p.text).join("\n");
   const length = (["short", "medium", "long"].includes(String(options.length)) ? options.length : "medium") as keyof typeof COUNTS;
   const bullets = options.style === "bullets";
-  let summary: string;
-  let engine: string;
   const local = () => {
     const picked = extractiveSummary(text, COUNTS[length]);
     return bullets ? picked.map((s) => `- ${s}`).join("\n") : picked.join(" ");
   };
-  if (options.engine === "local") {
-    summary = local();
-    engine = "On this device (extractive)";
-  } else {
-    ctx.progress({ label: "Asking Workers AI" });
-    try {
-      const res = await postJSON<{ summary: string }>("/ai/summarize", { text: text.slice(0, 48_000), length, style: options.style, language: options.language ?? "auto" }, ctx.signal);
-      summary = res.summary.trim();
-      engine = text.length > 48_000 ? "Workers AI (first 48,000 characters)" : "Workers AI";
-    } catch (e) {
-      if (e instanceof ToolError && e.code === "cancelled") throw e;
-      summary = local();
-      engine = `On this device — ${(e as Error).message}`;
-    }
-  }
+  const summary = local() || text.trim().slice(0, 1200);
+  const engine = "On this device (extractive)";
   if (!summary) throw new ToolError("empty", "No summary could be produced from this text.");
   const title = `Summary · ${stem(f!.name)}`;
   return {
     files: [file(named(f!.name, "summary", "pdf"), await textToPdf(title, textBlocks(summary)), "pdf"), textFile(named(f!.name, "summary", "md"), `# ${title}\n\n${summary}\n`, "md")],
     report: [
-      { label: "Engine", value: engine, tone: engine.startsWith("On this device —") ? "warn" : "neutral" },
+      { label: "Engine", value: engine, tone: "neutral" },
       { label: "Source", value: `${text.length.toLocaleString("en-US")} characters` },
     ],
     text: summary,
@@ -140,8 +124,25 @@ export const summarize: ToolRun = async ([f], options, ctx) => {
 
 /* ------------------------------------------------------------ translate */
 
-const BATCH_CHARS = 7_500;
-const BATCH_SEGMENTS = 24;
+interface LocalTranslator {
+  translate(text: string, options: { signal: AbortSignal }): Promise<string>;
+  destroy(): void;
+}
+
+async function translator(sourceLanguage: string, targetLanguage: string, signal: AbortSignal) {
+  const api = (globalThis as typeof globalThis & {
+    Translator?: { create(options: {sourceLanguage: string; targetLanguage: string; signal: AbortSignal}): Promise<LocalTranslator> };
+  }).Translator;
+  if (!api) throw new ToolError("unsupported", "Translation is not available here. Use a desktop browser with on-device Translator support.");
+  if (sourceLanguage === targetLanguage) throw invalid("Choose two different languages.");
+  try {
+    return await api.create({ sourceLanguage, targetLanguage, signal });
+  } catch {
+    throwIfAborted(signal);
+    throw new ToolError("unsupported", "Local translation is not available for this language pair. Check browser support and download the language pack.");
+  }
+}
+
 const SEGMENT_CHARS = 3_800;
 
 /** Splits text over the per-segment limit at sentence boundaries. */
@@ -154,7 +155,12 @@ function splitLong(s: string): string[] {
       out.push(cur);
       cur = "";
     }
-    cur = cur ? `${cur} ${part}` : part.slice(0, SEGMENT_CHARS);
+    cur = cur ? `${cur} ${part}` : part;
+    while (cur.length > SEGMENT_CHARS) {
+      const end = /[\uD800-\uDBFF]/.test(cur[SEGMENT_CHARS - 1]!) ? SEGMENT_CHARS - 1 : SEGMENT_CHARS;
+      out.push(cur.slice(0, end));
+      cur = cur.slice(end);
+    }
   }
   if (cur) out.push(cur);
   return out;
@@ -163,6 +169,17 @@ function splitLong(s: string): string[] {
 export const translate: ToolRun = async ([f], options, ctx) => {
   const target = String(options.target ?? "");
   if (!target) throw invalid("Choose a language to translate into.");
+  // Starting a language pack download requires transient user activation.
+  ctx.progress({ label: "Preparing local language pack" });
+  const model = await translator(String(options.source ?? "en"), target, ctx.signal);
+  try {
+    return await translateDocument(f!, options, ctx, target, model);
+  } finally {
+    model.destroy();
+  }
+};
+
+async function translateDocument(f: InputFile, options: ToolOptions, ctx: Parameters<ToolRun>[2], target: string, model: LocalTranslator) {
   ctx.progress({ label: "Reading text" });
   const { blocks } = await documentText(f!, options);
   // Flatten into segments, remembering where each belongs.
@@ -179,17 +196,15 @@ export const translate: ToolRun = async ([f], options, ctx) => {
     else add(b.text);
   });
   const translated: string[] = Array(segments.length).fill("");
-  let start = 0;
-  while (start < segments.length) {
+  try {
+    for (const [i, segment] of segments.entries()) {
+      throwIfAborted(ctx.signal);
+      ctx.progress({ value: i / segments.length, label: "Translating on this device" });
+      translated[i] = await model.translate(segment, { signal: ctx.signal });
+    }
+  } catch {
     throwIfAborted(ctx.signal);
-    let end = start;
-    let chars = 0;
-    while (end < segments.length && end - start < BATCH_SEGMENTS && chars + segments[end]!.length <= BATCH_CHARS) chars += segments[end++]!.length;
-    if (end === start) end++;
-    ctx.progress({ value: start / segments.length, label: `Translating ${Math.round((start / segments.length) * 100)}%` });
-    const res = await postJSON<{ translations: string[] }>("/ai/translate", { segments: segments.slice(start, end), source: options.source ?? "auto", target }, ctx.signal);
-    res.translations.forEach((t, k) => (translated[start + k] = t));
-    start = end;
+    throw invalid("Translation failed. Try a shorter page range.");
   }
   const out: Structured[] = blocks.map((b) => (b.kind === "list" ? { ...b, items: [...b.items] } : { ...b }));
   for (const s of slots) {
@@ -212,14 +227,14 @@ export const translate: ToolRun = async ([f], options, ctx) => {
   doc.setTitle(`${stem(f!.name)} (${target})`);
   doc.setLanguage(target);
   return {
-    files: [file(named(f!.name, target, "pdf"), await savePdf(doc), "pdf")],
+    files: [file(named(f!.name, target, "pdf"), await savePdf(doc), "pdf"), textFile(named(f!.name, target, "txt"), translated.join("\n\n"), "txt")],
     report: [
       { label: "Segments", value: String(segments.length) },
       { label: "Language", value: target },
       { label: "Layout", value: "Reflowed text; images and exact positions are not carried over" },
     ],
   };
-};
+}
 
 /* ---------------------------------------------------- ask (BM25 + chat) */
 
@@ -296,31 +311,21 @@ export interface ChatTurn {
   content: string;
 }
 
-/** Streams an answer from Workers AI grounded in the best passages. */
-export async function* ask(index: DocIndex, question: string, history: ChatTurn[], signal?: AbortSignal): AsyncGenerator<{ token?: string; sources?: number[] }> {
+export async function* ask(index: DocIndex, question: string, signal?: AbortSignal): AsyncGenerator<{ token?: string; sources?: number[] }> {
   const passages = search(index, question, 6).map((c) => ({ page: c.page, text: c.text.slice(0, 2400) }));
   yield { sources: [...new Set(passages.map((p) => p.page))].sort((a, b) => a - b) };
-  const res = await post("/ai/chat", { question, passages, history: history.slice(-6).map((h) => ({ role: h.role, content: h.content.slice(0, 2000) })) }, signal);
-  for await (const token of sseTokens(res)) yield { token };
+  for (const {page, text} of passages) {
+    if (signal) throwIfAborted(signal);
+    yield { token: `p. ${page} — ${text}\n\n` };
+  }
 }
 
 /* ---------------------------------------------------------- HTML → PDF */
 
 export const htmlToPdf: ToolRun = async (files, options, ctx) => {
-  const url = String(options.url ?? "").trim();
   const f = files[0];
-  const common = { paper: options.paper ?? "a4", margin: options.margin ?? 12, scale: options.scale ?? 1, landscape: Boolean(options.landscape), background: options.background !== false };
-  if (url || (f && options.fidelity)) {
-    if (url && !/^https?:\/\//i.test(url)) throw invalid("Enter a full web address starting with https://");
-    ctx.progress({ label: url ? "Rendering the page in Chrome on Cloudflare" : "Rendering your HTML in Chrome on Cloudflare" });
-    const body = url ? { url, ...common } : { html: new TextDecoder().decode(f!.bytes), ...common };
-    const res = await post("/render/pdf", body, ctx.signal);
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    const name = url ? `${(new URL(url).hostname + new URL(url).pathname).replace(/[^\w.-]+/g, "-").replace(/-+$/, "") || "page"}.pdf` : named(f!.name, "", "pdf");
-    const pages = (await PDFDocument.load(bytes, { updateMetadata: false })).getPageCount();
-    return { files: [file(name, bytes, "pdf")], report: [{ label: "Pages", value: String(pages) }, { label: "Rendered by", value: "Cloudflare Browser Run (Chrome)" }] };
-  }
-  if (!f) throw invalid("Enter a web address or upload an HTML file.");
+  if (!f) throw invalid("Save the web page as HTML, then choose the saved file.");
+  const common = { paper: options.paper ?? "a4", margin: options.margin ?? 12, landscape: Boolean(options.landscape) };
   if (typeof DOMParser === "undefined") throw new ToolError("unsupported", "Local HTML conversion needs a browser window.");
   ctx.progress({ label: "Typesetting HTML on this device" });
   const html = new TextDecoder().decode(f.bytes);

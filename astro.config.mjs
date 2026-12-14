@@ -14,8 +14,7 @@ function buildCommit() {
 }
 
 // Tools is a fully static site. Every page is prerendered and served as a
-// Cloudflare Workers static asset; the only server code is worker/index.ts,
-// which handles /api/* (see wrangler.jsonc).
+// Cloudflare serves only static assets.
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || "https://tools.harshalsawant.com",
   output: "static",
@@ -40,10 +39,9 @@ export default defineConfig({
         "manifest-src 'self'",
         "font-src 'self' data:",
         "img-src 'self' data: blob:",
-        // pdf.js, qpdf and Tesseract run in workers from this origin; Tesseract
-        // language data comes from jsDelivr.
+        // pdf.js, qpdf and Tesseract run in workers from this origin.
         "worker-src 'self' blob:",
-        "connect-src 'self' https://cdn.jsdelivr.net",
+        "connect-src 'self'",
         "frame-src 'none'",
       ],
       scriptDirective: {

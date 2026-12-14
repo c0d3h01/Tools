@@ -1,7 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "papperlab",
-  "main": "worker/index.ts",
   "compatibility_date": "2026-12-04",
   "upload_source_maps": true,
 
@@ -16,65 +15,9 @@
   "workers_dev": false,
   "preview_urls": true,
 
-  // The whole site is static. Assets are matched first and never invoke the
-  // Worker (asset requests are free); only /api/* runs Worker code.
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*"]
-  },
-
-  // Summaries, translation and chat. The browser sends extracted text only;
-  // PDF files never reach the Worker.
-  "ai": {
-    "binding": "AI"
-  },
-
-  // URL capture and optional high-fidelity HTML rendering.
-  "browser": {
-    "binding": "BROWSER"
-  },
-
-  "ratelimits": [
-    { "name": "AI_LIMITER", "namespace_id": "4101", "simple": { "limit": 20, "period": 60 } },
-    { "name": "RENDER_LIMITER", "namespace_id": "4102", "simple": { "limit": 6, "period": 60 } }
-  ],
-
-  "vars": {
-    // Workers AI model used for summaries, chat and translation.
-    "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    // Comma-separated origins allowed to call /api/*. Empty means same origin only.
-    "ALLOWED_ORIGINS": ""
-  },
-
-  // Settings for `wrangler preview` (branch and pull request Previews, run by
-  // Workers Builds). Bindings are not inherited, so each is listed again.
-  // Rate limits use their own namespaces so Preview traffic never spends the
-  // production budget. Workers AI and Browser Rendering are account-level
-  // services with no per-Preview data, so sharing them is safe.
-  "previews": {
-    "ai": { "binding": "AI" },
-    "browser": { "binding": "BROWSER" },
-    "ratelimits": [
-      { "name": "AI_LIMITER", "namespace_id": "4201", "simple": { "limit": 20, "period": 60 } },
-      { "name": "RENDER_LIMITER", "namespace_id": "4202", "simple": { "limit": 6, "period": 60 } }
-    ],
-    "vars": {
-      "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-      "ALLOWED_ORIGINS": ""
-    },
-    "observability": {
-      "enabled": true,
-      "head_sampling_rate": 1,
-      "traces": { "enabled": true, "head_sampling_rate": 1 }
-    }
-  },
-
-  "observability": {
-    "enabled": true,
-    "head_sampling_rate": 1,
-    "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+    "not_found_handling": "404-page"
   }
 }
