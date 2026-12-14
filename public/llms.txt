@@ -1,0 +1,59 @@
+# Tools
+
+> Local browser utilities for PDFs, images and data. Never send document bytes to a hosted endpoint.
+
+## Tool guides
+
+- [Merge PDF](https://tools.harshalsawant.com/guides/merge.md): Combine documents without losing a page.
+- [Split PDF](https://tools.harshalsawant.com/guides/split.md): One document in, exactly the parts you need out.
+- [Remove pages](https://tools.harshalsawant.com/guides/remove-pages.md): Take out what does not belong.
+- [Extract pages](https://tools.harshalsawant.com/guides/extract-pages.md): Pull out the pages worth keeping.
+- [Rotate PDF](https://tools.harshalsawant.com/guides/rotate.md): Turn sideways scans the right way up.
+- [Crop PDF](https://tools.harshalsawant.com/guides/crop.md): Trim margins, keep the content.
+- [N-up PDF](https://tools.harshalsawant.com/guides/n-up.md): Many pages, fewer sheets.
+- [PDF Booklet](https://tools.harshalsawant.com/guides/booklet.md): Print-ready folded booklets.
+- [Compress PDF](https://tools.harshalsawant.com/guides/compress.md): Smaller files that still look right.
+- [Repair PDF](https://tools.harshalsawant.com/guides/repair.md): Rescue a file that will not open.
+- [OCR PDF](https://tools.harshalsawant.com/guides/ocr.md): Turn scans into searchable text.
+- [PDF to PDF/A](https://tools.harshalsawant.com/guides/pdfa.md): An archival copy built to last.
+- [Flatten PDF](https://tools.harshalsawant.com/guides/flatten.md): Freeze the page exactly as it looks.
+- [Image to PDF](https://tools.harshalsawant.com/guides/jpg-to-pdf.md): Photos and scans into one document.
+- [Scan to PDF](https://tools.harshalsawant.com/guides/scan-to-pdf.md): Clean up phone photos of paper.
+- [Word to PDF](https://tools.harshalsawant.com/guides/word-to-pdf.md): DOCX in, tidy PDF out.
+- [PowerPoint to PDF](https://tools.harshalsawant.com/guides/powerpoint-to-pdf.md): Slides that travel well.
+- [Excel to PDF](https://tools.harshalsawant.com/guides/excel-to-pdf.md): Spreadsheets without the scroll.
+- [HTML to PDF](https://tools.harshalsawant.com/guides/html-to-pdf.md): Turn saved web pages into documents.
+- [PDF to image](https://tools.harshalsawant.com/guides/pdf-to-jpg.md): Every page as a sharp image.
+- [PDF to Word](https://tools.harshalsawant.com/guides/pdf-to-word.md): An editable DOCX from any PDF.
+- [PDF to PowerPoint](https://tools.harshalsawant.com/guides/pdf-to-powerpoint.md): Pages become a slide deck.
+- [PDF to Excel](https://tools.harshalsawant.com/guides/pdf-to-excel.md): Tables out of a locked-up layout.
+- [PDF to text](https://tools.harshalsawant.com/guides/pdf-to-text.md): Just the words, in order.
+- [PDF to Markdown](https://tools.harshalsawant.com/guides/pdf-to-markdown.md): Content ready for docs and wikis.
+- [Extract images](https://tools.harshalsawant.com/guides/extract-images.md): Recover the pictures inside a PDF.
+- [Page numbers](https://tools.harshalsawant.com/guides/page-numbers.md): Pagination with a quiet, precise hand.
+- [Watermark](https://tools.harshalsawant.com/guides/watermark.md): Mark every page as yours.
+- [Edit metadata](https://tools.harshalsawant.com/guides/metadata.md): The details behind the document.
+- [Protect PDF](https://tools.harshalsawant.com/guides/protect.md): A password between your file and the world.
+- [Unlock PDF](https://tools.harshalsawant.com/guides/unlock.md): Remove encryption from a file you own.
+- [Redact PDF](https://tools.harshalsawant.com/guides/redact.md): Remove the words, not just cover them.
+- [Compare PDF](https://tools.harshalsawant.com/guides/compare.md): See exactly what changed.
+- [Fill PDF form](https://tools.harshalsawant.com/guides/fill-form.md): Fill AcroForms without a printer.
+- [Export form data](https://tools.harshalsawant.com/guides/export-form.md): Form values as structured data.
+- [Compress image](https://tools.harshalsawant.com/guides/compress-image.md): Smaller photos that still look right.
+- [Resize image](https://tools.harshalsawant.com/guides/resize-image.md): Exact pixel sizes in one step.
+- [Convert image](https://tools.harshalsawant.com/guides/convert-image.md): JPG, PNG and WebP, any direction.
+- [Crop image](https://tools.harshalsawant.com/guides/crop-image.md): Square, story or trimmed in one go.
+- [Rotate image](https://tools.harshalsawant.com/guides/rotate-image.md): Turn or mirror photos.
+- [Remove photo data](https://tools.harshalsawant.com/guides/clean-image.md): Strip location and camera details.
+- [Make favicon](https://tools.harshalsawant.com/guides/make-favicon.md): Every icon size a website needs, from one picture.
+- [Hash a file](https://tools.harshalsawant.com/guides/hash-file.md): Check a download is exactly what it should be.
+- [Make a ZIP](https://tools.harshalsawant.com/guides/zip-files.md): Many files, one tidy download.
+- [Open a ZIP](https://tools.harshalsawant.com/guides/unzip.md): See and save what's inside, on any device.
+- [Base64 encode or decode](https://tools.harshalsawant.com/guides/base64.md): Files to text and back again.
+- [Format JSON](https://tools.harshalsawant.com/guides/format-json.md): Readable, valid, or as small as it gets.
+- [CSV to JSON](https://tools.harshalsawant.com/guides/csv-to-json.md): Spreadsheet rows as clean records.
+- [JSON to CSV](https://tools.harshalsawant.com/guides/json-to-csv.md): API data you can open in a spreadsheet.
+- [Make a QR code](https://tools.harshalsawant.com/guides/qr-code.md): A link or note anyone can scan.
+- [Summarize PDF](https://tools.harshalsawant.com/guides/summarize.md): The gist, with the detail left in.
+- [Translate PDF](https://tools.harshalsawant.com/guides/translate.md): A readable translation, not a screenshot.
+- [Ask a PDF](https://tools.harshalsawant.com/guides/ask-pdf.md): Ask the document a direct question.

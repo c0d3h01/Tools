@@ -6,14 +6,9 @@ Free, open-source PDF and image tools that run in your browser. Merge, split, co
 
 ## Your files stay on your device
 
-49 of the 53 tools run entirely in your browser tab. The file is read into the tab's memory, processed there and handed back as a download. Nothing is sent anywhere.
+All 53 tools process files locally. Summaries select important sentences and document search retrieves excerpts with page numbers. Translation requires a desktop browser with the on-device Translator API. For HTML conversion, save a web page first or use the browser print dialog.
 
-Four tools need a service, and only send what they must:
-
-| Tool | What is sent | Where |
-| --- | --- | --- |
-| Summarise, Translate, Ask a PDF | Extracted text only, never the file. Ask a PDF sends just the passages that match your question. | Cloudflare Workers AI |
-| HTML to PDF from a web address, or in high-fidelity mode | The address or the HTML | Cloudflare Browser Run |
+The English and Spanish workspaces are at `/en/` and `/es/`. The original links still work. See [local integrations](public/integrations.md) for CLI, JavaScript and MCP usage and the [agent index](public/llms.txt) for tool guides.
 
 OCR language data is served from this site, so OCR also stays on the device.
 
@@ -44,15 +39,15 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md). How the code fits together is in 
 
 ## Run your own copy
 
-Tools is a static Astro site with a small Cloudflare Worker for the AI and web-capture tools. You need Node 22.
+Tools is a static Astro site. Use Node 22 as specified in .node-version.
 
 ```sh
-npm install
+npm ci
 npm run dev        # http://localhost:4321
-npm run preview    # build and serve with the Worker, including /api
+npm run preview    # build and serve as static assets
 ```
 
-`npm run deploy` builds and deploys to your own Cloudflare account with Wrangler. `wrangler.jsonc` lists the bindings it needs.
+`npm run deploy` builds and deploys to your own Cloudflare account with Wrangler. `wrangler.jsonc` defines static hosting.
 
 ## License
 
