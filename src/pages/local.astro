@@ -1,0 +1,13 @@
+---
+/* Standalone execution context for the local automation adapter. */
+---
+<html lang="en">
+  <head><meta name="robots" content="noindex"/><title>Local tools</title></head>
+  <body>
+    <a href="/en/">Open Tools</a>
+    <script>
+      import { runLocal } from "~/engine/local";
+      Object.assign(window, {runLocal});
+    </script>
+  </body>
+</html>

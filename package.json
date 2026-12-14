@@ -16,13 +16,15 @@
     "preview": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
     "check": "npm run check:types && npm run check:tokens",
-    "check:types": "astro sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p worker/tsconfig.json --noEmit",
+    "check:types": "astro sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "check:tokens": "node scripts/lint-tokens.mjs",
     "test": "vitest run",
     "test:e2e": "node tests/e2e/run.mjs && node tests/e2e/ui.mjs",
     "preversion": "node scripts/preversion.mjs && npm run check && npm test",
     "postversion": "git push origin HEAD --follow-tags",
-    "cf-typegen": "wrangler types worker/worker-configuration.d.ts"
+    "guides": "node scripts/guides.mjs",
+    "mcp": "node scripts/mcp.mjs",
+    "cli": "node scripts/cli.mjs"
   },
   "devDependencies": {
     "@astrojs/svelte": "^9.1.6",
@@ -32,6 +34,7 @@
     "@expo-google-fonts/noto-sans-jp": "^0.4.4",
     "@expo-google-fonts/noto-sans-kr": "^0.4.4",
     "@expo-google-fonts/noto-sans-sc": "^0.4.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/node": "^22.20.7",
     "astro": "^7.4.14",
     "playwright": "^1.63.0",
