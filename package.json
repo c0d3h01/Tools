@@ -25,7 +25,7 @@
     "cf-typegen": "wrangler types worker/worker-configuration.d.ts"
   },
   "devDependencies": {
-    "@astrojs/svelte": "^9.1.6",
+    "@astrojs/svelte": "^9.1.7",
     "@expo-google-fonts/noto-sans": "^0.4.2",
     "@expo-google-fonts/noto-sans-arabic": "^0.4.3",
     "@expo-google-fonts/noto-sans-devanagari": "^0.4.2",
@@ -34,12 +34,12 @@
     "@expo-google-fonts/noto-sans-sc": "^0.4.4",
     "@types/node": "^22.20.7",
     "astro": "^7.4.14",
-    "playwright": "^1.63.0",
+    "playwright": "^1.66.0",
     "svelte": "^5.60.2",
     "svelte-check": "^4.7.9",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.173.1"
   },
   "dependencies": {
     "@cantoo/fontkit": "^2.0.12",
