@@ -1,16 +1,80 @@
 {
-  "name": "Tools: PDF tools on your device",
+  "name": "Tools \u2014 PDF, images and data",
   "short_name": "Tools",
   "description": "PDF tools that run in your browser: merge, split, compress, convert, edit, sign, redact, OCR and ask documents questions.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#faf5eb",
-  "theme_color": "#faf5eb",
+  "background_color": "#ffffff",
+  "theme_color": "#4342cc",
   "icons": [
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "file_handlers": [
+    {
+      "action": "/",
+      "accept": {
+        "application/pdf": [
+          ".pdf"
+        ],
+        "image/png": [
+          ".png"
+        ],
+        "image/jpeg": [
+          ".jpg",
+          ".jpeg"
+        ],
+        "image/webp": [
+          ".webp"
+        ],
+        "application/zip": [
+          ".zip"
+        ],
+        "text/csv": [
+          ".csv"
+        ],
+        "application/json": [
+          ".json"
+        ]
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Merge PDF",
+      "url": "/en/tools/merge/"
+    },
+    {
+      "name": "Compress image",
+      "url": "/en/tools/compress-image/"
+    },
+    {
+      "name": "Make a QR code",
+      "url": "/en/tools/qr-code/"
+    }
   ]
 }

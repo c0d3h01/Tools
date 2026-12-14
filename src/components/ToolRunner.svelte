@@ -16,7 +16,7 @@
   import { accepts, readFile, takeHandOff, type Picked } from "~/lib/files";
   import { toast } from "~/lib/toast.svelte";
 
-  let { tool }: { tool: Tool } = $props();
+  let { tool, es=false, prefix="" }: { tool: Tool; es?:boolean; prefix?:string } = $props();
 
   let files = $state<Picked[]>([]);
   let values = $state<Record<string, unknown>>(untrack(() => defaultOptions(tool)));
@@ -44,7 +44,7 @@
   const needsFiles = $derived(!tool.allowNoInput);
   const ready = $derived(
     (!needsFiles || files.length >= tool.minFiles) &&
-      (tool.allowNoInput ? files.length > 0 || Boolean(String(values.url ?? values.text ?? "").trim()) : true) &&
+      (tool.allowNoInput ? files.length > 0 || Boolean(String(values.text ?? "").trim()) : true) &&
       tool.fields.every((f) => !f.required || !fieldVisible(f, values) || (f.type === "asset" ? assets[f.key] : String(values[f.key] ?? "").trim())),
   );
 
@@ -67,12 +67,12 @@
 
   async function add(list: Picked[], source: Picked["source"]) {
     const ok = list.filter((f) => accepts(tool.accept, f.name, f.type));
-    if (ok.length < list.length) toast(`${list.length - ok.length} file(s) skipped: ${tool.name} accepts ${tool.accept.replaceAll(",", ", ")}.`, "warning");
+    if (ok.length < list.length) toast(es?`Formato no compatible. Elige archivos de tipo ${tool.accept}.`:`${list.length - ok.length} file(s) skipped: ${tool.name} accepts ${tool.accept.replaceAll(",", ", ")}.`, "warning");
     if (!ok.length) return;
     files = tool.multiple ? [...files, ...ok].slice(0, tool.maxFiles) : ok.slice(0, 1);
     result = null;
     error = null;
-    if (source === "handoff") toast(`Brought ${ok.length === 1 ? `“${ok[0]!.name}”` : `${ok.length} files`} from your last step.`, "neutral");
+    if (source === "handoff") toast(es?"Archivos del paso anterior añadidos.":`Brought ${ok.length === 1 ? `“${ok[0]!.name}”` : `${ok.length} files`} from your last step.`, "neutral");
     await inspect();
   }
 
@@ -129,7 +129,7 @@
         onProgress: (p) => (progress = p),
       });
       const seconds = (performance.now() - started) / 1000;
-      result.report = [...(result.report ?? []), { label: "Time", value: `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s on this device` }];
+      result.report = [...(result.report ?? []), { label: es?"Tiempo":"Time", value: `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s ${es?"en este dispositivo":"on this device"}` }];
       haptic("success");
       requestAnimationFrame(() => document.getElementById("results-title")?.focus());
     } catch (e) {
@@ -157,7 +157,7 @@
 
 <div class="runner">
   {#if result}
-    <Results {result} toolId={tool.id} onreset={reset} />
+    <Results {es} {prefix} {result} toolId={tool.id} onreset={reset} />
   {:else}
     <form
       class="stack"
@@ -170,15 +170,15 @@
       {#if (needsFiles || tool.allowNoInput) && tool.maxFiles > 0}
         <section class="stack" style="--stack-gap: var(--space-3)" aria-label="Files">
           {#if files.length}
-            <FileList bind:files ordered={tool.multiple} />
+            <FileList {es} bind:files ordered={tool.multiple} />
           {/if}
           {#if !files.length || (tool.multiple && files.length < tool.maxFiles)}
-            <Dropzone
+            <Dropzone {es}
               accept={tool.accept}
               multiple={tool.multiple}
               compact={files.length > 0}
-              label={files.length ? "Add more" : tool.multiple ? "Choose files" : "Choose a file"}
-              hint={tool.multiple ? `Up to ${tool.maxFiles} files${tool.minFiles > 1 ? "; use the arrows to set the order" : ""}. Nothing is uploaded.` : "Processed on this device. Nothing is uploaded."}
+              label={es ? (files.length?"Añadir más":tool.multiple?"Elegir archivos":"Elegir archivo") : files.length ? "Add more" : tool.multiple ? "Choose files" : "Choose a file"}
+              hint={es ? "Se procesa en tu dispositivo." : tool.multiple ? `Up to ${tool.maxFiles} files${tool.minFiles > 1 ? "; use the arrows to set the order" : ""}. Nothing is uploaded.` : "Processed on this device. Nothing is uploaded."}
               {onfiles}
             />
           {/if}
@@ -200,7 +200,7 @@
       {#if advanced.length}
         <div class="stack" style="--stack-gap: var(--space-4)">
           <button class="btn btn--quiet btn--sm advanced-toggle" type="button" aria-expanded={showAdvanced} onclick={() => (showAdvanced = !showAdvanced)}>
-            <Icon name="chevron" size={16} /> {showAdvanced ? "Fewer options" : `More options (${advanced.length})`}
+            <Icon name="chevron" size={16} /> {showAdvanced ? (es?"Menos opciones":"Fewer options") : `${es?"Más opciones":"More options"} (${advanced.length})`}
           </button>
           {#if showAdvanced}
             <div class="fields fields--more">
@@ -219,13 +219,13 @@
       {#if running}
         <div class="running" aria-live="polite">
           <div class="running__row">
-            <span class="running__label">{progress?.label ?? "Working"}…</span>
+            <span class="running__label">{es?"Procesando":progress?.label ?? "Working"}…</span>
             {#if progress?.value !== undefined}<span class="tabular">{Math.round(progress.value * 100)}%</span>{/if}
           </div>
           <div class={["progress", progress?.value === undefined && "progress--indeterminate"]} role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress?.value !== undefined ? Math.round(progress.value * 100) : undefined}>
             <div class="progress__bar" style:width={progress?.value !== undefined ? `${Math.max(2, progress.value * 100)}%` : undefined}></div>
           </div>
-          <button class="btn btn--ghost btn--sm" type="button" onclick={() => controller?.abort()}>Cancel</button>
+          <button class="btn btn--ghost btn--sm" type="button" onclick={() => controller?.abort()}>{es?"Cancelar":"Cancel"}</button>
         </div>
       {:else}
         <div class="actions">
@@ -233,7 +233,7 @@
             <Icon name={tool.icon} /> {tool.name}
           </button>
           {#if !ready && needsFiles && files.length < tool.minFiles}
-            <span class="actions__hint">{tool.minFiles > 1 ? `Add at least ${tool.minFiles} files to continue.` : "Choose a file to continue."}</span>
+            <span class="actions__hint">{es ? (tool.minFiles>1?`Añade al menos ${tool.minFiles} archivos.`:"Elige un archivo para continuar.") : tool.minFiles > 1 ? `Add at least ${tool.minFiles} files to continue.` : "Choose a file to continue."}</span>
           {/if}
         </div>
       {/if}
@@ -241,17 +241,17 @@
   {/if}
 </div>
 
-<Modal bind:open={askPassword} title={passwordWrong ? "Wrong password" : "Password needed"}>
+<Modal bind:open={askPassword} title={es ? (passwordWrong?"Contraseña incorrecta":"Contraseña necesaria") : passwordWrong ? "Wrong password" : "Password needed"}>
   <form class="stack" style="--stack-gap: var(--space-4)" onsubmit={submitPassword}>
-    <p>{passwordWrong ? "That password did not open the file. Try again." : `“${files[0]?.name ?? "This PDF"}” is protected. Its password is used only on this device.`}</p>
+    <p>{es ? (passwordWrong?"Inténtalo de nuevo.":"El PDF está protegido. La contraseña se usa solo en este dispositivo.") : passwordWrong ? "That password did not open the file. Try again." : `“${files[0]?.name ?? "This PDF"}” is protected. Its password is used only on this device.`}</p>
     <div class="field">
-      <label class="field__label" for="pdf-password">Password</label>
+      <label class="field__label" for="pdf-password">{es?"Contraseña":"Password"}</label>
       <!-- svelte-ignore a11y_autofocus -->
       <input class="input" id="pdf-password" type="password" autocomplete="off" autofocus bind:value={passwordDraft} />
     </div>
     <div class="actions">
-      <button class="btn btn--primary" type="submit" disabled={!passwordDraft}>Unlock and continue</button>
-      <button class="btn btn--quiet" type="button" onclick={() => (askPassword = false)}>Cancel</button>
+      <button class="btn btn--primary" type="submit" disabled={!passwordDraft}>{es?"Desbloquear y continuar":"Unlock and continue"}</button>
+      <button class="btn btn--quiet" type="button" onclick={() => (askPassword = false)}>{es?"Cancelar":"Cancel"}</button>
     </div>
   </form>
 </Modal>

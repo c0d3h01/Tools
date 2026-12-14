@@ -43,12 +43,9 @@ export type Field =
   | (FieldBase & { type: "asset"; accept: string });
 
 /**
- * Where a tool's work happens.
- *  - device: entirely in the browser; the file never leaves the device.
- *  - ai:     the browser extracts text and sends excerpts to Workers AI.
- *  - cloud:  a web page is rendered by Cloudflare Browser Run.
+ * Tools may only process user content on the device.
  */
-export type Runtime = "device" | "ai" | "cloud";
+export type Runtime = "device";
 
 export interface Tool {
   id: string;

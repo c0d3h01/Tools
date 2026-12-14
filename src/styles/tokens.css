@@ -23,6 +23,10 @@
    ========================================================================== */
 
 :root {
+  --studio-wash: #eef0ff;
+  --studio-dot: #c1c6f5;
+  --studio-accent: #4342cc;
+  --studio-heading: clamp(2rem, 3.4vw, 4.2rem);
   /* ---------- 1. Primitives ---------------------------------------------- */
 
   /* Neutrals (light): true greys, no tint. */
@@ -94,23 +98,23 @@
   /* Tool groups (fill / text / night): one neutral for all. Groups are
      told apart by their names and icons. */
   --pl-tab-green: #5e5e5e;
-  --pl-tab-green-text: #3d3d3d;
+  --pl-tab-green-text: #08765d;
   --pl-tab-amber: #5e5e5e;
-  --pl-tab-amber-text: #3d3d3d;
+  --pl-tab-amber-text: #975308;
   --pl-tab-blue: #5e5e5e;
-  --pl-tab-blue-text: #3d3d3d;
+  --pl-tab-blue-text: #245bcc;
   --pl-tab-blue-night: #cfcfcf;
   --pl-tab-rust: #5e5e5e;
-  --pl-tab-rust-text: #3d3d3d;
+  --pl-tab-rust-text: #b43928;
   --pl-tab-rust-night: #cfcfcf;
   --pl-tab-slate: #5e5e5e;
-  --pl-tab-slate-text: #3d3d3d;
+  --pl-tab-slate-text: #44547b;
   --pl-tab-slate-night: #cfcfcf;
   --pl-tab-violet: #5e5e5e;
-  --pl-tab-violet-text: #3d3d3d;
+  --pl-tab-violet-text: #7636bd;
   --pl-tab-violet-night: #cfcfcf;
   --pl-tab-teal: #5e5e5e;
-  --pl-tab-teal-text: #3d3d3d;
+  --pl-tab-teal-text: #086876;
   --pl-tab-teal-night: #cfcfcf;
 
   /* Translucent ink for hairlines and shadows: they pick up whatever sits
@@ -448,6 +452,9 @@
 /* ---------- Dark theme: remaps tier 2 only -------------------------------- */
 
 :root[data-theme="dark"] {
+  --studio-wash: #191b38;
+  --studio-dot: #424879;
+  --studio-accent: #b7baff;
   --color-page: var(--pl-night-0);
   --color-surface: var(--pl-night-1);
   --color-sunken: var(--pl-night-2);

@@ -2,13 +2,14 @@
   import Icon from "./Icon.svelte";
 
   let {
+    es = false,
     accept = "",
     multiple = false,
     label = "Choose files",
     hint = "",
     compact = false,
     onfiles,
-  }: { accept?: string; multiple?: boolean; label?: string; hint?: string; compact?: boolean; onfiles: (files: File[]) => void } = $props();
+  }: { es?: boolean; accept?: string; multiple?: boolean; label?: string; hint?: string; compact?: boolean; onfiles: (files: File[]) => void } = $props();
 
   let over = $state(false);
   let input: HTMLInputElement;
@@ -36,10 +37,10 @@
   {#if !compact}<span class="dropzone__sheets" aria-hidden="true"><i></i><i></i><i></i></span>{/if}
   {#if compact}
     <button class="btn btn--ghost dropzone__add" type="button" onclick={() => input.click()}><Icon name="plus" size={18} /> {label}</button>
-    <span class="dropzone__hint">or drop files here</span>
+    <span class="dropzone__hint">{es?"o arrastra archivos aquí":"or drop files here"}</span>
   {:else}
     <span class="dropzone__badge"><Icon name="upload" size={26} /></span>
-    <p class="dropzone__title">Drop {multiple ? "files" : "a file"} here</p>
+    <p class="dropzone__title">{es?"Arrastra aquí tus archivos":multiple?"Drop files here":"Drop a file here"}</p>
     <div class="dropzone__actions">
       <button class="btn btn--primary btn--lg" type="button" onclick={() => input.click()}>{label}</button>
     </div>

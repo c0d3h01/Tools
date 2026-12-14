@@ -1,4 +1,6 @@
 ---
+import { locale } from "~/catalog/locale";
+const {es,prefix,localize} = locale(Astro.url.pathname);
 import Icon from "./Icon.astro";
 import { GROUPS, TOOLS, toolHref } from "~/catalog/tools";
 
@@ -12,13 +14,13 @@ import { GROUPS, TOOLS, toolHref } from "~/catalog/tools";
  * and leaves faster than it came. Switching groups is instant, because it
  * happens many times a visit.
  */
-const groups = GROUPS.map((g) => ({ ...g, tools: TOOLS.filter((t) => t.group === g.id) })).filter((g) => g.tools.length);
+const groups = GROUPS.map(localize).map((g) => ({ ...g, tools: TOOLS.map(localize).filter((t) => t.group === g.id) })).filter((g) => g.tools.length);
 ---
 <div class="drawer" id="tools-drawer" data-drawer hidden>
   <div class="drawer__scrim" data-drawer-close aria-hidden="true"></div>
   <div class="drawer__panel" role="dialog" aria-label="All tools" tabindex="-1">
     <div class="drawer__head">
-      <span class="drawer__heading">All {TOOLS.length} tools</span>
+      <span class="drawer__heading">{es?"Todas las herramientas":"All tools"}</span>
       <button class="drawer__close" type="button" data-drawer-close aria-label="Close tools"><Icon name="close" size={20} /></button>
     </div>
     <div class="drawer__body">
@@ -39,10 +41,10 @@ const groups = GROUPS.map((g) => ({ ...g, tools: TOOLS.filter((t) => t.group ===
             <ul class="drawer__tools list-plain">
               {g.tools.map((t) => (
                 <li>
-                  <a class="drawer__tool" href={toolHref(t.id)}>
+                  <a class="drawer__tool" href={prefix+toolHref(t.id)}>
                     <span class="drawer__icon"><Icon name={t.icon} size={18} /></span>
                     <span class="drawer__text">
-                      <span class="drawer__name">{t.name}{t.runtime === "ai" && <span class="tag tag--ai">AI</span>}{t.runtime === "cloud" && <span class="tag tag--web">Web</span>}</span>
+                      <span class="drawer__name">{t.name}</span>
                       <span class="drawer__tagline">{t.tagline}</span>
                     </span>
                   </a>
@@ -54,8 +56,8 @@ const groups = GROUPS.map((g) => ({ ...g, tools: TOOLS.filter((t) => t.group ===
       </div>
     </div>
     <div class="drawer__foot">
-      <a class="drawer__foot-link" href="/tools/">See all {TOOLS.length} tools on one page <Icon name="chevron" size={14} /></a>
-      <span class="drawer__hint">Press <kbd class="kbd">/</kbd> to search</span>
+      <a class="drawer__foot-link" href={prefix+"/tools/"}>{es?"Ver todas las herramientas":"See all tools"} <Icon name="chevron" size={14} /></a>
+      <span class="drawer__hint">{es?"Pulsa":"Press"} <kbd class="kbd">/</kbd> {es?"para buscar":"to search"}</span>
     </div>
   </div>
 </div>

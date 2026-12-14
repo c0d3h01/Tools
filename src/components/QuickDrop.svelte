@@ -9,6 +9,22 @@
 
   // Home-page drop target: reads the file, suggests tools for its type and
   // carries it to the chosen tool so it does not have to be picked twice.
+  let {es=false,prefix=""}: {es?:boolean;prefix?:string} = $props();
+  import {locale} from "~/catalog/locale";
+  import { onMount } from "svelte";
+  onMount(() => {
+    // Installed web apps receive file handles only after an explicit OS action.
+    type Launch = { files: FileSystemFileHandle[] };
+    const queue = (window as Window & {launchQueue?: {setConsumer(fn:(launch:Launch)=>void):void}}).launchQueue;
+    queue?.setConsumer(async ({files}) => {
+      if (!files.length) return;
+      try {
+        await onfiles(await Promise.all(files.map(handle=>handle.getFile())));
+      } catch {
+        toast(es ? "Elige los archivos de nuevo." : "Choose your files again.", "warning");
+      }
+    });
+  });
   let picked = $state<Picked[]>([]);
   let suggestions = $state<Tool[]>([]);
   let going = $state("");
@@ -28,7 +44,7 @@
     if (picked.length > 1) tools = tools.filter((t) => t.multiple);
     tools.sort((a, b) => rank(a) - rank(b));
     suggestions = tools.slice(0, 9);
-    if (!suggestions.length) toast("There is no tool for that kind of file yet.", "warning");
+    if (!suggestions.length) toast(es ? "No hay herramientas para esta selección." : "There is no tool for that kind of file yet.", "warning");
   }
   function rank(t: Tool) {
     const i = FEATURED.indexOf(t.id);
@@ -41,19 +57,19 @@
     } catch {
       // Private browsing can block IndexedDB; the person picks the file again.
     }
-    location.href = toolHref(t.id);
+    location.href = prefix+toolHref(t.id);
   }
 </script>
 
 {#if !suggestions.length}
-  <Dropzone multiple label="Choose a file" hint="PDFs, Office files, images, ZIP, JSON, CSV or anything else. Nothing is uploaded." {onfiles} />
+  <Dropzone multiple {es} label={es?"Elegir archivos":"Choose files"} {onfiles} />
 {:else}
   <div class="quick">
     <p class="picked">
       <span class="picked__icon"><Icon name="file" size={22} /></span>
       <span class="picked__text">
         <strong>{picked.length === 1 ? picked[0]!.name : `${picked.length} files`}</strong>
-        <span class="muted">What would you like to do with {picked.length === 1 ? "it" : "them"}?</span>
+        <span class="muted">{es?"Elige una herramienta":"Choose a tool"}</span>
       </span>
     </p>
     <ul class="suggest list-plain">
@@ -61,12 +77,12 @@
         <li style:--i={i}>
           <button class="suggest__item" type="button" data-group={t.group} onclick={() => go(t)} aria-busy={going === t.id} disabled={Boolean(going)}>
             <span class="suggest__icon"><Icon name={t.icon} size={18} /></span>
-            <span>{t.name}</span>
+            <span>{locale(prefix).t(t.name)}</span>
           </button>
         </li>
       {/each}
     </ul>
-    <button class="btn btn--quiet btn--sm" type="button" onclick={() => ((picked = []), (suggestions = []))}><Icon name="refresh" size={16} /> Choose a different file</button>
+    <button class="btn btn--quiet btn--sm" type="button" onclick={() => ((picked = []), (suggestions = []))}><Icon name="refresh" size={16} /> {es?"Cambiar archivo":"Choose a different file"}</button>
   </div>
 {/if}
 

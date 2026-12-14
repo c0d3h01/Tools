@@ -1,22 +1,24 @@
 ---
-import StatusChip from "./StatusChip.svelte";
+import { locale } from "~/catalog/locale";
+const {es,prefix} = locale(Astro.url.pathname);
 import { BUILD, LEGAL_PAGES, SITE } from "~/lib/site";
 
 const year = new Date().getFullYear();
 const links = [
-  { href: "/tools/", label: "Tools" },
-  { href: "/about/", label: "About" },
-  { href: "/sponsor/", label: "Sponsor" },
+  { href: prefix+"/tools/", label: es?"Herramientas":"Tools" },
+  { href: "/about/", label: es?"Acerca de (inglés)":"About" },
+  { href: "/sponsor/", label: es?"Patrocinar (inglés)":"Sponsor" },
+  { href: "/integrations.md", label: es?"Integraciones (inglés)":"Integrations" },
   { href: SITE.repo, label: "GitHub" },
-  { href: SITE.newIssue, label: "Report an issue" },
+  { href: SITE.newIssue, label: es?"Informar de un problema":"Report an issue" },
 ];
 const external = (href: string) => href.startsWith("http");
 ---
 <footer class="site-footer">
   <div class="site-footer__inner">
     <p class="site-footer__line">
-      Every tool here runs in your browser. Files never leave your device.
-      <StatusChip client:idle />
+      {es?"Tus archivos se procesan en tu navegador.":"Every tool runs in your browser. Files stay on your device."}
+      <a href="/llms.txt">{es?"Guías para agentes":"Agent guides"} ↗</a>
     </p>
     <nav class="site-footer__links" aria-label="Site">
       {links.map((l) => <a href={l.href} rel={external(l.href) ? "noopener" : undefined}>{l.label}</a>)}

@@ -1,4 +1,6 @@
 ---
+import { locale } from "~/catalog/locale";
+const {es,prefix,route} = locale(Astro.url.pathname);
 import Icon from "./Icon.astro";
 import Logo from "./Logo.astro";
 import ThemeToggle from "./ThemeToggle.svelte";
@@ -9,30 +11,31 @@ import { TOOLS } from "~/catalog/tools";
  * theme switch.
  */
 const path = Astro.url.pathname;
-const onTools = path.startsWith("/tools/");
+const onTools = route.startsWith("/tools/");
 const links = [
-  { href: "/about/", label: "About", match: (p: string) => p.startsWith("/about/") },
+  { href: "/about/", label: es ? "Acerca de" : "About", match: (p: string) => p.startsWith("/about/") },
 ];
 ---
 <header class="header">
   <div class="header__inner">
-    <a class="brand" href="/" aria-label="Tools home"><Logo /><span>tools</span></a>
+    <a class="brand" href={prefix+"/"} aria-label="Tools home"><Logo /><span>tools</span></a>
     <nav class="header__nav" aria-label="Main">
       <button class="header__link header__trigger" type="button" data-drawer-trigger aria-expanded="false" aria-controls="tools-drawer" aria-current={onTools ? "page" : undefined}>
-        Tools <Icon name="chevron" size={14} />
+        {es ? "Herramientas" : "Tools"} <Icon name="chevron" size={14} />
       </button>
       {links.map((l) => <a class="header__link" href={l.href} aria-current={l.match(path) ? "page" : undefined}>{l.label}</a>)}
     </nav>
     <div class="header__actions">
-      <button class="search-trigger" type="button" data-palette aria-haspopup="dialog" aria-label={`Search ${TOOLS.length} tools`}>
+      <a class="language" lang={es?"en":"es"} href={(es?"/en":"/es")+(route.startsWith("/tools/")?route:"/")} title={es?"English":"Español"}>{es?"English":"Español"}</a>
+      <button class="search-trigger" type="button" data-palette aria-haspopup="dialog" aria-label={es?"Buscar herramientas":`Search ${TOOLS.length} tools`}>
         <Icon name="search" size={16} />
-        <span class="search-trigger__text" aria-hidden="true">Search</span>
+        <span class="search-trigger__text" aria-hidden="true">{es?"Buscar":"Search"}</span>
         <kbd class="kbd" aria-hidden="true">/</kbd>
       </button>
       <!-- Astro writes its island scripts just before the toggle. On a slow
            connection the header paints before they finish arriving, so the
            slot holds the toggle's size from the first byte. -->
-      <span class="header__theme"><ThemeToggle client:idle /></span>
+      <span class="header__theme"><ThemeToggle {es} client:idle /></span>
     </div>
   </div>
 </header>

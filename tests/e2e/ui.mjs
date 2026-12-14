@@ -110,12 +110,13 @@ async function checkHeader(page, base, device, check) {
     await page.goto(base + "/tools/", { waitUntil: "networkidle" });
     await page.hover('.tool-row[data-tool="compress"]');
     await page.waitForTimeout(350);
-    const glow = await page.evaluate(() => {
-      const g = document.querySelector("[data-glow]").getBoundingClientRect();
-      const r = document.querySelector('.tool-row[data-tool="compress"]').getBoundingClientRect();
-      return Math.abs(g.top - r.top) < 2 && getComputedStyle(document.querySelector("[data-glow]")).opacity === "1";
+    const highlighted = await page.evaluate(() => {
+      const card = document.querySelector('.tool-row[data-tool="compress"]');
+      const other = document.querySelector('.tool-row[data-tool="merge"]');
+      return card.matches(":hover[data-active]") && !other.matches("[data-active]") &&
+        getComputedStyle(card).borderColor !== getComputedStyle(other).borderColor;
     });
-    check(`${device} the highlight follows the pointer`, glow);
+    check(`${device} the highlight follows the pointer`, highlighted);
   }
 }
 
@@ -207,7 +208,7 @@ async function checkSearch(page, base, device, check) {
 
 async function main() {
   const { base, stop } = await serve();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.TOOLS_CHROMIUM });
   const failures = [];
   const check = (name, ok, detail = "") => {
     console.log(`${ok ? "✓" : "✗"} ${name}${detail ? `  ${detail}` : ""}`);

@@ -1,4 +1,6 @@
 ---
+import { locale } from "~/catalog/locale";
+const {es,prefix,t,localize} = locale(Astro.url.pathname);
 import Icon from "./Icon.astro";
 import { GROUPS, TOOLS, toolHref, toolsByGroup } from "~/catalog/tools";
 
@@ -15,41 +17,42 @@ interface Props {
 const { autofocus = false } = Astro.props;
 ---
 <div class="tool-index" data-tool-index data-autofocus={autofocus ? "" : undefined}>
+  <nav class="category-links" aria-label={es?"Categorías":"Categories"}>
+    {GROUPS.map(g => <a href={`#${g.id}`} data-group={g.id}><Icon name={toolsByGroup(g.id)[0]!.icon} size={17}/>{t(g.name)}</a>)}
+  </nav>
   <label class="tool-filter">
     <Icon name="search" size={16} />
-    <span class="visually-hidden">Filter tools</span>
+    <span class="visually-hidden">{es?"Filtrar herramientas":"Filter tools"}</span>
     <input
       class="tool-filter__input"
       type="search"
-      placeholder={`Filter ${TOOLS.length} tools: compress, sign, jpg…`}
+      placeholder={es ? `Buscar en ${TOOLS.length} herramientas…` : `Filter ${TOOLS.length} tools: compress, sign, jpg…`}
       autocomplete="off"
       spellcheck="false"
       aria-controls="tool-list"
       data-tool-filter
     />
-    <span class="tool-filter__keys" aria-hidden="true"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move <kbd class="kbd">Enter</kbd> open</span>
+    <span class="tool-filter__keys" aria-hidden="true"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> {es?"mover":"move"} <kbd class="kbd">Enter</kbd> {es?"abrir":"open"}</span>
   </label>
 
   <div class="tool-list" id="tool-list" data-tool-list>
-    <span class="tool-list__glow" aria-hidden="true" data-glow></span>
     {GROUPS.map((g) => (
       <section class="tool-group" id={g.id} data-group={g.id} data-section aria-labelledby={`${g.id}-title`}>
-        <h2 class="tool-group__title" id={`${g.id}-title`}>{g.name} <span class="tool-group__count">{toolsByGroup(g.id).length}</span></h2>
+        <h2 class="tool-group__title" id={`${g.id}-title`}>{t(g.name)} <span class="tool-group__count">{toolsByGroup(g.id).length}</span></h2>
         <ul class="list-plain">
-          {toolsByGroup(g.id).map((t) => (
+          {toolsByGroup(g.id).map(localize).map((t) => (
             <li>
-              <a class="tool-row" href={toolHref(t.id)} data-tool={t.id} data-keywords={[t.name, t.short, g.name, ...t.keywords].join(" ").toLowerCase()}>
-                <Icon name={t.icon} size={18} />
+              <a class="tool-row" href={prefix+toolHref(t.id)} data-tool={t.id} data-keywords={[t.name, t.short, t.tagline, localize(g).name, ...t.keywords].join(" ").toLowerCase()}>
+                <span class="tile-icon"><Icon name={t.icon} size={22} /></span>
                 <span class="tool-row__name">{t.name}</span>
                 <span class="tool-row__tagline">{t.tagline}</span>
-                {t.runtime !== "device" && <span class="tool-row__tag" title={t.runtime === "ai" ? "Sends extracted text to Workers AI" : "Uses Cloudflare Browser Run for web pages"}>{t.runtime === "ai" ? "AI" : "Web"}</span>}
               </a>
             </li>
           ))}
         </ul>
       </section>
     ))}
-    <p class="tool-list__empty" data-empty hidden>Nothing matches. Try a file type, like “word”, “jpg” or “excel”.</p>
+    <p class="tool-list__empty" data-empty hidden>{es?"Sin resultados. Prueba con PDF, JPG o Excel.":"Nothing matches. Try PDF, JPG or Excel."}</p>
   </div>
 </div>
 
@@ -57,7 +60,6 @@ const { autofocus = false } = Astro.props;
   for (const root of document.querySelectorAll<HTMLElement>("[data-tool-index]")) {
     const input = root.querySelector<HTMLInputElement>("[data-tool-filter]")!;
     const list = root.querySelector<HTMLElement>("[data-tool-list]")!;
-    const glow = root.querySelector<HTMLElement>("[data-glow]")!;
     const rows = [...root.querySelectorAll<HTMLAnchorElement>(".tool-row")];
     const sections = [...root.querySelectorAll<HTMLElement>("[data-section]")];
     const empty = root.querySelector<HTMLElement>("[data-empty]")!;
@@ -65,34 +67,19 @@ const { autofocus = false } = Astro.props;
 
     const visible = () => rows.filter((r) => !r.closest("li")!.hidden);
 
-    /* The highlight is one element that moves between rows. Pointer moves
-       animate; keyboard moves jump, because they are repeated constantly. */
-    function place(row: HTMLAnchorElement | null, animate: boolean) {
-      if (!row) {
-        glow.dataset.on = "false";
-        return;
-      }
-      const top = row.offsetTop;
-      glow.style.transition = animate && glow.dataset.on === "true" ? "" : "none";
-      glow.style.transform = `translateY(${top}px)`;
-      glow.style.height = `${row.offsetHeight}px`;
-      glow.dataset.on = "true";
-      if (!animate) void glow.offsetHeight;
-    }
-
     function select(row: HTMLAnchorElement | null, from: "pointer" | "key") {
       active?.removeAttribute("data-active");
       active = row;
       row?.setAttribute("data-active", "");
-      place(row, from === "pointer");
       if (row && from === "key") row.scrollIntoView({ block: "nearest" });
     }
 
+    const fold = (text:string) => text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
     function filter() {
-      const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const words = fold(input.value.trim()).split(/\s+/).filter(Boolean);
       let shown = 0;
       for (const r of rows) {
-        const hit = words.every((w) => r.dataset.keywords!.includes(w));
+        const hit = words.every((w) => fold(r.dataset.keywords!).includes(w));
         r.closest("li")!.hidden = !hit;
         if (hit) shown++;
       }
@@ -101,8 +88,17 @@ const { autofocus = false } = Astro.props;
       select(words.length ? visible()[0] ?? null : null, "key");
     }
 
+    root.querySelector(".category-links")?.addEventListener("click", () => {
+      input.value = "";
+      filter();
+    });
     input.addEventListener("input", filter);
     root.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.activeElement === input) {
+        input.value = "";
+        filter();
+        return;
+      }
       const items = visible();
       if (!items.length) return;
       const i = active ? items.indexOf(active) : -1;
@@ -114,9 +110,6 @@ const { autofocus = false } = Astro.props;
       } else if (e.key === "Enter" && document.activeElement === input && active) {
         e.preventDefault();
         active.click();
-      } else if (e.key === "Escape" && document.activeElement === input && input.value) {
-        input.value = "";
-        filter();
       }
     });
 
@@ -133,7 +126,6 @@ const { autofocus = false } = Astro.props;
       const row = (e.target as HTMLElement).closest<HTMLAnchorElement>(".tool-row");
       if (row) select(row, "key");
     });
-    addEventListener("resize", () => place(active, false));
     if (input.value) filter();
     // Desktop only: on a phone, focusing would throw up the keyboard.
     if (root.hasAttribute("data-autofocus") && matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });

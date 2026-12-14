@@ -16,30 +16,33 @@ const KINDS: [RegExp, string][] = [
   [/html/, "HTML"],
 ];
 
-function inputLabel(t: Tool): string {
-  if (t.maxFiles === 0) return "Text";
-  const kinds = KINDS.filter(([re]) => re.test(t.accept)).map(([, k]) => k);
-  const label = kinds.length ? kinds.join(", ") : t.accept ? "A file" : "Any file";
+function inputLabel(t: Tool, es: boolean): string {
+  if (t.maxFiles === 0) return es?"Texto":"Text";
+  const kinds = KINDS.filter(([re]) => re.test(t.accept)).map(([, k]) => es && k==="Images"?"Imágenes":k);
+  const label = kinds.length ? kinds.join(", ") : es ? "Archivo" : t.accept ? "A file" : "Any file";
   if (!t.allowNoInput) return label;
-  return t.fields.some((f) => f.key === "url") ? `${label}, or a web address` : `${label}, or pasted text`;
+  return es ? `${label} o texto` : `${label}, or pasted text`;
 }
 
-export const GET: APIRoute = () => {
+import {locale,paths} from "~/catalog/locale";
+export function getStaticPaths(){ return paths() }
+export const GET: APIRoute = ({url}) => {
+  const {prefix,localize,t: translate,es} = locale(url.pathname);
   const index: SearchIndex = {
-    groups: GROUPS.map((g) => ({ id: g.id, name: g.name, label: g.label, count: TOOLS.filter((t) => t.group === g.id).length })),
+    groups: GROUPS.map(localize).map((g) => ({ id: g.id, name: g.name, label: g.label, count: TOOLS.filter((t) => t.group === g.id).length })),
     popular: POPULAR_TOOLS.map((t) => t.id),
-    tools: TOOLS.map((t) => ({
+    tools: TOOLS.map(localize).map((t) => ({
       id: t.id,
-      href: toolHref(t.id),
+      href: prefix+toolHref(t.id),
       name: t.name,
       tagline: t.tagline,
       description: t.description,
       group: t.group,
-      groupName: GROUP_MAP[t.group].name,
+      groupName: translate(GROUP_MAP[t.group].name),
       icon: t.icon,
       runtime: t.runtime,
       keywords: [t.short, ...t.keywords].join(" ").toLowerCase(),
-      input: inputLabel(t),
+      input: inputLabel(t,es),
       files: t.maxFiles === 0 ? 0 : t.multiple ? t.maxFiles : 1,
       outputs: t.outputs,
     })),

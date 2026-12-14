@@ -1,0 +1,25 @@
+---
+import QuickDrop from "~/components/QuickDrop.svelte";
+import ToolIndex from "~/components/ToolIndex.astro";
+import Base from "~/layouts/Base.astro";
+import Icon from "~/components/Icon.astro";
+import { TOOLS } from "~/catalog/tools";
+import { locale, paths } from "~/catalog/locale";
+export function getStaticPaths() { return paths(); }
+const {es,prefix} = locale(Astro.url.pathname);
+const description = es ? "Herramientas para PDF, imágenes y datos. Todo se procesa en tu dispositivo." : "PDF, image and data tools. Everything runs on your device.";
+---
+<Base title={es ? "Herramientas para archivos" : "Tools"} {description}>
+  <div class="page studio">
+    <section class="hero" aria-labelledby="home-title">
+      <div>
+        <p class="eyebrow"><Icon name="lock" size={15}/>{es ? "Procesamiento local" : "On-device processing"}</p>
+        <h1 id="home-title">{es ? "Tu espacio de trabajo" : "Your file workspace"}</h1>
+        <p>{es ? `${TOOLS.length} herramientas para PDF, imágenes y datos. Sin subir archivos.` : `${TOOLS.length} tools for PDFs, images and data. No uploads, no sign-up.`}</p>
+        <QuickDrop client:load {prefix} {es} />
+      </div>
+      <img class="hero-art" src="/workspace.svg" alt="" width="400" height="248"/>
+    </section>
+    <ToolIndex />
+  </div>
+</Base>

@@ -1,4 +1,6 @@
 ---
+import { locale } from "~/catalog/locale";
+const {es,prefix,route} = locale(Astro.url.pathname);
 import "~/styles/global.css";
 import CommandPalette from "~/components/CommandPalette.svelte";
 import Footer from "~/components/Footer.astro";
@@ -16,16 +18,18 @@ interface Props {
 }
 const { title, description, jsonLd, column = false } = Astro.props;
 const fullTitle = title === "Tools" ? "Tools · PDF, image and file tools that run on your device" : `${title} · Tools`;
-const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+const localized = route === "/" || route.startsWith("/tools/");
+const canonical = new URL(localized ? (prefix || "/en")+route : route, Astro.site).toString();
 const ogImage = new URL("/og.png", Astro.site).toString();
 ---
 <!doctype html>
-<html lang="en">
+<html lang={es ? "es" : "en"}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {localized && ["en","es","x-default"].map(lang => <link rel="alternate" hreflang={lang} href={new URL("/"+(lang==="es"?"es":"en")+route, Astro.site)} />)}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -70,14 +74,14 @@ const ogImage = new URL("/og.png", Astro.site).toString();
     </script>
   </head>
   <body class:list={[column && "shell--column"]}>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main">{es ? "Saltar al contenido" : "Skip to content"}</a>
     <Header />
     <ToolsDrawer />
     <main id="main" tabindex="-1">
       <slot />
     </main>
     <Footer />
-    <CommandPalette client:idle />
+    <CommandPalette {prefix} {es} client:load />
     <Toaster client:idle />
     <script>
       // Safari on iOS only applies :active on a tap once the page listens for

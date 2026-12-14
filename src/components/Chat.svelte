@@ -9,9 +9,9 @@
   import { download, readFile, takeHandOff, type Picked } from "~/lib/files";
   import { toast } from "~/lib/toast.svelte";
 
+  let {es=false}: {es?:boolean;prefix?:string} = $props();
   interface Message extends ChatTurn {
     sources?: number[];
-    local?: boolean;
     error?: boolean;
   }
 
@@ -70,32 +70,25 @@
     const q = text.trim();
     if (!q || !index || streaming) return;
     question = "";
-    const history: ChatTurn[] = messages.filter((m) => !m.error).map(({ role, content }) => ({ role, content }));
     messages.push({ role: "user", content: q });
     messages.push({ role: "assistant", content: "" });
     const reply = messages[messages.length - 1]!;
     streaming = true;
     controller = new AbortController();
     await scroll();
-    const { ask, search } = await import("~/engine/tools/ai");
+    const { ask } = await import("~/engine/tools/ai");
     try {
-      for await (const part of ask(index, q, history, controller.signal)) {
+      for await (const part of ask(index, q, controller.signal)) {
         if (part.sources) reply.sources = part.sources;
         if (part.token) {
           reply.content += part.token;
           scroll();
         }
       }
-      if (!reply.content.trim()) reply.content = "The model returned an empty answer. Try rephrasing the question.";
+      if (!reply.content.trim()) reply.content = es?"Prueba con otras palabras.":"Try different search terms.";
     } catch (e) {
       if (e instanceof ToolError && e.code === "cancelled") {
         reply.content ||= "Stopped.";
-      } else if (e instanceof ToolError && e.code === "network" && !reply.content) {
-        // AI unavailable: answer with the most relevant passages found locally.
-        const hits = search(index, q, 3);
-        reply.local = true;
-        reply.sources = [...new Set(hits.map((h) => h.page))].sort((a, b) => a - b);
-        reply.content = hits.length ? hits.map((h) => `- p. ${h.page}: ${h.text.slice(0, 420)}${h.text.length > 420 ? "…" : ""}`).join("\n") : "Nothing in the document matches that question.";
       } else {
         reply.error = true;
         reply.content = (e as Error).message;
@@ -125,7 +118,7 @@
 
 <div class="chat">
   {#if !file}
-    <Dropzone accept=".pdf,application/pdf" label="Choose a PDF" hint="Text is indexed on this device. Only the passages relevant to each question are sent to Workers AI." {onfiles} />
+    <Dropzone {es} accept=".pdf,application/pdf" label={es?"Elegir PDF":"Choose a PDF"} hint={es?"Busca palabras clave en tu dispositivo.":"Search by keyword. Your questions and document stay on this device."} {onfiles} />
   {:else}
     <header class="chat__head">
       <span class="chat__fileicon"><Icon name="file" size={18} /></span>
@@ -136,30 +129,30 @@
       </span>
       <span class="chat__tools">
         <!-- Always present, so the first question doesn't push "Change file" aside. -->
-        <button class="btn btn--quiet btn--sm" type="button" onclick={transcript} disabled={!messages.length}><Icon name="download" size={16} /> Transcript</button>
-        <button class="btn btn--quiet btn--sm" type="button" onclick={() => ((file = null), (index = null), (messages = []))}>Change file</button>
+        <button class="btn btn--quiet btn--sm" type="button" onclick={transcript} disabled={!messages.length}><Icon name="download" size={16} /> {es?"Transcripción":"Transcript"}</button>
+        <button class="btn btn--quiet btn--sm" type="button" onclick={() => ((file = null), (index = null), (messages = []))}>{es?"Cambiar archivo":"Change file"}</button>
       </span>
     </header>
 
     <div class="chat__log" bind:this={log} aria-live="polite" aria-busy={streaming}>
       {#if !messages.length && index}
         <div class="starters">
-          <p class="label">Try asking</p>
-          {#each STARTERS as s}
+          <p class="label">{es?"Prueba estas preguntas":"Try asking"}</p>
+          {#each (es?["¿Cuál es el objetivo?", "¿Qué conclusiones hay?"]:STARTERS) as s}
             <button class="starter" type="button" onclick={() => send(s)}><Icon name="spark" size={16} /> {s}</button>
           {/each}
         </div>
       {/if}
       {#each messages as m, i (i)}
         <article class={["msg", `msg--${m.role}`, m.error && "msg--error"]}>
-          <span class="msg__who">{m.role === "user" ? "You" : m.local ? "From the document (AI unavailable)" : "Assistant"}</span>
+          <span class="msg__who">{m.role === "user" ? (es?"Tú":"You") : (es?"Del documento":"From the document")}</span>
           {#if m.role === "assistant" && !m.content && streaming}
             <span class="typing" aria-label="Thinking"><span></span><span></span><span></span></span>
           {:else}
             <RichText text={m.content} />
           {/if}
           {#if m.sources?.length}
-            <p class="msg__sources">Pages {m.sources.join(", ")}</p>
+            <p class="msg__sources">{es?"Páginas":"Pages"} {m.sources.join(", ")}</p>
           {/if}
         </article>
       {/each}
@@ -177,7 +170,7 @@
         id="chat-q"
         class="textarea"
         rows="2"
-        placeholder={index ? "Ask about this document…" : "Indexing the document…"}
+        placeholder={es?"Pregunta sobre este documento…":index ? "Ask about this document…" : "Indexing the document…"}
         disabled={!index}
         bind:value={question}
         onkeydown={(e) => {
@@ -190,13 +183,13 @@
       {#if streaming}
         <button class="btn" type="button" onclick={() => controller?.abort()}>Stop</button>
       {:else}
-        <button class="btn btn--primary chat__send" type="submit" disabled={!index || !question.trim()} aria-label="Ask"><Icon name="arrow" /> <span>Ask</span></button>
+        <button class="btn btn--primary chat__send" type="submit" disabled={!index || !question.trim()} aria-label="Ask"><Icon name="arrow" /> <span>{es?"Preguntar":"Ask"}</span></button>
       {/if}
     </form>
   {/if}
 </div>
 
-<Modal bind:open={askPassword} title="Password needed">
+<Modal bind:open={askPassword} title={es?"Contraseña necesaria":"Password needed"}>
   <form
     class="stack"
     style="--stack-gap: var(--space-4)"

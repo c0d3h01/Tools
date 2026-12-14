@@ -5,6 +5,7 @@
   import type { GroupId } from "~/catalog/types";
   import { highlight, search, type SearchIndex, type SearchTool } from "~/lib/search";
 
+  let {es=false,prefix=""}: {es?:boolean;prefix?:string} = $props();
   const narrow = new MediaQuery("max-width: 39.99rem");
 
   /*
@@ -36,15 +37,14 @@
     items: Item[];
   }
 
-  const PAGES: Item[] = [
-    { key: "page-tools", href: "/tools/", name: "All tools", tagline: "Browse every tool by job", icon: "tools", page: "Every Tools tool on one page, grouped by what you want to do, with a filter." },
-    { key: "page-privacy", href: "/privacy/", name: "Privacy policy", tagline: "What stays on your device and what doesn't", icon: "lock", page: "How Tools handles your files and data. In short: files are processed in your browser and never uploaded." },
-    { key: "page-about", href: "/about/", name: "About Tools", tagline: "Why it works this way and who builds it", icon: "book", page: "The principles behind Tools, how it works, and how to take part." },
-  ];
+  const PAGES: Item[] = $derived([
+    { key: "page-tools", href: prefix+"/tools/", name: es?"Todas las herramientas":"All tools", tagline: es?"Explorar por categoría":"Browse every tool by job", icon: "tools", page: es?"Todas las herramientas agrupadas por categoría.":"Every Tools tool on one page, grouped by what you want to do, with a filter." },
+    { key: "page-privacy", href: "/privacy/", name: es?"Privacidad (inglés)":"Privacy policy", tagline: es?"Qué datos se quedan en tu dispositivo":"What stays on your device and what doesn't", icon: "lock", page: es?"Tus archivos se procesan en el navegador.":"How Tools handles your files and data. In short: files are processed in your browser and never uploaded." },
+    { key: "page-about", href: "/about/", name: es?"Acerca de Tools (inglés)":"About Tools", tagline: es?"Cómo funciona el proyecto":"Why it works this way and who builds it", icon: "book", page: es?"Cómo funciona Tools y cómo colaborar.":"The principles behind Tools, how it works, and how to take part." },
+  ]);
   const RUNTIME: Record<string, string> = {
     device: "Runs on your device",
-    ai: "Sends extracted text to Workers AI",
-    cloud: "Captures a public web page",
+
   };
 
   let dialog: HTMLDialogElement;
@@ -59,7 +59,7 @@
   let loading: Promise<void> | null = null;
 
   function load() {
-    loading ??= fetch("/search-index.json")
+    loading ??= fetch(prefix+"/search-index.json")
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status));
         return r.json();
@@ -84,7 +84,7 @@
     if (!q && !group) {
       return [
         { id: "popular", title: "Popular", items: index.popular.map((id) => byId.get(id)).filter((t): t is SearchTool => !!t).map(asItem) },
-        { id: "pages", title: "Go to", items: PAGES },
+        { id: "pages", title: es ? "Ir a" : "Go to", items: PAGES },
       ];
     }
     const hits = search(index.tools, q, group);
@@ -102,7 +102,7 @@
     const out: Section[] = [...groups.entries()].sort((a, b) => a[1].best - b[1].best).map(([id, g]) => ({ id, title: g.title, items: g.items }));
     const lower = q.toLowerCase();
     const pages = PAGES.filter((p) => `${p.name} ${p.tagline}`.toLowerCase().includes(lower));
-    if (pages.length) out.push({ id: "pages", title: "Pages", items: pages });
+    if (pages.length) out.push({ id: "pages", title: es?"Páginas":"Pages", items: pages });
     return out;
   });
   const flat = $derived(sections.flatMap((s) => s.items));
@@ -206,7 +206,7 @@
 <dialog
   bind:this={dialog}
   class="palette"
-  aria-label="Search Tools"
+  aria-label={es?"Buscar herramientas":"Search Tools"}
   onclose={() => (open = false)}
   onclick={(e) => {
     if (e.target === dialog) hide();
@@ -225,8 +225,8 @@
         bind:value={query}
         class="palette__input"
         type="search"
-        placeholder={narrow.current ? `Search ${total || 41} tools` : `Search ${total || 41} tools, or describe the job`}
-        aria-label="Search tools"
+        placeholder={es ? "Buscar herramientas" : narrow.current ? `Search ${total || 53} tools` : `Search ${total || 53} tools, or describe the job`}
+        aria-label={es?"Buscar herramientas":"Search tools"}
         aria-controls="palette-list"
         aria-activedescendant={flat.length ? `palette-${active}` : undefined}
         aria-autocomplete="list"
@@ -236,14 +236,14 @@
         spellcheck="false"
         onkeydown={onkey}
       />
-      <button class="palette__esc" type="button" onclick={hide} aria-label="Close search"><kbd class="kbd">Esc</kbd><Icon name="close" size={18} /></button>
+      <button class="palette__esc" type="button" onclick={hide} aria-label={es?"Cerrar búsqueda":"Close search"}><kbd class="kbd">Esc</kbd><Icon name="close" size={18} /></button>
     </div>
 
     <div class="palette__body">
-      <div class="palette__rail" role="group" aria-label="Filter by category">
+      <div class="palette__rail" role="group" aria-label={es?"Filtrar por categoría":"Filter by category"}>
         <button class="palette__filter" type="button" aria-pressed={group === null} onclick={() => pick(null)}>
           <Icon name="tools" size={16} />
-          <span>All<span class="palette__wide">&nbsp;tools</span></span>
+          <span>{es?"Todas":"All"}<span class="palette__wide">{es?"":" tools"}</span></span>
           <span class="palette__count">{total || ""}</span>
         </button>
         {#each index?.groups ?? [] as g (g.id)}
@@ -258,12 +258,12 @@
       <div class="palette__results" bind:this={list}>
         {#if !index}
           <p class="palette__empty" role="status">
-            {#if failed}Search couldn't load. Check your connection and try again.{:else}Loading tools…{/if}
+            {#if failed}Search couldn't load. Check your connection and try again.{:else}{es?"Cargando…":"Loading tools…"}{/if}
           </p>
         {:else if !flat.length}
-          <p class="palette__empty" role="status">No tool matches “{query}”{group ? " in this category" : ""}. Try a file type, like “word” or “jpg”, or what you want to do, like “smaller” or “sign”.</p>
+          <p class="palette__empty" role="status">{#if es}Sin resultados para «{query}». Prueba con otro formato o categoría.{:else}No tool matches “{query}”{group ? " in this category" : ""}. Try a file type, like “word” or “jpg”, or what you want to do, like “smaller” or “sign”.{/if}</p>
         {:else}
-          <div id="palette-list" role="listbox" aria-label="Results">
+          <div id="palette-list" role="listbox" aria-label={es?"Resultados":"Results"}>
             {#each sections as s, si (s.id)}
               <div class="palette__section" role="group" aria-labelledby="palette-h-{s.id}">
                 <p class="palette__heading" id="palette-h-{s.id}">{s.title}</p>
@@ -284,9 +284,6 @@
                       <span class="palette__name">{@render marked(item.name)}</span>
                       <span class="palette__tagline">{item.tagline}</span>
                     </span>
-                    {#if item.tool && item.tool.runtime !== "device"}
-                      <span class="palette__badge">{item.tool.runtime === "ai" ? "AI" : "Web"}</span>
-                    {/if}
                     <Icon name="arrow" size={16} class="palette__go" />
                   </a>
                 {/each}
@@ -296,7 +293,7 @@
         {/if}
       </div>
 
-      <aside class="palette__preview" aria-label="Selected result">
+      <aside class="palette__preview" aria-label={es?"Resultado seleccionado":"Selected result"}>
         {#if current}
           {#key current.key}
             <div class="preview" data-group={current.group}>
@@ -306,18 +303,18 @@
                 <p class="preview__meta">
                   <span class="palette__dot" aria-hidden="true"></span>{current.tool.groupName}
                   <span aria-hidden="true">·</span>
-                  <span class:preview__remote={current.tool.runtime !== "device"}>{RUNTIME[current.tool.runtime]}</span>
+                  <span class:preview__remote={current.tool.runtime !== "device"}>{es?"Procesamiento local":RUNTIME[current.tool.runtime]}</span>
                 </p>
                 <p class="preview__text">{current.tool.description}</p>
                 <dl class="preview__facts">
-                  <div><dt>Takes</dt><dd>{current.tool.files === 0 ? "A web address" : current.tool.input}{current.tool.files > 1 ? `, up to ${current.tool.files} files` : ""}</dd></div>
-                  <div><dt>Gives</dt><dd>{current.tool.outputs.join(", ")}</dd></div>
+                  <div><dt>{es?"Entrada":"Takes"}</dt><dd>{current.tool.input}{current.tool.files > 1 ? (es?`, hasta ${current.tool.files} archivos`:`, up to ${current.tool.files} files`) : ""}</dd></div>
+                  <div><dt>{es?"Salida":"Gives"}</dt><dd>{current.tool.outputs.join(", ")}</dd></div>
                 </dl>
               {:else}
                 <p class="preview__text">{current.page}</p>
               {/if}
               <a class="btn btn--primary btn--sm preview__open" href={current.href} tabindex="-1">
-                Open {current.tool ? "tool" : "page"} <kbd class="kbd kbd--on-accent">Enter</kbd>
+                {es?"Abrir":current.tool?"Open tool":"Open page"} <kbd class="kbd kbd--on-accent">Enter</kbd>
               </a>
             </div>
           {/key}
@@ -326,8 +323,8 @@
     </div>
 
     <div class="palette__foot">
-      <span class="palette__keys" aria-hidden="true"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move <kbd class="kbd">Enter</kbd> open <kbd class="kbd">Esc</kbd> close</span>
-      <span class="palette__status" role="status">{index ? (query.trim() || group ? `${flat.length} result${flat.length === 1 ? "" : "s"}` : "") : ""}</span>
+      <span class="palette__keys" aria-hidden="true"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> {es?"mover":"move"} <kbd class="kbd">Enter</kbd> {es?"abrir":"open"} <kbd class="kbd">Esc</kbd> {es?"cerrar":"close"}</span>
+      <span class="palette__status" role="status">{index ? (query.trim() || group ? `${flat.length} ${es?"resultado":"result"}${flat.length === 1 ? "" : "s"}` : "") : ""}</span>
     </div>
   </div>
 </dialog>
@@ -539,14 +536,6 @@
     color: var(--color-text-muted);
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-  .palette__badge {
-    padding: 0 var(--space-1-5);
-    border: var(--border-thin) solid var(--color-divider);
-    border-radius: var(--radius-pill);
-    font-size: var(--text-2xs);
-    font-weight: var(--weight-semibold);
-    color: var(--color-text-muted);
   }
   .palette__item :global(.palette__go) {
     color: var(--color-text-muted);

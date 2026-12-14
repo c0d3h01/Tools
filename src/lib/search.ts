@@ -33,7 +33,8 @@ export interface Hit {
   score: number;
 }
 
-const words = (q: string) => q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+const words = (q: string) => fold(q).trim().split(/\s+/).filter(Boolean);
 
 /** True when every letter of `needle` appears in order in `hay` (for typos like "cmprs"). */
 export function subsequence(needle: string, hay: string): boolean {
@@ -51,10 +52,10 @@ export function subsequence(needle: string, hay: string): boolean {
 function scoreTool(tool: SearchTool, query: string): number | null {
   const q = words(query);
   if (!q.length) return 0;
-  const name = tool.name.toLowerCase();
+  const name = fold(tool.name);
   const nameWords = name.split(/[\s/-]+/);
-  const tags = `${tool.keywords} ${tool.groupName} ${tool.input}`.toLowerCase().split(/[^a-z0-9]+/);
-  const body = `${tool.tagline} ${tool.description}`.toLowerCase().split(/[^a-z0-9]+/);
+  const tags = fold(`${tool.keywords} ${tool.groupName} ${tool.input}`).split(/[^\p{L}\p{N}]+/u);
+  const body = fold(`${tool.tagline} ${tool.description}`).split(/[^\p{L}\p{N}]+/u);
   let total = 0;
   for (const w of q) {
     let s: number;
@@ -91,7 +92,7 @@ export interface Segment {
 export function highlight(text: string, query: string): Segment[] {
   const q = words(query).sort((a, b) => b.length - a.length);
   if (!q.length) return [{ text, match: false }];
-  const lower = text.toLowerCase();
+  const lower = fold(text);
   const marks = new Array<boolean>(text.length).fill(false);
   for (const w of q) {
     let at = lower.indexOf(w);

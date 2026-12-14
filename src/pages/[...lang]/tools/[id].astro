@@ -1,4 +1,6 @@
 ---
+import { locale, paths } from "~/catalog/locale";
+const {es,prefix,localize} = locale(Astro.url.pathname);
 import Chat from "~/components/Chat.svelte";
 import Icon from "~/components/Icon.astro";
 import ToolRunner from "~/components/ToolRunner.svelte";
@@ -7,24 +9,18 @@ import type { Tool } from "~/catalog/types";
 import Base from "~/layouts/Base.astro";
 
 export function getStaticPaths() {
-  return TOOLS.map((tool) => ({ params: { id: tool.id }, props: { tool } }));
+  return paths().flatMap(({params}) => TOOLS.map((tool) => ({ params: { ...params, id: tool.id }, props: { tool } })));
 }
 
 interface Props {
   tool: Tool;
 }
-const { tool } = Astro.props;
-const group = GROUP_MAP[tool.group];
-const related = toolsByGroup(tool.group).filter((t) => t.id !== tool.id).slice(0, 6);
+const tool = localize(Astro.props.tool);
+const group = localize(GROUP_MAP[tool.group]);
+const related = toolsByGroup(tool.group).filter((t) => t.id !== tool.id).slice(0, 6).map(localize);
 const site = Astro.site?.origin ?? "";
 
-const privacy =
-  tool.runtime === "ai"
-    ? "The document is read on this device. Only extracted text (or, for chat, the passages that match your question) is sent to Cloudflare Workers AI, and nothing is stored."
-    : tool.runtime === "cloud"
-      ? "Uploaded HTML is typeset on this device. Web addresses are opened by Chrome on Cloudflare Browser Run, which returns the PDF and keeps nothing."
-      : "Everything happens in this browser tab. Your files are never uploaded.";
-
+const privacy = es ? "Tus archivos se procesan en este dispositivo." : "Everything happens in this browser tab. Your files are never uploaded.";
 const jsonLd = [
   {
     "@context": "https://schema.org",
@@ -33,15 +29,15 @@ const jsonLd = [
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "Any (web browser)",
     description: tool.description,
-    url: `${site}/tools/${tool.id}/`,
+    url: `${site}${prefix}/tools/${tool.id}/`,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   },
   {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Tools", item: `${site}/tools/` },
-      { "@type": "ListItem", position: 2, name: tool.name, item: `${site}/tools/${tool.id}/` },
+      { "@type": "ListItem", position: 1, name: "Tools", item: `${site}${prefix}/tools/` },
+      { "@type": "ListItem", position: 2, name: tool.name, item: `${site}${prefix}/tools/${tool.id}/` },
     ],
   },
 ];
@@ -50,7 +46,7 @@ const jsonLd = [
   <div class="page">
     <header class="tool-head" data-group={tool.group} data-current-group={tool.group}>
       <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/tools/">Tools</a><Icon name="chevron" size={14} /><a href={`/tools/#${group.id}`}>{group.name}</a>
+        <a href={prefix+"/tools/"}>{es ? "Herramientas" : "Tools"}</a><Icon name="chevron" size={14} /><a href={`${prefix}/tools/#${group.id}`}>{group.name}</a>
       </nav>
       <div class="tool-head__title">
         <span class="tool-head__icon"><Icon name={tool.icon} size={26} /></span>
@@ -64,11 +60,11 @@ const jsonLd = [
 
       <div class="page workbench">
         <section class="panel tool-panel" aria-label={tool.name}>
-          {tool.special === "chat" ? <Chat client:load /> : <ToolRunner client:load tool={tool} />}
+          {tool.special === "chat" ? <Chat client:load {es} {prefix} /> : <ToolRunner client:load {es} {prefix} tool={tool} />}
         </section>
         <aside class="about" aria-label="About this tool">
           <div>
-            <h2>What it does</h2>
+            <h2>{es ? "Cómo funciona" : "What it does"}</h2>
             <p>{tool.description}</p>
             {tool.outputs.length > 0 && (
               <ul class="checklist list-plain">
@@ -80,13 +76,13 @@ const jsonLd = [
             {tool.notes && <p class="notice" style="margin-top: var(--space-3)">{tool.notes}</p>}
           </div>
           <div>
-            <h2>{tool.runtime === "device" ? "Private by design" : tool.runtime === "ai" ? "AI-assisted" : "Web capture"}</h2>
+            <h2>{es ? "Privacidad" : "Private by design"}</h2>
             <p>{privacy}</p>
-            <p class="how">{tool.how}</p>
+            <p class="how">{tool.how}</p><a href={`/guides/${tool.id}.md`}>{es ? "Guía en inglés" : "Tool guide"} ↗</a>
           </div>
           {tool.tips && tool.tips.length > 0 && (
             <div>
-              <h2>Tips</h2>
+              <h2>{es ? "Consejos" : "Tips"}</h2>
               <ul class="tips">{tool.tips.map((t) => <li>{t}</li>)}</ul>
             </div>
           )}
@@ -95,10 +91,10 @@ const jsonLd = [
 
   {related.length > 0 && (
     <section class="page section related" data-group={tool.group}>
-      <h2 class="related__title">More in {group.name}</h2>
+      <h2 class="related__title">{es ? "Más en" : "More in"} {group.name}</h2>
       <ul class="list-plain related__list">
         {related.map((t) => (
-          <li><a class="tool-row" href={toolHref(t.id)}><Icon name={t.icon} size={18} /><span class="tool-row__name">{t.name}</span><span class="tool-row__tagline">{t.tagline}</span></a></li>
+          <li><a class="tool-row" href={prefix+toolHref(t.id)}><Icon name={t.icon} size={18} /><span class="tool-row__name">{t.name}</span><span class="tool-row__tagline">{t.tagline}</span></a></li>
         ))}
       </ul>
     </section>

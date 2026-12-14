@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
+  let {es=false}: {es?:boolean} = $props();
   let dark = $state(typeof document !== "undefined" && document.documentElement.dataset.theme === "dark");
   let spun = $state(false); // only animate the icon after a real toggle
   function apply() {
@@ -26,7 +27,7 @@
   }
 </script>
 
-<button class="btn btn--quiet btn--icon theme-toggle" type="button" onclick={toggle} aria-pressed={dark} aria-label="Dark theme" title={dark ? "Switch to light theme" : "Switch to dark theme"}>
+<button class="btn btn--quiet btn--icon theme-toggle" type="button" onclick={toggle} aria-pressed={dark} aria-label={es?"Tema oscuro":"Dark theme"} title={es?(dark?"Tema claro":"Tema oscuro"):dark ? "Switch to light theme" : "Switch to dark theme"}>
   {#key dark}<span class="theme-toggle__icon" class:spin={spun}><Icon name={dark ? "sun" : "moon"} /></span>{/key}
 </button>
 

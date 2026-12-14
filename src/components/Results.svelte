@@ -7,7 +7,8 @@
   import { download, handOff } from "~/lib/files";
   import { toast } from "~/lib/toast.svelte";
 
-  let { result, toolId, onreset, resetLabel = "Start over" }: { result: ToolResult; toolId: string; onreset: () => void; resetLabel?: string } = $props();
+  import {locale} from "~/catalog/locale";
+  let { es=false,prefix="",result, toolId, onreset, resetLabel = "Start over" }: { es?:boolean;prefix?:string;result: ToolResult; toolId: string; onreset: () => void; resetLabel?: string } = $props();
 
   // A look at the first picture made, so a QR code or favicon can be checked before downloading.
   const previewFile = $derived(result.files.find((f) => /^image\/(png|jpeg|webp|svg\+xml)$/.test(f.type) && f.bytes.length < 8 * 1024 * 1024));
@@ -18,6 +19,17 @@
     previewUrl = url;
     return () => URL.revokeObjectURL(url);
   });
+
+  function shareFile(f: ToolResult["files"][number]) {
+    return new File([f.bytes as BlobPart], f.name, {type:f.type.split(";")[0]});
+  }
+  async function share(f: ToolResult["files"][number]) {
+    try {
+      await navigator.share({files:[shareFile(f)]});
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") toast(es ? "Descarga el archivo para compartirlo." : "Download the file to share it.", "warning");
+    }
+  }
 
   let copied = $state(-1);
   async function copy(value: string, i: number) {
@@ -42,7 +54,7 @@
     } catch {
       // Without IndexedDB the next tool simply starts empty.
     }
-    location.href = toolHref(id);
+    location.href = prefix+toolHref(id);
   }
   function json() {
     const bytes = new TextEncoder().encode(JSON.stringify(result.data, null, 2));
@@ -54,8 +66,8 @@
   <div class="results__head">
     <span class="results__seal" aria-hidden="true"><Icon name="check" size={26} /></span>
     <div>
-      <h2 id="results-title" class="results__title" tabindex="-1">{result.files.length === 1 ? "Your file is ready" : result.files.length > 1 ? `${result.files.length} files are ready` : "Done"}</h2>
-      <p class="muted">Made on this device. Nothing was uploaded.</p>
+      <h2 id="results-title" class="results__title" tabindex="-1">{es ? "Proceso completado" : result.files.length === 1 ? "Your file is ready" : result.files.length > 1 ? `${result.files.length} files are ready` : "Done"}</h2>
+      <p class="muted">{es?"Procesado en tu dispositivo.":"Made on this device. Nothing was uploaded."}</p>
     </div>
   </div>
 
@@ -75,7 +87,10 @@
             <span class="download__size">{formatBytes(f.bytes.length)}</span>
           </span>
           <span class="download__actions">
-            <button class={["btn", i === 0 ? "btn--primary" : "btn--ghost", "btn--sm"]} type="button" onclick={() => download(f)}><Icon name="download" size={16} /> Download</button>
+            {#if typeof navigator !== "undefined" && navigator.canShare?.({files:[shareFile(f)]})}
+              <button class="btn btn--ghost btn--sm" type="button" onclick={()=>share(f)}>{es?"Compartir":"Share"}</button>
+            {/if}
+            <button class={["btn", i === 0 ? "btn--primary" : "btn--ghost", "btn--sm"]} type="button" onclick={() => download(f)}><Icon name="download" size={16} /> {es?"Descargar":"Download"}</button>
           </span>
         </li>
       {/each}
@@ -92,7 +107,7 @@
               <code class="report__code">{r.value}</code>
               <button class="btn btn--ghost btn--sm" type="button" onclick={() => copy(r.value, i)} aria-label={`Copy ${r.label}`}>
                 <Icon name={copied === i ? "check" : "copy"} size={16} />
-                <span class="swap"><span data-off={copied === i ? "" : undefined}>Copy</span><span data-off={copied === i ? undefined : ""}>Copied</span></span>
+                <span class="swap"><span data-off={copied === i ? "" : undefined}>{es?"Copiar":"Copy"}</span><span data-off={copied === i ? undefined : ""}>{es?"Copiado":"Copied"}</span></span>
               </button>
             </dd>
           {:else}
@@ -113,16 +128,16 @@
 
   {#if pdfs.length && next.length}
     <div class="continue">
-      <p class="label">Keep going with this file</p>
+      <p class="label">{es?"Seguir con este archivo":"Keep going with this file"}</p>
       <div class="continue__list">
         {#each next as t (t.id)}
-          <button class="btn btn--ghost btn--sm" type="button" data-group={t.group} onclick={() => continueWith(t.id)}><Icon name={t.icon} size={16} /> {t.short}</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-group={t.group} onclick={() => continueWith(t.id)}><Icon name={t.icon} size={16} /> {locale(prefix).t(t.short)}</button>
         {/each}
       </div>
     </div>
   {/if}
 
-  <button class="btn btn--ghost results__reset" type="button" onclick={onreset}><Icon name="refresh" size={16} /> {resetLabel}</button>
+  <button class="btn btn--ghost results__reset" type="button" onclick={onreset}><Icon name="refresh" size={16} /> {es?"Empezar de nuevo":resetLabel}</button>
 </section>
 
 <style>
@@ -213,6 +228,7 @@
   .download__actions {
     display: flex;
     gap: var(--space-2);
+    flex-wrap:wrap;
   }
   @media (max-width: 30rem) {
     .download__actions {

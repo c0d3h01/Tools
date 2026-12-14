@@ -9,7 +9,7 @@
   const ms = (n: number) => (prefersReducedMotion.current ? 0 : n);
   const travel = (n: number) => (prefersReducedMotion.current ? 0 : n);
 
-  let { files = $bindable(), ordered = false }: { files: Picked[]; ordered?: boolean } = $props();
+  let { es=false, files = $bindable(), ordered = false }: { es?:boolean; files: Picked[]; ordered?: boolean } = $props();
 
   function move(i: number, d: number) {
     const j = i + d;
@@ -20,17 +20,17 @@
   }
 </script>
 
-<ol class="file-list list-plain" aria-label="Selected files">
+<ol class="file-list list-plain" aria-label={es?"Archivos seleccionados":"Selected files"}>
   {#each files as f, i (f.id)}
     <li class="file-row" animate:flip={{ duration: ms(220) }} in:fly={{ y: travel(6), duration: 200 }} out:fade={{ duration: 140 }}>
       {#if ordered}<span class="file-row__index">{i + 1}</span>{:else}<span class="file-row__icon"><Icon name="file" size={18} /></span>{/if}
       <span class="file-row__name" title={f.name}>{f.name}</span>
       <span class="file-row__size">{formatBytes(f.size)}</span>
       {#if ordered && files.length > 1}
-        <button class="btn btn--quiet btn--icon btn--sm" type="button" aria-label={`Move ${f.name} up`} disabled={i === 0} onclick={() => move(i, -1)}><Icon name="chevron" size={16} /></button>
-        <button class="btn btn--quiet btn--icon btn--sm down" type="button" aria-label={`Move ${f.name} down`} disabled={i === files.length - 1} onclick={() => move(i, 1)}><Icon name="chevron" size={16} /></button>
+        <button class="btn btn--quiet btn--icon btn--sm" type="button" aria-label={es?`Subir ${f.name}`:`Move ${f.name} up`} disabled={i === 0} onclick={() => move(i, -1)}><Icon name="chevron" size={16} /></button>
+        <button class="btn btn--quiet btn--icon btn--sm down" type="button" aria-label={es?`Bajar ${f.name}`:`Move ${f.name} down`} disabled={i === files.length - 1} onclick={() => move(i, 1)}><Icon name="chevron" size={16} /></button>
       {/if}
-      <button class="btn btn--quiet btn--icon btn--sm" type="button" aria-label={`Remove ${f.name}`} onclick={() => (files = files.filter((x) => x.id !== f.id))}><Icon name="close" size={16} /></button>
+      <button class="btn btn--quiet btn--icon btn--sm" type="button" aria-label={es?`Eliminar ${f.name}`:`Remove ${f.name}`} onclick={() => (files = files.filter((x) => x.id !== f.id))}><Icon name="close" size={16} /></button>
     </li>
   {/each}
 </ol>
