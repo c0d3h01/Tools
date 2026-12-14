@@ -60,7 +60,7 @@
     "@tesseract.js-data/rus": "^1.0.0",
     "@tesseract.js-data/spa": "^1.0.0",
     "@tesseract.js-data/tur": "^1.0.0",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "hono": "^4.13.23",
     "pdfjs-dist": "^6.5.438",
     "tesseract.js": "^7.0.0",
