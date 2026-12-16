@@ -29,7 +29,7 @@ The tool pages (`src/pages/tools/[id].astro`), the tools index, the header menu,
 
 ## The engine
 
-`src/engine/registry.ts` lists every tool twice over: `WORKER_TOOLS` run in a dedicated Web Worker, `MAIN_TOOLS` on the page. A tool goes in the worker unless it needs pdf.js rendering, tesseract, `DOMParser` or the network. pdf.js and tesseract still do their heavy work in their own workers.
+`src/engine/registry.ts` lists every tool twice over: `WORKER_TOOLS` run in a dedicated Web Worker, `MAIN_TOOLS` on the page. A tool goes in the worker unless it needs pdf.js text, tesseract, `DOMParser` or the network; drawing PDF pages is done by the core and works in the worker. pdf.js and tesseract still do their heavy work in their own workers.
 
 `src/engine/client.ts` gives both paths the same call: `runTool(id, files, options, { onProgress, signal, assets })`. Inputs and outputs are `{ name, type, bytes }`. Output buffers are transferred, not copied, so large files cost no extra memory on the way back.
 
