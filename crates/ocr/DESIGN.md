@@ -29,7 +29,14 @@ into blocks and paragraphs. The crate is built around that.
   without a network component are refused.
 - Word lists (DAWG components) are not used: decoding relies on the network
   alone. See `decode` for why.
-- Vertical CJK text, and text rotated by more than a few degrees.
+- Vertical CJK text (columns of characters top to bottom): such lines are
+  not recognised as lines. Text rotated by more than 5 degrees, and pages
+  turned sideways or upside down, are read as if level.
+- Per-line retries: the format's own engine reads a line a second time
+  inverted when its confidence is low; here a whole page of light text on
+  dark is inverted once, but mixed polarity on one page is not handled.
+- Tables, pictures with text inside them, and text along curves get no
+  special treatment; their text is grouped by whitespace like any other.
 - Layers of type `TensorFlow` (none of the shipped files use them).
 
 ## The file format
@@ -186,7 +193,11 @@ baseline SSE2) a network the size of the largest shipped ones
 (`Ct3,3,16 Mp3,3 Lfys64 Lfx96 Lrx96 Lfx512 O1c111`) takes about 150 ms for a
 1200-pixel-wide line (400 timesteps) with `opt-level = 3`, and about three
 times as long at `opt-level = "s"`, which is why the workspace builds this
-crate at level 3. 80% of the time is the 512-cell LSTM.
+crate at level 3. 80% of the time is the 512-cell LSTM. A letter-size page
+at 300 dpi with 11 pt text (48 lines, 63,000 line image columns at height
+36) takes about 80 ms of layout and 270 ms to cut line images; with
+`Mp3,3` that is about 21,000 timesteps, so roughly 7 to 9 seconds of
+network on one core. WebAssembly will be slower; it has not been measured.
 
 ## Decoding (`decode`)
 
@@ -290,13 +301,43 @@ hug the ink; a word that got no blob gets its span across the line's
 height. `gap_words` gives spans from whitespace alone (gaps over a third of
 the letter height), used by tests and as a fallback.
 
+## Recognition (`recognize`)
+
+`recognize(model, image, options, progress)` checks the size limit,
+converts to grey, runs the layout and reads every line:
+
+- A line thinner than 6 pixels is skipped (nothing that small is
+  readable). Its image is cut at the model's input height and at least
+  twice the network's x reduction wide, prepared and run through the
+  network, and decoded.
+- A line whose image would be wider than 8192 columns is read in pieces
+  cut at word gaps (a single longer word is cut anywhere), so the
+  network's memory stays bounded whatever the page.
+- Timestep `t` covers line image columns `t * x_scale .. (t + 1) * x_scale`;
+  a word's span of timesteps becomes a span along the line in page pixels.
+  Each word then claims the stretch of line up to halfway to its
+  neighbours, every ink blob of the line goes to the word whose stretch
+  holds it, and the word's box is the union of its blobs' boxes: boxes
+  follow the ink, not the network's rough timing.
+- Text: words joined by spaces, each line ending in a newline, a blank line
+  between paragraphs and between blocks. Confidences of lines, paragraphs,
+  blocks and the page are the mean of their words'.
+
+`progress` gets 0 before any work, a fraction before each line (layout
+counts as the first 5%) and 1 at the end; returning `false` at any call
+returns `Error::Cancelled` straight away. The longest stretch without a
+call is one line (a fraction of a second).
+
 ## Limits on hostile input
 
 Every count and size is checked before allocating: at most 1000 container
 slots, 2^20 character set entries, code sequences of 1..=9 codes below
 2^20, matrices of at most 65535 x 65535 and 2^28 weights in all, 256 layers
 per list, nesting 64 deep, feature counts up to 65535, windows up to 64, a
-decompressed file of at most 512 MiB. Layer sizes must fit together (a
+decompressed file of at most 512 MiB. Images: at most `max_pixels`
+(default 50 million, an A3 page at 300 dpi is 17.4 million) checked before
+anything is allocated, buffers must match width x height x format, at most
+24 million runs of ink, line images at most 8192 columns. Layer sizes must fit together (a
 series' outputs match the next layer's inputs, LSTM gate sizes add up, the
 softmax of an LSTM takes its cells), so the forward pass can index without
 checks failing. Every failure is an `Error`, never a panic; tests feed every
@@ -334,3 +375,23 @@ from -4.5 to 3 deg, uneven lighting with noise, paragraphs by indent and
 spacing, and white text on black. Every found line is matched to the drawn
 one: baseline within 1 pixel (2 when skewed or noisy) and a word box per
 drawn word within 2 to 3 pixels of the drawn ink.
+
+Recognition is tested with a hand-made model that reads every dark stroke
+as "a" (the line image's columns are summed by a fully connected softmax):
+text, word boxes, baselines, progress calls, cancellation at every call,
+the size limit, very long lines read in pieces, and 120 random images
+(noise, flat, stripes, blotches, every pixel format, sizes down to zero)
+through that model and two synthetic LSTM models, which must give results
+and never panic.
+
+Real language files are only used by ignored tests, which read a folder
+named by `TOOLS_OCR_TESSDATA`: every `*.traineddata(.gz)` in it must load,
+and a rendered English paragraph (12 pt at 300 dpi) must come back with a
+character error rate under 3% and word boxes within 4 pixels of the ink:
+
+```text
+TOOLS_OCR_TESSDATA=/path/to/folder cargo test -p tools-ocr --release --test real_model -- --ignored --nocapture
+```
+
+These have not been run yet: no language file could be downloaded while
+writing the crate.

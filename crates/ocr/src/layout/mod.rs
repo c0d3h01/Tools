@@ -248,12 +248,12 @@ impl PageLayout {
     }
 
     fn build(&mut self, all: Vec<Component>, opts: &LayoutOptions) {
-        let (w, h) = (self.gray.width as i32, self.gray.height as i32);
+        let w = self.gray.width as i32;
         let mut heights: Vec<f32> = all
             .iter()
             .filter(|c| {
                 let b = c.bbox;
-                b.height() >= 3 && b.height() <= (h / 8).max(3) && b.width() <= 4 * b.height() && c.pixels >= 4
+                b.height() >= 3 && b.width() <= 4 * b.height() && c.pixels >= 4
             })
             .map(|c| c.bbox.height() as f32)
             .collect();
@@ -464,12 +464,23 @@ impl PageLayout {
     /// tenth of the line height; downscaling averages over each output
     /// pixel's area.
     pub fn line_image(&self, line: &TextLine, target_height: usize, min_width: usize) -> LineImage {
-        let pad = (0.1 * (line.v1 - line.v0)).max(2.0);
-        let (us, vs) = (line.u0 - pad, line.v0 - pad);
-        let span_v = line.v1 - line.v0 + 2.0 * pad;
-        let span_u = line.u1 - line.u0 + 2.0 * pad;
+        self.line_image_span(line, line.u0, line.u1, target_height, min_width)
+    }
+
+    /// Line image pixels per page pixel for a line image `target_height`
+    /// high.
+    pub fn line_scale(&self, line: &TextLine, target_height: usize) -> f32 {
+        target_height.max(1) as f32 / (line.v1 - line.v0 + 2.0 * line_pad(line)).max(1.0)
+    }
+
+    /// Like [`PageLayout::line_image`] for the part of the line from `u0`
+    /// to `u1` along it (for cutting very long lines into pieces).
+    pub fn line_image_span(&self, line: &TextLine, u0: f32, u1: f32, target_height: usize, min_width: usize) -> LineImage {
+        let pad = line_pad(line);
+        let (us, vs) = (u0 - pad, line.v0 - pad);
+        let span_u = (u1 - u0).max(0.0) + 2.0 * pad;
         let target_height = target_height.max(1);
-        let scale = target_height as f32 / span_v.max(1.0);
+        let scale = self.line_scale(line, target_height);
         let width = ((span_u * scale).round() as usize).max(min_width).max(1);
         let n = ((1.0 / scale).ceil() as usize).clamp(1, 4);
         let mut data = vec![255u8; width * target_height];
@@ -568,10 +579,21 @@ impl PageLayout {
         out
     }
 
+    /// Where the line starts and ends along the text direction (the `u`
+    /// of [`LineImage::page_u`]).
+    pub fn span(&self, line: &TextLine) -> (f32, f32) {
+        (line.u0, line.u1)
+    }
+
     /// The point on the line's baseline at `u` along it.
     pub fn baseline_at(&self, line: &TextLine, u: f32) -> (f32, f32) {
         self.to_page(u, line.base_v)
     }
+}
+
+/// The margin around a line in its image.
+fn line_pad(line: &TextLine) -> f32 {
+    (0.1 * (line.v1 - line.v0)).max(2.0)
 }
 
 /// Recursive whitespace cut of lines into blocks, in reading order.

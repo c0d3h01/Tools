@@ -271,3 +271,42 @@ fn white_text_on_black() {
     check_line(&layout, lines[0], &a, 1.0);
     check_line(&layout, lines[1], &b, 1.0);
 }
+
+#[test]
+#[ignore = "timing; run with --release --nocapture"]
+fn speed_of_a_full_page() {
+    // A letter-size page at 300 dpi with about 60 lines of 11 pt text.
+    let mut page = Page::new(2550, 3300);
+    let mut rng = Rng(1);
+    let mut y = 200.0;
+    for _ in 0..6 {
+        paragraph(
+            &mut page,
+            Column {
+                x: 200.0,
+                width: 2150.0,
+                size: 46.0,
+                leading: 62.0,
+            },
+            &mut y,
+            60.0,
+            &words(&mut rng, 150),
+        );
+        y += 30.0;
+    }
+    let gray = page.gray();
+    let t = std::time::Instant::now();
+    let img = GrayImage::from_image(&ImageRef::gray(2550, 3300, &gray)).unwrap();
+    let layout = PageLayout::analyze(img, &LayoutOptions::default()).unwrap();
+    let analyse = t.elapsed();
+    let t = std::time::Instant::now();
+    let mut columns = 0;
+    for line in layout.lines() {
+        columns += layout.line_image(line, 36, 8).width;
+    }
+    eprintln!(
+        "{} lines: layout {analyse:?}, line images {:?} ({columns} columns at height 36)",
+        layout.lines().count(),
+        t.elapsed()
+    );
+}
