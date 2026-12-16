@@ -38,10 +38,6 @@ jobs:
             rm -rf package
           done
           ls -l "$RUNNER_TEMP/tessdata"
-      - name: Dump the English language file (temporary)
-        run: |
-          base64 -w 4000 "$RUNNER_TEMP/tessdata/eng.traineddata.gz" | sed 's/^/B64 /'
-          sha256sum "$RUNNER_TEMP/tessdata/eng.traineddata.gz"
       - name: Recognise text with the real language files
         env:
           TOOLS_OCR_TESSDATA: ${{ runner.temp }}/tessdata
