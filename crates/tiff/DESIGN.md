@@ -30,10 +30,54 @@ scans) into RGBA pixels for "Image to PDF" and "Convert image".
   `T4Options` 1-D/2-D/fill bits (3), CCITT T.6 (4), LZW (5, both the standard
   MSB-first "early change" form and the old LSB-first form, detected from the
   first two bytes), Deflate (8 and 32946, through `tools-flate`), PackBits
-  (32773). JPEG (6, 7) returns `Error::Unsupported` for now: it needs the
-  sibling JPEG crate.
+  (32773), JPEG (7, TIFF Technical Note 2, through `tools-jpeg`) and the
+  common layouts of old-style JPEG (6).
 - Predictors: horizontal differencing (2) for 8/16/32/64-bit samples and the
   floating-point predictor (3).
+
+**JPEG (compression 7)**
+
+- Each strip or tile is a JPEG stream decoded by `tools-jpeg` (baseline,
+  extended and progressive Huffman, any sampling factors). With a
+  JPEGTables tag (347) the strips are abbreviated streams: the tables
+  without their EOI and the strip without its SOI are joined into one stream.
+  A strip that ends up with no DQT or DHT is an error, not a grey strip.
+- The photometric interpretation decides the colour handling, not the JPEG's
+  own markers: YCbCr is converted to RGB (the `RawImage` then says `Rgb`;
+  the JPEG's own sampling factors are used, YCbCrSubSampling is only a hint),
+  Separated keeps CMYK, turning Adobe-inverted CMYK (and YCCK) back into
+  TIFF's 0 = no ink, and everything else (gray, RGB, RGB plus alpha) takes
+  the components as stored.
+- 8-bit samples only; chunky with 1, 3 or 4 samples, or planar with one
+  single-component JPEG per strip or tile. A strip's frame may be smaller
+  than the strip (the last strip is usually shorter) but not larger than
+  RowsPerStrip by the image width, or the tile size; tile padding past the
+  image edges is cropped. Predictor and FillOrder are ignored.
+- Damage inside the JPEG data is handled the way `tools-jpeg` handles it:
+  data cut inside a scan is decoded as far as it goes; damage in the headers
+  is `Error::Corrupt`. Each JPEG frame is checked against `Limits` before it
+  is decoded, and one page may hand at most 8 times the file size plus
+  64 MiB to the JPEG decoder, so overlapping strips or huge repeated tables
+  cannot make a small file run for a long time.
+
+**Old-style JPEG (compression 6)**
+
+- JPEGInterchangeFormat (513) and its length (514, or to the end of the
+  file) pointing at a complete JPEG stream for the whole page; the strips,
+  which usually point into that stream, are then ignored, and StripOffsets
+  may be missing.
+- JPEGInterchangeFormat pointing at the headers only, with the rest of the
+  stream in the strips: the headers and the strips are joined in order.
+  Layouts are tried with the JPEG decoder in strict mode first, so headers
+  without image data never pass for a grey page, then the likelier one
+  leniently, so damaged files still open.
+- Strips or tiles that are each a complete JPEG stream (decoded like
+  compression 7 without tables).
+- Colour as for compression 7, except that a page labelled RGB lets the
+  JPEG's own markers decide (writers often labelled YCbCr data RGB).
+- Anything else, chiefly tables in JPEGQTables/JPEGDCTables/JPEGACTables
+  (519-521) with raw scan data in the strips, and planar pages, is
+  `Error::Unsupported`.
 
 **Output**
 
@@ -79,7 +123,11 @@ scans) into RGBA pixels for "Image to PDF" and "Convert image".
 
 ## What it does not do
 
-- JPEG-in-TIFF (6 and 7) — follow-up once the JPEG crate lands.
+- Old-style JPEG (6) with its tables in tags 519-521 and only raw scan
+  data in the strips, or in planar configuration 2.
+- JPEG with 12-bit samples, or subsampled YCbCr in planar configuration 2.
+- Warnings from the JPEG decoder (damaged data it worked around) are not
+  reported.
 - Other codecs (LZMA, Zstandard, WebP, JBIG, ThunderScan, NeXT): `Unsupported`.
 - CCITT uncompressed mode (the extension code) is treated as a damaged row.
 - ICC profiles are not applied; CMYK and Lab conversions are naive.
@@ -96,7 +144,7 @@ scans) into RGBA pixels for "Image to PDF" and "Convert image".
 pub struct Decoder<'a>;                // parses the header and IFD chain
 Decoder::new(&[u8]) / with_limits(&[u8], Limits)
 decoder.header() -> Header;  decoder.page_count()
-decoder.page_info(i) -> Result<PageInfo>      // size, depth, photometric, layout, resolution, orientation, chunks...
+decoder.page_info(i) -> Result<PageInfo>      // size, depth, photometric, layout, resolution, orientation, chunks, jpeg_tables, jpeg_interchange...
 decoder.decode_raw(i) -> Result<RawImage>     // canonical samples
 decoder.decode_rgba8(i) -> Result<RgbaImage>
 decoder.raw_chunk(&info, n) -> Result<&[u8]>  // stored strip/tile bytes (copy G4 into a PDF as is)
@@ -172,7 +220,16 @@ pub mod tags  { tag number constants }
   CMYK, associated and unassociated alpha, YCbCr 2x2/2x1/4x2 (hand
   subsampled), CIE L*a*b*, big-endian, BigTIFF in both byte orders,
   multipage with orientation and resolution, fill order 2, old-style LZW
-  (hand-built). `tests/data/expected.txt` holds FNV-1a 64 hashes of the
+  (hand-built). JPEG pages are built in code by `tests/jpeg.rs`, which
+  encodes pixels with `tools-jpeg` and writes the IFDs itself: one strip,
+  several strips (the last shorter, or coded at full height), tiles with
+  edge padding, with and without JPEGTables, gray, YCbCr 4:4:4, 4:2:2 and
+  4:2:0, RGB, planar, CMYK and YCCK (the `tools-jpeg` fixtures), and a
+  JPEG page next to an LZW page; old-style pages with a whole stream in tag
+  513 (strips pointing into it, or none), headers in tag 513 and data in
+  the strips, and complete streams per strip. Output must equal `tools-jpeg` decoding
+  the same streams exactly and the source pixels within JPEG tolerance.
+  `tests/data/expected.txt` holds FNV-1a 64 hashes of the
   reference decoder's RGBA8 or raw output (or a reference RGBA file and a
   tolerance where colour maths may round differently: YCbCr ±2, Lab ±1), so
   `cargo test` needs only Rust.
@@ -183,6 +240,10 @@ pub mod tags  { tag number constants }
 - Malformed input: truncation of every fixture at many lengths, 3000 random
   byte corruptions, IFD loops, huge dimensions, strip offsets past the end,
   endless and garbage CCITT data, absurd BigTIFF counts, page and entry
-  limits — `Err` or a valid image, never a panic or hang.
+  limits — `Err` or a valid image, never a panic or hang. JPEG pages:
+  streams cut in the headers or in the scan, strips without their tables,
+  tables or strips that are not JPEG, frames larger than the strip, the
+  wrong component count, 1500 random corruptions and truncations, and
+  overlapping strips that exceed the input budget.
 - `tests/perf.rs` (ignored) times a 2550x3300 page: in release, Group 4
   decode plus RGBA about 25 ms, RGB LZW about 110 ms.

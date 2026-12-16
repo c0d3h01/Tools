@@ -61,8 +61,13 @@ pub const INK_SET: u16 = 332;
 pub const EXTRA_SAMPLES: u16 = 338;
 /// Sample format (1 = unsigned, 2 = signed, 3 = IEEE float).
 pub const SAMPLE_FORMAT: u16 = 339;
-/// JPEG tables for compression 7.
+/// JPEG tables for compression 7: an abbreviated JPEG stream holding the
+/// quantisation and Huffman tables that the strips or tiles leave out.
 pub const JPEG_TABLES: u16 = 347;
+/// Old-style JPEG (compression 6): offset of a JPEG interchange stream.
+pub const JPEG_INTERCHANGE_FORMAT: u16 = 513;
+/// Old-style JPEG: length of that stream.
+pub const JPEG_INTERCHANGE_FORMAT_LENGTH: u16 = 514;
 /// Luma coefficients for YCbCr.
 pub const YCBCR_COEFFICIENTS: u16 = 529;
 /// Chroma subsampling factors (horizontal, vertical).

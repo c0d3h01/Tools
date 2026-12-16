@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 tools-flate = { path = "../flate" }
+tools-jpeg = { path = "../jpeg" }
 
 [lints.rust]
 unsafe_code = "forbid"
