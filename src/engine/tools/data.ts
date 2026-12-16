@@ -1,4 +1,3 @@
-import { unzipSync, zipSync, type Zippable } from "fflate";
 import { encode as encodeQr } from "uqr";
 import { ToolError, invalid, throwIfAborted } from "../errors";
 import { bundle, extOf, formatBytes, named, pct, sanitize, stem, textFile } from "../util/files";
@@ -6,12 +5,13 @@ import { HASH_HEX_LENGTH, HASH_LABEL, digestHex, parseExpected, type HashAlgo } 
 import { core, isCoreError, loadCore } from "../core";
 import { MIME_BY_EXT, buildIco, contrastRatio, fromBase64, isDarker, sniffFile, toBase64 } from "../util/data";
 import { decodeBitmap, encode } from "../util/image";
+import { PRECOMPRESSED, unzipBytes, zipBytes, type ZipFile, type ZipInput } from "../util/zip";
 import type { InputFile, OutputFile, ReportItem, ToolOptions, ToolRun } from "../types";
 
 /*
  * Files & data tools: checksums, ZIP, Base64, JSON, CSV, QR codes and
  * favicons. All of them run in the tool worker; nothing is uploaded. Base64,
- * JSON, CSV and ICO work is done by Tools' Rust core.
+ * JSON, CSV, ICO and ZIP work is done by Tools' Rust core.
  */
 
 const utf8 = new TextEncoder();
@@ -80,12 +80,11 @@ export const hashFile: ToolRun = async (files, options, ctx) => {
 
 /* ------------------------------------------------------------ zip */
 
-const STORED = /\.(jpe?g|png|webp|gif|avif|heic|mp[34]|m4a|mov|zip|gz|7z|rar|docx|xlsx|pptx|pdf|woff2?)$/i;
-
 export const zipFiles: ToolRun = async (files, options, ctx) => {
   if (!files.length) throw invalid("Choose at least one file to put in the ZIP.");
+  await loadCore();
   const level = ({ store: 0, normal: 6, max: 9 } as const)[String(options.level ?? "normal") as "store" | "normal" | "max"] ?? 6;
-  const entries: Zippable = {};
+  const entries: ZipInput[] = [];
   const seen = new Map<string, number>();
   let before = 0;
   for (const f of files) {
@@ -94,11 +93,11 @@ export const zipFiles: ToolRun = async (files, options, ctx) => {
     const n = seen.get(name) ?? 0;
     seen.set(name, n + 1);
     if (n) name = name.replace(/(\.[^.]+)?$/, `-${n + 1}$1`);
-    entries[name] = [f.bytes, { level: level && STORED.test(name) && level < 9 ? 0 : level }];
+    entries.push({ name, bytes: f.bytes, level: level && PRECOMPRESSED.test(name) && level < 9 ? 0 : level });
     before += f.bytes.length;
   }
   ctx.progress({ label: "Compressing" });
-  const bytes = zipSync(entries);
+  const bytes = zipBytes(entries);
   const zipName = `${sanitize(String(options.name ?? "").replace(/\.zip$/i, "")) || (files.length === 1 ? stem(files[0]!.name) : "files")}.zip`;
   return {
     files: [out(zipName, bytes, "application/zip")],
@@ -113,32 +112,29 @@ export const zipFiles: ToolRun = async (files, options, ctx) => {
 const MAX_ENTRIES = 2000;
 const MAX_UNZIPPED = 1024 * 1024 * 1024;
 
+function unzipError(e: unknown): never {
+  if (isCoreError(e, "zip_too_many")) throw new ToolError("too_large", `This ZIP holds more than ${MAX_ENTRIES} files. Extract it with your computer's own archive tool.`);
+  if (isCoreError(e, "zip_too_large")) throw new ToolError("too_large", `This ZIP unpacks to more than ${formatBytes(MAX_UNZIPPED)}, too much for a browser tab. Extract it with your computer's own archive tool.`);
+  if (isCoreError(e, "zip_encrypted") || isCoreError(e, "zip_unsupported")) {
+    throw new ToolError("unsupported", "This ZIP is password-protected or uses a compression method browsers can't read. Extract it with your computer's own archive tool.");
+  }
+  if (e instanceof ToolError) throw e;
+  throw new ToolError("damaged", "This ZIP is damaged or incomplete. Download it again and retry.");
+}
+
 export const unzipFile: ToolRun = async ([f], _options, ctx) => {
   const zip = f!;
   if (!(zip.bytes[0] === 0x50 && zip.bytes[1] === 0x4b)) throw invalid(`“${zip.name}” is not a ZIP file. Choose a .zip archive.`);
-  let count = 0,
-    total = 0;
-  let entries: Record<string, Uint8Array>;
+  await loadCore();
+  let entries: ZipFile[];
   try {
-    entries = unzipSync(zip.bytes, {
-      filter: (e) => {
-        if (e.name.endsWith("/") || /(^|\/)(__MACOSX|\.DS_Store$)/.test(e.name)) return false;
-        count++;
-        total += e.originalSize;
-        if (count > MAX_ENTRIES) throw new ToolError("too_large", `This ZIP holds more than ${MAX_ENTRIES} files. Extract it with your computer's own archive tool.`);
-        if (total > MAX_UNZIPPED) throw new ToolError("too_large", `This ZIP unpacks to more than ${formatBytes(MAX_UNZIPPED)}, too much for a browser tab. Extract it with your computer's own archive tool.`);
-        return true;
-      },
-    });
+    entries = unzipBytes(zip.bytes, { maxFiles: MAX_ENTRIES, maxTotal: MAX_UNZIPPED, skipJunk: true });
   } catch (e) {
-    if (e instanceof ToolError) throw e;
-    const msg = String((e as Error)?.message ?? e);
-    if (/compression type|encrypt/i.test(msg)) throw new ToolError("unsupported", "This ZIP is password-protected or uses a compression method browsers can't read. Extract it with your computer's own archive tool.");
-    throw new ToolError("damaged", "This ZIP is damaged or incomplete. Download it again and retry.");
+    unzipError(e);
   }
   throwIfAborted(ctx.signal);
   const seen = new Map<string, number>();
-  const result: OutputFile[] = Object.entries(entries).map(([path, bytes]) => {
+  const result: OutputFile[] = entries.map(({ path, bytes }) => {
     let name = sanitize(path.split("/").pop() || "file") || "file";
     const n = seen.get(name) ?? 0;
     seen.set(name, n + 1);
@@ -146,7 +142,7 @@ export const unzipFile: ToolRun = async ([f], _options, ctx) => {
     return out(name, bytes, MIME_BY_EXT[extOf(name)] ?? "application/octet-stream");
   });
   if (!result.length) throw new ToolError("empty", "This ZIP has no files in it, only folders.");
-  const folders = new Set(Object.keys(entries).map((p) => p.split("/").slice(0, -1).join("/")).filter(Boolean));
+  const folders = new Set(entries.map((x) => x.path.split("/").slice(0, -1).join("/")).filter(Boolean));
   return {
     files: result,
     report: [

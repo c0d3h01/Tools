@@ -4,6 +4,7 @@ import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { setFontLoader } from "~/engine/fonts";
 import { setPdfjs } from "~/engine/pdf/pdfjs";
 import type { InputFile, OutputFile, ToolContext, ToolResult } from "~/engine/types";
+import { unzipBytes, zipBytes } from "~/engine/util/zip";
 
 const root = new URL("../../", import.meta.url);
 
@@ -45,4 +46,15 @@ export async function pageTexts(bytes: Uint8Array, password?: string): Promise<s
   }
   await task.destroy();
   return out;
+}
+
+/** Builds a ZIP from text or bytes, deflating text, through the Rust core. */
+export function zipOf(files: Record<string, string | Uint8Array>): Uint8Array {
+  const utf8 = new TextEncoder();
+  return zipBytes(Object.entries(files).map(([name, v]) => ({ name, bytes: typeof v === "string" ? utf8.encode(v) : v, level: typeof v === "string" ? 6 : 0 })));
+}
+
+/** A ZIP's files by path. */
+export function unzipOf(bytes: Uint8Array): Record<string, Uint8Array> {
+  return Object.fromEntries(unzipBytes(bytes).map((f) => [f.path, f.bytes]));
 }

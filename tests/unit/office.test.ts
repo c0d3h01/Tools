@@ -1,25 +1,22 @@
-import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { readDocx } from "~/engine/office/docx";
 import { readPptx } from "~/engine/office/pptx";
 import { columnName, columnIndex, formatValue, readCsv, readXlsx } from "~/engine/office/xlsx";
 import { columnGroups, excelToPdf, powerpointToPdf, wordToPdf } from "~/engine/tools/office";
-import { ctx, fixture, load, pageTexts, pdfOf } from "./helpers";
+import { ctx, fixture, load, pageTexts, pdfOf, zipOf } from "./helpers";
 
 function xlsx(): Uint8Array {
   const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
-  return zipSync({
-    "_rels/.rels": strToU8(`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
-    "xl/workbook.xml": strToU8(`<workbook ${ns}><sheets><sheet name="Budget" sheetId="1" r:id="rId1"/><sheet name="Secret" sheetId="2" state="hidden" r:id="rId2"/></sheets></workbook>`),
-    "xl/_rels/workbook.xml.rels": strToU8(
+  return zipOf({
+    "_rels/.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/workbook.xml": `<workbook ${ns}><sheets><sheet name="Budget" sheetId="1" r:id="rId1"/><sheet name="Secret" sheetId="2" state="hidden" r:id="rId2"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels":
       `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
-    ),
-    "xl/sharedStrings.xml": strToU8(`<sst ${ns}><si><t>Item</t></si><si><t>Cost</t></si><si><r><t>Paper</t></r><r><t> stock</t></r></si><si><t>Date</t></si></sst>`),
-    "xl/styles.xml": strToU8(`<styleSheet ${ns}><numFmts><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="14"/><xf numFmtId="9"/></cellXfs></styleSheet>`),
-    "xl/worksheets/sheet1.xml": strToU8(
+    "xl/sharedStrings.xml": `<sst ${ns}><si><t>Item</t></si><si><t>Cost</t></si><si><r><t>Paper</t></r><r><t> stock</t></r></si><si><t>Date</t></si></sst>`,
+    "xl/styles.xml": `<styleSheet ${ns}><numFmts><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="14"/><xf numFmtId="9"/></cellXfs></styleSheet>`,
+    "xl/worksheets/sheet1.xml":
       `<worksheet ${ns}><sheetData><row r="2"><c r="B2" t="s"><v>0</v></c><c r="C2" t="s"><v>1</v></c><c r="D2" t="s"><v>3</v></c></row><row r="3"><c r="B3" t="s"><v>2</v></c><c r="C3" s="1"><v>1234.5</v></c><c r="D3" s="2"><v>45658</v></c><c r="E3" s="3"><v>0.25</v></c></row></sheetData></worksheet>`,
-    ),
-    "xl/worksheets/sheet2.xml": strToU8(`<worksheet ${ns}><sheetData/></worksheet>`),
+    "xl/worksheets/sheet2.xml": `<worksheet ${ns}><sheetData/></worksheet>`,
   });
 }
 

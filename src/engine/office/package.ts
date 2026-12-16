@@ -1,5 +1,6 @@
-import { unzipSync } from "fflate";
+import { isCoreError } from "../core";
 import { ToolError } from "../errors";
+import { unzipBytes } from "../util/zip";
 import { attr, children, parseXml, type XNode } from "../util/xml";
 
 /** An Office Open XML package (DOCX, PPTX, XLSX): a ZIP of XML parts with relationships. */
@@ -9,11 +10,11 @@ export class OoxmlPackage {
 
   constructor(bytes: Uint8Array, what: string) {
     try {
-      this.files = unzipSync(bytes, {
-        // Skip big media we will not need until asked for; everything is small enough in practice.
-        filter: (f) => f.originalSize < 200 * 1024 * 1024,
-      });
-    } catch {
+      this.files = Object.fromEntries(unzipBytes(bytes, { maxTotal: 1024 * 1024 * 1024 }).map((f) => [f.path, f.bytes]));
+    } catch (e) {
+      if (isCoreError(e, "zip_too_large") || isCoreError(e, "zip_too_many")) {
+        throw new ToolError("too_large", `This ${what} document unpacks to more than 1 GB, too much for a browser tab. Remove large pictures or media from it and try again.`);
+      }
       throw new ToolError("invalid_input", `This file is not a valid ${what} document. Legacy binary formats (.doc, .ppt, .xls) are not supported — save it in the modern format first.`);
     }
   }

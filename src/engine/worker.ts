@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { loadCore } from "./core";
 import { ToolError, serializeError } from "./errors";
 import { WORKER_TOOLS } from "./registry";
 import type { InputFile, ToolOptions, ToolResult } from "./types";
@@ -35,7 +36,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   try {
     const load = WORKER_TOOLS[msg.tool];
     if (!load) throw new ToolError("unsupported", `Unknown tool “${msg.tool}”.`);
-    const run = await load();
+    // Shared helpers such as bundle() call the Rust core synchronously.
+    const [run] = await Promise.all([load(), loadCore()]);
     const result = await run(msg.files, msg.options, {
       signal: controller.signal,
       assets: msg.assets,

@@ -1,5 +1,5 @@
-import { zipSync } from "fflate";
 import type { OutputFile } from "../types";
+import { PRECOMPRESSED, zipBytes, type ZipInput } from "./zip";
 
 export const MIME = {
   pdf: "application/pdf",
@@ -66,17 +66,16 @@ export function csvCell(value: unknown, delimiter: unknown = ","): string {
 export function bundle(files: OutputFile[], zipName: string): OutputFile[] {
   if (files.length <= 1) return files;
   const seen = new Map<string, number>();
-  const entries: Record<string, [Uint8Array, { level: 0 | 6 }]> = {};
+  const entries: ZipInput[] = [];
   for (const f of files) {
     let name = f.name;
     const n = seen.get(name) ?? 0;
     seen.set(name, n + 1);
     if (n) name = name.replace(/(\.[^.]+)?$/, `-${n + 1}$1`);
     // Already-compressed formats are stored, everything else deflated.
-    const stored = /\.(jpe?g|png|webp|pdf|zip|docx|xlsx|pptx|jp2)$/i.test(name);
-    entries[name] = [f.bytes, { level: stored ? 0 : 6 }];
+    entries.push({ name, bytes: f.bytes, level: PRECOMPRESSED.test(name) ? 0 : 6 });
   }
-  return [...files, { name: zipName, type: MIME.zip, bytes: zipSync(entries) }];
+  return [...files, { name: zipName, type: MIME.zip, bytes: zipBytes(entries) }];
 }
 
 export function formatBytes(bytes: number): string {

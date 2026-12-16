@@ -1,8 +1,7 @@
-import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { readOutline } from "~/engine/pdf/outline";
 import { booklet, bookletOrder, crop, extractPages, merge, nUp, removePages, rotate, split } from "~/engine/tools/organize";
-import { asInput, ctx, fixture, load, pageTexts, pdfOf } from "./helpers";
+import { asInput, ctx, fixture, load, pageTexts, pdfOf, unzipOf } from "./helpers";
 
 const sample = () => fixture("sample.pdf");
 
@@ -22,7 +21,7 @@ describe("organize tools", () => {
     expect(pdfs).toHaveLength(2);
     expect((await load(pdfs[0]!.bytes)).getPageCount()).toBe(2);
     const zip = r.files.find((f) => f.name.endsWith(".zip"))!;
-    expect(Object.keys(unzipSync(zip.bytes))).toHaveLength(2);
+    expect(Object.keys(unzipOf(zip.bytes))).toHaveLength(2);
   });
 
   it("splits every N pages and by bookmarks", async () => {

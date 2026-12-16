@@ -1,6 +1,6 @@
-import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { writePptx } from "~/engine/office/write";
+import { unzipOf } from "./helpers";
 
 // 1×1 white JPEG.
 const JPEG = Uint8Array.from(atob("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA="), (c) => c.charCodeAt(0));
@@ -13,8 +13,8 @@ describe("PDF → PowerPoint package", () => {
     ],
     { width: 612, height: 792 },
   );
-  const files = unzipSync(bytes);
-  const text = (name: string) => strFromU8(files[name]!);
+  const files = unzipOf(bytes);
+  const text = (name: string) => new TextDecoder().decode(files[name]!);
 
   it("writes speaker notes only for slides that have text", () => {
     expect(text("ppt/notesSlides/notesSlide1.xml")).toContain("<a:t>Second &amp; &lt;line&gt;</a:t>");
