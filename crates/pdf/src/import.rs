@@ -2,6 +2,7 @@
 //! Form XObjects (ISO 32000-1, 8.10).
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use crate::error::{Error, Result};
 use crate::geometry::Rect;
@@ -33,6 +34,9 @@ pub struct Importer<'s> {
     tree: HashSet<u32>,
     /// Source pages being copied (references to other pages become null).
     allowed: HashSet<u32>,
+    /// The source's embedded-font objects not yet written into it (see
+    /// [`Document::finish_fonts`]), read in place of its placeholders.
+    generated: Arc<HashMap<u32, Object>>,
 }
 
 impl<'s> Importer<'s> {
@@ -41,6 +45,7 @@ impl<'s> Importer<'s> {
         let (pages, nodes) = src.walk_pages()?;
         let mut tree = nodes;
         tree.extend(pages.iter().map(|(r, _)| r.num));
+        let generated = src.font_objects()?.into_iter().map(|(r, o)| (r.num, o)).collect();
         Ok(Importer {
             src,
             map: HashMap::new(),
@@ -48,6 +53,7 @@ impl<'s> Importer<'s> {
             pages,
             tree,
             allowed: HashSet::new(),
+            generated: Arc::new(generated),
         })
     }
 
@@ -133,7 +139,11 @@ impl<'s> Importer<'s> {
             return Some(d);
         }
         let src = self.src;
-        let obj = src.get(r).ok()?;
+        let generated = Arc::clone(&self.generated);
+        let obj = match generated.get(&r.num) {
+            Some(o) => o,
+            None => src.get(r).ok()?,
+        };
         let in_tree = self.tree.contains(&r.num) || obj.as_dict().is_some_and(|d| d.has_type(b"Page") || d.has_type(b"Pages"));
         if in_tree && !self.allowed.contains(&r.num) {
             return None;
@@ -150,7 +160,14 @@ impl<'s> Importer<'s> {
             let Some(&new) = self.map.get(&r.num) else {
                 continue;
             };
-            let Ok(obj) = src.get(r) else { continue };
+            let generated = Arc::clone(&self.generated);
+            let obj = match generated.get(&r.num) {
+                Some(o) => o,
+                None => match src.get(r) {
+                    Ok(o) => o,
+                    Err(_) => continue,
+                },
+            };
             let copied = if self.allowed.contains(&r.num) {
                 self.convert_page(dst, r, obj)
             } else {
@@ -286,11 +303,19 @@ impl Document {
     }
 
     /// A new document holding the given pages of this one (repeats allowed),
-    /// with the same information dictionary and version.
+    /// with the same information dictionary and version, and the outline
+    /// items of the pages kept (see [`crate::remap_outline`]).
     pub fn extract_pages(&self, indexes: &[usize]) -> Result<Document> {
         let mut out = Document::new();
         out.set_version(self.version());
         out.import_pages(self, indexes)?;
+        // The outline, pointing at the first copy of each page kept.
+        let mut first: HashMap<usize, usize> = HashMap::new();
+        for (new, &old) in indexes.iter().enumerate() {
+            first.entry(old).or_insert(new);
+        }
+        let outline = crate::remap_outline(&self.outline().unwrap_or_default(), |old| first.get(&old).copied());
+        out.set_outline(&outline)?;
         if let Some(info) = self.resolve_dict(self.trailer.get(b"Info")) {
             let mut imp = Importer::new(self)?;
             let copied = imp.copy_object(&mut out, &Object::Dict(info.clone()));
@@ -300,15 +325,19 @@ impl Document {
         Ok(out)
     }
 
-    /// A new document with every page of each source, in order.
+    /// A new document with every page of each source, in order, and their
+    /// outlines one after another.
     pub fn merge(sources: &[&Document]) -> Result<Document> {
         let mut out = Document::new();
         let mut v = (1, 4);
+        let mut outline = Vec::new();
         for src in sources {
             v = v.max(src.version());
             let n = src.page_count()?;
-            out.import_pages(src, &(0..n).collect::<Vec<_>>())?;
+            let start = out.import_pages(src, &(0..n).collect::<Vec<_>>())?.first().copied().unwrap_or(0);
+            outline.extend(crate::remap_outline(&src.outline().unwrap_or_default(), |old| Some(start + old)));
         }
+        out.set_outline(&outline)?;
         out.set_version(v.max((1, 4)));
         Ok(out)
     }

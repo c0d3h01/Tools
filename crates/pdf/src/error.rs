@@ -12,8 +12,17 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub enum Error {
     /// The bytes do not start with a PDF header.
     NotPdf,
-    /// The document is encrypted; decryption is not available yet.
+    /// The document is encrypted in a way this crate cannot open: a security
+    /// handler other than the standard one, or a damaged encryption
+    /// dictionary.
     Encrypted,
+    /// The document is encrypted and needs a password: none was given and
+    /// the empty password does not open it (`wrong: false`), or the one
+    /// given is wrong (`wrong: true`).
+    NeedsPassword {
+        /// Whether a password was given (and did not match).
+        wrong: bool,
+    },
     /// The file is damaged beyond what repair could recover.
     Damaged(String),
     /// A syntax error at a byte offset.
@@ -50,7 +59,11 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Error::NotPdf => f.write_str("this file is not a PDF"),
-            Error::Encrypted => f.write_str("this PDF is encrypted; opening encrypted files is not supported yet"),
+            Error::Encrypted => {
+                f.write_str("this PDF is encrypted with a method that cannot be opened here, or its encryption data is damaged")
+            }
+            Error::NeedsPassword { wrong: false } => f.write_str("this PDF is protected; enter its password to open it"),
+            Error::NeedsPassword { wrong: true } => f.write_str("the password is not correct for this PDF; check it and try again"),
             Error::Damaged(m) => write!(f, "this PDF is damaged and could not be read: {m}"),
             Error::Syntax { offset, message } => {
                 write!(f, "this PDF has a syntax error at byte {offset}: {message}")

@@ -251,6 +251,11 @@ impl Dict {
         self.entries.iter().map(|(k, v)| (k, v))
     }
 
+    /// Iterates mutably over entries in order.
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = (&Name, &mut Object)> {
+        self.entries.iter_mut().map(|(k, v)| (&*k, v))
+    }
+
     /// Iterates mutably over values.
     pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Object> {
         self.entries.iter_mut().map(|(_, v)| v)

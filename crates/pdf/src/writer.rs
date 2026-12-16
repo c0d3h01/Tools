@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, VecDeque};
 
+use crate::crypt::{Encryption, Encryptor};
 use crate::error::{Error, Result};
 use crate::filters::{self, Filter, FilterStep};
 use crate::hash::Hash128;
@@ -51,6 +52,9 @@ pub struct SaveOptions {
     /// Lowest header version to write (raised to 1.5 when object or xref
     /// streams are used).
     pub min_version: Option<(u8, u8)>,
+    /// Encrypt the output (AES-256 or AES-128). `None` writes it
+    /// unencrypted, also when the source was encrypted.
+    pub encryption: Option<Encryption>,
 }
 
 impl Default for SaveOptions {
@@ -62,6 +66,7 @@ impl Default for SaveOptions {
             recompress_flate: false,
             compression_level: 6,
             min_version: None,
+            encryption: None,
         }
     }
 }
@@ -77,6 +82,7 @@ impl SaveOptions {
             recompress_flate: true,
             compression_level: 9,
             min_version: None,
+            encryption: None,
         }
     }
 
@@ -89,6 +95,7 @@ impl SaveOptions {
             recompress_flate: false,
             compression_level: 6,
             min_version: None,
+            encryption: None,
         }
     }
 }
@@ -120,7 +127,15 @@ impl Document {
             .get(b"Root")
             .and_then(Object::as_ref)
             .ok_or_else(|| Error::Damaged("the document has no catalog".into()))?;
-        self.get(root)?;
+        // Embedded fonts are generated now, from the glyphs used so far.
+        let generated: HashMap<u32, Object> = self.font_objects()?.into_iter().map(|(r, o)| (r.num, o)).collect();
+        let get = |r: ObjRef| -> Result<&Object> {
+            match generated.get(&r.num) {
+                Some(o) => Ok(o),
+                None => self.get(r),
+            }
+        };
+        get(root)?;
 
         // 1. Breadth-first walk; the visit order is the new numbering.
         let mut order: Vec<ObjRef> = Vec::new();
@@ -140,7 +155,7 @@ impl Document {
             if newnum.contains_key(&r.num) {
                 continue;
             }
-            let Ok(o) = self.get(r) else { continue };
+            let Ok(o) = get(r) else { continue };
             let n = u32::try_from(order.len() + 1).map_err(|_| Error::TooLarge("the number of objects"))?;
             newnum.insert(r.num, n);
             order.push(r);
@@ -166,7 +181,7 @@ impl Document {
         let mut groups: Vec<Vec<usize>> = Vec::new();
         let mut group_of: HashMap<u32, usize> = HashMap::new();
         for (i, r) in order.iter().enumerate() {
-            let Ok(o) = self.get(*r) else { continue };
+            let Ok(o) = get(*r) else { continue };
             if !in_objstm(r, o) {
                 continue;
             }
@@ -191,8 +206,21 @@ impl Document {
         }
         let use_xref_stream = !groups.is_empty() || opts.object_streams == ObjectStreams::Generate;
 
+        // Encryption needs the first file identifier before anything is written.
+        let source_id = self.id().map(|(a, _)| a).filter(|a| !a.is_empty());
+        let mut enc: Option<Encryptor> = None;
+        let mut first_id_fixed: Option<Vec<u8>> = None;
+        if let Some(e) = &opts.encryption {
+            let (x, id0) = Encryptor::new(e, source_id.clone())?;
+            enc = Some(x);
+            first_id_fixed = Some(id0);
+        }
+
         // 3. Header.
         let mut version = self.version();
+        if let Some(e) = &enc {
+            version = version.max(e.min_version);
+        }
         if let Some(v) = opts.min_version {
             version = version.max(v);
         }
@@ -221,7 +249,8 @@ impl Document {
             In(u32, u32),
         }
         let objstm_base = order.len() as u32 + 1 + extra_info as u32;
-        let total_objs = order.len() + extra_info + groups.len();
+        let encrypt_num = objstm_base as usize + groups.len();
+        let total_objs = order.len() + extra_info + groups.len() + usize::from(enc.is_some());
         let mut xentries = vec![XEntry::Free; total_objs + 1];
         for (gi, g) in groups.iter().enumerate() {
             for (k, &i) in g.iter().enumerate() {
@@ -239,12 +268,19 @@ impl Document {
             if matches!(xentries.get(num as usize), Some(XEntry::In(..))) {
                 continue;
             }
-            let o = self.get(*r).unwrap_or(&crate::object::NULL);
+            let o = get(*r).unwrap_or(&crate::object::NULL);
             let start = out.len();
             out.extend_from_slice(format!("{num} 0 obj\n").as_bytes());
             match o {
                 Object::Stream(s) => {
-                    let (dict, data) = self.prepare_stream(s, opts);
+                    let (mut dict, mut data) = self.prepare_stream(s, opts);
+                    if let Some(e) = enc.as_mut() {
+                        if !e.skips_stream(&dict) {
+                            data = e.encrypt(num, &data);
+                            dict.set("Length", data.len());
+                        }
+                        e.encrypt_dict_strings(num, &mut dict);
+                    }
                     buf.clear();
                     write_dict(&mut buf, &dict, &mut map);
                     out.extend_from_slice(&buf);
@@ -252,7 +288,10 @@ impl Document {
                     out.extend_from_slice(&data);
                     out.extend_from_slice(b"\nendstream");
                 }
-                other => write_object(&mut out, other, &mut map),
+                other => match enc.as_mut() {
+                    Some(e) => write_object(&mut out, &e.encrypt_strings(num, other), &mut map),
+                    None => write_object(&mut out, other, &mut map),
+                },
             }
             out.extend_from_slice(b"\nendobj\n");
             body_hash.update(&out[start..]);
@@ -262,7 +301,11 @@ impl Document {
             let num = order.len() + 1;
             let start = out.len();
             out.extend_from_slice(format!("{num} 0 obj\n").as_bytes());
-            write_dict(&mut out, d, &mut map);
+            let mut d = d.clone();
+            if let Some(e) = enc.as_mut() {
+                e.encrypt_dict_strings(num as u32, &mut d);
+            }
+            write_dict(&mut out, &d, &mut map);
             out.extend_from_slice(b"\nendobj\n");
             body_hash.update(&out[start..]);
             xentries[num] = XEntry::At(start);
@@ -275,7 +318,7 @@ impl Document {
             let mut body = Vec::new();
             for &i in g {
                 let Some(r) = order.get(i) else { continue };
-                let o = self.get(*r).unwrap_or(&crate::object::NULL);
+                let o = get(*r).unwrap_or(&crate::object::NULL);
                 header.extend_from_slice(format!("{} {} ", i + 1, body.len()).as_bytes());
                 write_object(&mut body, o, &mut map);
                 body.push(b'\n');
@@ -283,7 +326,10 @@ impl Document {
             header.push(b'\n');
             let first = header.len();
             header.extend_from_slice(&body);
-            let z = filters::flate_encode(&header, opts.compression_level);
+            let mut z = filters::flate_encode(&header, opts.compression_level);
+            if let Some(e) = enc.as_mut() {
+                z = e.encrypt(num, &z);
+            }
             let mut d = Dict::new();
             d.set("Type", Object::name("ObjStm"));
             d.set("N", g.len());
@@ -302,13 +348,21 @@ impl Document {
             }
         }
 
+        // The encryption dictionary, never encrypted itself.
+        if let Some(e) = &enc {
+            let start = out.len();
+            out.extend_from_slice(format!("{encrypt_num} 0 obj\n").as_bytes());
+            write_dict(&mut out, &e.dict, &mut |r| Some(r));
+            out.extend_from_slice(b"\nendobj\n");
+            body_hash.update(&out[start..]);
+            if let Some(x) = xentries.get_mut(encrypt_num) {
+                *x = XEntry::At(start);
+            }
+        }
+
         // 6. Trailer values.
         let digest = body_hash.finish().to_vec();
-        let first_id = self
-            .id()
-            .map(|(a, _)| a)
-            .filter(|a| !a.is_empty())
-            .unwrap_or_else(|| digest.clone());
+        let first_id = first_id_fixed.or(source_id).unwrap_or_else(|| digest.clone());
         let id = Object::Array(vec![
             Object::String(PdfString::hex(first_id)),
             Object::String(PdfString::hex(digest)),
@@ -320,6 +374,9 @@ impl Document {
             trailer.set("Info", ObjRef::new(n, 0));
         }
         trailer.set("ID", id);
+        if enc.is_some() {
+            trailer.set("Encrypt", ObjRef::new(encrypt_num as u32, 0));
+        }
 
         // 7. Cross-reference data.
         if use_xref_stream {

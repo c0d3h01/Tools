@@ -9,10 +9,14 @@ mod common;
 use std::collections::BTreeMap;
 
 use common::*;
-use tools_pdf::{content, Document, Importer, Matrix, Object, PixelFormat, Rect, SaveOptions};
+use tools_pdf::{
+    content, Color, Document, Encryption, EncryptionAlgorithm, Glyph, Importer, LoadOptions, Matrix, Object, Permissions, PixelFormat,
+    Rect, RenderMode, SaveOptions, StandardFont, TextRun,
+};
 
 /// Each case: output name, the file, and how the script should check it
-/// (`same:<src>`, `rotate:<src>:<deg>`, `pages:<src>:<i,j,...>` or `new`).
+/// (`same:<src>`, `rotate:<src>:<deg>`, `pages:<src>:<i,j,...>` or `new`),
+/// optionally followed by `upw=<hex>` and `opw=<hex>` passwords.
 fn cases() -> Vec<(String, Vec<u8>, String)> {
     let mut out = Vec::new();
     for name in LOADABLE {
@@ -116,7 +120,166 @@ fn cases() -> Vec<(String, Vec<u8>, String)> {
     }
     d.add_content(0, &ops, true).unwrap();
     out.push(("nup_sample.pdf".into(), d.save(&Default::default()).unwrap(), "new".into()));
+
+    // Encryption: written files open in the renderer with either password,
+    // and not with a wrong one; unlocked fixtures render as the plain file.
+    let hexed = |s: &str| s.bytes().map(|b| format!("{b:02x}")).collect::<String>();
+    let random: Vec<u8> = (0..32u8).collect();
+    for (algorithm, label) in [(EncryptionAlgorithm::Aes256, "aes256"), (EncryptionAlgorithm::Aes128, "aes128")] {
+        for (src, user, owner) in [("sample.pdf", "user pw", "owner pw"), ("enc_plain.pdf", "", "owner")] {
+            let e = Encryption {
+                algorithm,
+                permissions: Permissions {
+                    print: false,
+                    ..Permissions::all()
+                },
+                ..Encryption::aes256(user, owner, &random)
+            };
+            let data = load(src)
+                .save(&SaveOptions {
+                    encryption: Some(e),
+                    ..Default::default()
+                })
+                .unwrap();
+            let stem = src.trim_end_matches(".pdf");
+            out.push((
+                format!("{label}_{stem}.pdf"),
+                data,
+                format!("same:{src} upw={} opw={}", hexed(user), hexed(owner)),
+            ));
+        }
+    }
+    // Text: each sample is compared with the same line drawn by an
+    // independent rasterizer, and the extracted text must match.
+    for case in TEXT_CASES {
+        let data = text_case_doc(case).0.save(&Default::default()).unwrap();
+        out.push((
+            format!("text_{}.pdf", case.label),
+            data,
+            format!("text:{}:{} t={}", case.font, case.index, hexed(case.text)),
+        ));
+    }
+    let (data, text) = text_features_doc();
+    out.push(("text_features.pdf".into(), data, format!("new t={}", hexed(&text))));
+
+    // Forms: flattened files render like the forms.
+    let mut d = load("form.pdf");
+    d.flatten_form().unwrap();
+    out.push((
+        "flatten_form.pdf".into(),
+        d.save(&Default::default()).unwrap(),
+        "same:form.pdf".into(),
+    ));
+    let mut d = filled_form_doc();
+    out.push(("form_filled.pdf".into(), d.save(&Default::default()).unwrap(), "new".into()));
+    d.flatten_form().unwrap();
+    out.push((
+        "flatten_filled.pdf".into(),
+        d.save(&Default::default()).unwrap(),
+        "same:form_filled.pdf".into(),
+    ));
+
+    // Outlines carried by extract and merge (the pages; the outline itself
+    // is compared in tests/outline.rs).
+    let o = load("outline.pdf");
+    out.push((
+        "extract_outline.pdf".into(),
+        o.extract_pages(&[3, 1, 1]).unwrap().save(&Default::default()).unwrap(),
+        "pages:outline.pdf:3,1,1".into(),
+    ));
+
+    for name in [
+        "enc_rc4_40.pdf",
+        "enc_aes256_r6.pdf",
+        "enc_aes256_objstm.pdf",
+        "enc_crypt_filter.pdf",
+    ] {
+        let opts = LoadOptions {
+            password: Some("owner".into()),
+            ..Default::default()
+        };
+        let doc = Document::load_with(fixture(name), &opts).unwrap();
+        let stem = name.trim_end_matches(".pdf");
+        out.push((
+            format!("unlock_{stem}.pdf"),
+            doc.save(&Default::default()).unwrap(),
+            "same:enc_plain.pdf".into(),
+        ));
+    }
     out
+}
+
+/// A page of text features: a ligature glyph standing for two letters, the
+/// same glyph with two different texts (so the run carries `ActualText`),
+/// render modes, colours, opacity, rotation, scaling and a raised glyph.
+/// Returns the file and the text that extraction should find.
+fn text_features_doc() -> (Vec<u8>, String) {
+    let mut doc = Document::new();
+    doc.add_page(400.0, 300.0).unwrap();
+    let caladea = fixture("../../../font/tests/data/caladea-regular.ttf");
+    let font = tools_font::Font::parse(&caladea).unwrap();
+    let fi = font.glyph_index('\u{FB01}').unwrap();
+    let adv = f32::from(font.advance_width(fi));
+    let f = doc.add_font(caladea.clone()).unwrap();
+    let mut glyphs = doc.layout_text(f, "ofce").unwrap();
+    glyphs.insert(
+        2,
+        Glyph {
+            id: fi,
+            advance: adv,
+            x_offset: 0.0,
+            y_offset: 0.0,
+            text: "fi".into(),
+        },
+    );
+    doc.draw_text(0, &TextRun::new(f, 30.0, glyphs, 20.0, 250.0)).unwrap();
+    let mut run = TextRun::new(f, 20.0, doc.layout_text(f, "Outlined red").unwrap(), 20.0, 200.0);
+    run.render_mode = RenderMode::FillStroke;
+    run.fill = Some(Color::Rgb(1.0, 0.0, 0.0));
+    run.stroke = Some(Color::Cmyk(0.0, 0.0, 0.0, 1.0));
+    run.line_width = Some(0.5);
+    doc.draw_text(0, &run).unwrap();
+    let mut run = TextRun::new(f, 20.0, doc.layout_text(f, "Half seen").unwrap(), 20.0, 160.0);
+    run.opacity = Some(0.5);
+    run.horizontal_scaling = 150.0;
+    doc.draw_text(0, &run).unwrap();
+    let mut run = TextRun::new(f, 18.0, doc.layout_text(f, "Turned").unwrap(), 300.0, 40.0);
+    run.matrix = Some(Matrix::rotate(30.0));
+    run.fill = Some(Color::Gray(0.3));
+    doc.draw_text(0, &run).unwrap();
+    let mut glyphs = doc.layout_text(f, "x2 y").unwrap();
+    glyphs[1].y_offset = 400.0;
+    glyphs[2].x_offset = 200.0;
+    doc.draw_text(0, &TextRun::new(f, 20.0, glyphs, 20.0, 120.0)).unwrap();
+    let h = doc.add_standard_font(StandardFont::Helvetica).unwrap();
+    let mut run = TextRun::new(h, 14.0, doc.layout_text(h, "Invisible layer").unwrap(), 20.0, 80.0);
+    run.render_mode = RenderMode::Invisible;
+    doc.draw_text(0, &run).unwrap();
+    // The same glyph as "fi" earlier, now standing for "ﬁ": ActualText.
+    let mut glyphs = doc.layout_text(f, "dene").unwrap();
+    glyphs.insert(
+        1,
+        Glyph {
+            id: fi,
+            advance: adv,
+            x_offset: 0.0,
+            y_offset: 0.0,
+            text: "FI".into(),
+        },
+    );
+    doc.draw_text(0, &TextRun::new(f, 20.0, glyphs, 20.0, 40.0)).unwrap();
+    // The turned word is left out: extraction orders rotated text by position.
+    let text = "office Outlined red Half seen x2 y Invisible layer dFIene".to_string();
+    (doc.save(&Default::default()).unwrap(), text)
+}
+
+/// The user password a case's check names (`upw=<hex>`), if any.
+fn user_password(check: &str) -> Option<String> {
+    let hex = check.split_whitespace().find_map(|f| f.strip_prefix("upw="))?;
+    let bytes: Vec<u8> = (0..hex.len() / 2)
+        .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())
+        .collect();
+    Some(String::from_utf8(bytes).unwrap())
 }
 
 #[test]
@@ -124,7 +287,16 @@ fn dump_for_raster_comparison() {
     let cases = cases();
     let counts: BTreeMap<String, usize> = cases
         .iter()
-        .map(|(name, data, _)| (name.clone(), Document::load(data.clone()).unwrap().page_count().unwrap()))
+        .map(|(name, data, check)| {
+            let opts = LoadOptions {
+                password: user_password(check),
+                ..Default::default()
+            };
+            (
+                name.clone(),
+                Document::load_with(data.clone(), &opts).unwrap().page_count().unwrap(),
+            )
+        })
         .collect();
     if let Ok(dir) = std::env::var("TOOLS_PDF_DUMP") {
         let dir = std::path::PathBuf::from(dir);

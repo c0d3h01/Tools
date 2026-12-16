@@ -30,7 +30,9 @@ version = "0.1.0"
 name = "tools-pdf"
 version = "0.1.0"
 dependencies = [
+ "tools-crypto",
  "tools-flate",
+ "tools-font",
 ]
 
 [[package]]

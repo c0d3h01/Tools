@@ -4,6 +4,7 @@ use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
+use crate::crypt::{EncryptionInfo, SecurityHandler};
 use crate::error::{Error, Result};
 use crate::filters::{self, Decoded, Filter, FilterStep};
 use crate::lexer::{find, Lexer, Tok};
@@ -27,12 +28,25 @@ pub enum RepairMode {
 }
 
 /// Options for [`Document::load_with`].
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub struct LoadOptions {
     /// Safety limits.
     pub limits: Limits,
     /// Repair behaviour.
     pub repair: RepairMode,
+    /// Password for an encrypted file (user or owner). Without one the
+    /// empty user password is tried.
+    pub password: Option<String>,
+}
+
+impl std::fmt::Debug for LoadOptions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LoadOptions")
+            .field("limits", &self.limits)
+            .field("repair", &self.repair)
+            .field("password", &self.password.as_ref().map(|_| "<hidden>"))
+            .finish()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +80,13 @@ impl Slot {
             objstm: OnceCell::new(),
         }
     }
+    /// Forgets the cached object (used once decryption is set up).
+    fn reset(&mut self) {
+        if self.loc != Loc::New {
+            self.obj = OnceCell::new();
+            self.objstm = OnceCell::new();
+        }
+    }
     fn with(obj: Object, gen: u16) -> Slot {
         let s = Slot::at(Loc::New, gen);
         let _ = s.obj.set(Ok(obj));
@@ -92,6 +113,12 @@ pub struct Document {
     pub(crate) flat_pages: Option<Vec<ObjRef>>,
     /// Set when a walk of the page tree met a loop, a repeat or a bad entry.
     pub(crate) tree_damaged: Cell<bool>,
+    /// The security handler of an encrypted file.
+    security: Option<SecurityHandler>,
+    /// Fonts added for drawing text.
+    pub(crate) fonts: Vec<crate::font::FontEntry>,
+    /// Tells this document's font handles from other documents'.
+    pub(crate) uid: u64,
 }
 
 impl std::fmt::Debug for Document {
@@ -123,6 +150,9 @@ impl Document {
             next_num: 1,
             flat_pages: None,
             tree_damaged: Cell::new(false),
+            security: None,
+            fonts: Vec::new(),
+            uid: crate::font::next_uid(),
         };
         let pages = doc.add(Object::Dict(Dict::from_pairs([
             ("Type", Object::name("Pages")),
@@ -146,7 +176,10 @@ impl Document {
     /// Opens a PDF.
     ///
     /// Fails with [`Error::NotPdf`] when there is no `%PDF-` header in the
-    /// first 1024 bytes and with [`Error::Encrypted`] for encrypted files.
+    /// first 1024 bytes. Encrypted files open with `opts.password` (user or
+    /// owner) or the empty password; otherwise the error is
+    /// [`Error::NeedsPassword`], or [`Error::Encrypted`] when the encryption
+    /// is not the standard kind or is damaged.
     /// Damaged cross-reference data is rebuilt (see [`RepairMode`]); check
     /// [`Document::was_repaired`] and [`Document::warnings`].
     pub fn load_with(data: impl Into<Vec<u8>>, opts: &LoadOptions) -> Result<Document> {
@@ -169,6 +202,9 @@ impl Document {
             next_num: 1,
             flat_pages: None,
             tree_damaged: Cell::new(false),
+            security: None,
+            fonts: Vec::new(),
+            uid: crate::font::next_uid(),
         };
         if opts.repair != RepairMode::Always {
             match xref::read_chain(&doc.buf, header_offset, &doc.limits) {
@@ -177,8 +213,19 @@ impl Document {
                     for w in x.warnings {
                         doc.warn(w);
                     }
-                    if doc.trailer.get(b"Encrypt").is_some_and(|e| !e.is_null()) {
-                        return Err(Error::Encrypted);
+                    if let Err(e) = doc.setup_security(opts.password.as_deref()) {
+                        if matches!(e, Error::NeedsPassword { .. } | Error::Encrypted | Error::Unsupported(_))
+                            || opts.repair == RepairMode::Never
+                        {
+                            return Err(e);
+                        }
+                        doc.warn(format!(
+                            "the encryption dictionary could not be read ({e}); rebuilt the file by scanning"
+                        ));
+                        doc.security = None;
+                        doc.repair(opts.password.as_deref())?;
+                        doc.fix_page_tree();
+                        return Ok(doc);
                     }
                     match doc.check_structure() {
                         Ok(()) => {
@@ -205,9 +252,75 @@ impl Document {
                 }
             }
         }
-        doc.repair()?;
+        doc.security = None;
+        doc.repair(opts.password.as_deref())?;
         doc.fix_page_tree();
         Ok(doc)
+    }
+
+    /// Sets up decryption when the trailer names an `/Encrypt` dictionary.
+    fn setup_security(&mut self, password: Option<&str>) -> Result<()> {
+        let Some(enc) = self.trailer.get(b"Encrypt").cloned() else {
+            return Ok(());
+        };
+        if enc.is_null() {
+            return Ok(());
+        }
+        let encrypt_num = enc.as_ref().map(|r| r.num);
+        let dict = match &enc {
+            Object::Ref(r) => self.get(*r)?.as_dict().cloned(),
+            Object::Dict(d) => Some(d.clone()),
+            _ => None,
+        }
+        .ok_or(Error::Encrypted)?;
+        // Values in the dictionary may be indirect; resolve one level.
+        let mut direct = Dict::new();
+        for (k, v) in dict.iter() {
+            let v = self.resolve(v).clone();
+            let v = match v {
+                Object::Dict(d) => {
+                    let mut dd = Dict::new();
+                    for (k2, v2) in d.iter() {
+                        let v2 = self.resolve(v2).clone();
+                        let v2 = match v2 {
+                            Object::Dict(d3) => {
+                                let mut e = Dict::new();
+                                for (k3, v3) in d3.iter() {
+                                    e.set(k3.clone(), self.resolve(v3).clone());
+                                }
+                                Object::Dict(e)
+                            }
+                            other => other,
+                        };
+                        dd.set(k2.clone(), v2);
+                    }
+                    Object::Dict(dd)
+                }
+                other => other,
+            };
+            direct.set(k.clone(), v);
+        }
+        let id0 = self.id().map(|(a, _)| a).unwrap_or_default();
+        let (mut handler, warning) = SecurityHandler::open(&direct, &id0, password)?;
+        handler.encrypt_num = encrypt_num;
+        if let Some(w) = warning {
+            self.warn(w);
+        }
+        self.security = Some(handler);
+        // Anything read so far was read without decryption.
+        for (n, slot) in self.slots.iter_mut() {
+            if Some(*n) != encrypt_num {
+                slot.reset();
+            }
+        }
+        Ok(())
+    }
+
+    /// How the file was encrypted when it was opened, or `None` for a file
+    /// that was not encrypted. Saving writes it unencrypted unless
+    /// [`crate::SaveOptions::encryption`] is set.
+    pub fn encryption(&self) -> Option<&EncryptionInfo> {
+        self.security.as_ref().map(|h| &h.info)
     }
 
     /// Flattens a page tree that loops, lists a page twice, holds entries
@@ -268,7 +381,7 @@ impl Document {
         Ok(())
     }
 
-    fn repair(&mut self) -> Result<()> {
+    fn repair(&mut self, password: Option<&str>) -> Result<()> {
         self.repaired = true;
         let scan = xref::scan(&self.buf, &self.limits);
         let mut entries: BTreeMap<u32, Entry> = scan
@@ -285,13 +398,11 @@ impl Document {
                 }
             }
         }
-        if trailer.get(b"Encrypt").is_some_and(|e| !e.is_null()) {
-            return Err(Error::Encrypted);
-        }
         // Members of object streams that no plain object defines.
         let objstms = scan.objstms.clone();
         self.install(entries.clone(), trailer.clone());
         let _ = self.scan_offsets.set(scan.objects.clone());
+        self.setup_security(password)?;
         for c in objstms {
             if let Ok(idx) = self.objstm_index(c) {
                 for (i, &(num, _)) in idx.entries.iter().enumerate() {
@@ -567,13 +678,19 @@ impl Document {
 
     fn load_slot(&self, num: u32, slot: &Slot) -> Result<Object> {
         match slot.loc {
-            Loc::Offset(off) => self.load_at(num, off),
+            Loc::Offset(off) => {
+                let (obj, gen) = self.load_at(num, off)?;
+                match &self.security {
+                    Some(h) if h.encrypt_num != Some(num) => Ok(h.decrypt_object(num, gen, obj, &|w| self.warn(w))),
+                    _ => Ok(obj),
+                }
+            }
             Loc::InStream { container, index } => self.load_from_objstm(num, container, index),
             Loc::New => Err(Error::MissingObject(ObjRef::new(num, slot.gen))),
         }
     }
 
-    fn parse_at(&self, num: u32, off: usize) -> Result<Object> {
+    fn parse_at(&self, num: u32, off: usize) -> Result<(Object, u16)> {
         let resolver = |r: ObjRef| self.get(r).ok().and_then(Object::as_int);
         let ind = parse_indirect(&self.buf, off, self.limits.max_depth, &resolver)?;
         if ind.id.num != num {
@@ -582,10 +699,10 @@ impl Document {
                 message: "the object at this offset has a different number",
             });
         }
-        Ok(ind.obj)
+        Ok((ind.obj, ind.id.gen))
     }
 
-    fn load_at(&self, num: u32, off: usize) -> Result<Object> {
+    fn load_at(&self, num: u32, off: usize) -> Result<(Object, u16)> {
         let first = match self.parse_at(num, off) {
             Ok(o) => return Ok(o),
             Err(e) => e,

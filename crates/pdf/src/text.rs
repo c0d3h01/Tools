@@ -51,7 +51,7 @@ fn pdfdoc_char(b: u8) -> char {
 }
 
 /// The PDFDocEncoding byte for a character, if it has one.
-fn pdfdoc_byte(c: char) -> Option<u8> {
+pub(crate) fn pdfdoc_byte(c: char) -> Option<u8> {
     let cp = c as u32;
     // Bytes that map to themselves, minus the ones the table redefines or
     // leaves undefined (0x7F, 0x9F, 0xAD).

@@ -12,7 +12,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use common::*;
-use tools_pdf::{content, Document, Limits, LoadOptions, SaveOptions};
+use tools_pdf::{content, Document, Encryption, EncryptionAlgorithm, Limits, LoadOptions, SaveOptions};
 
 /// Everything a tool might do with a file it was handed.
 fn exercise(data: Vec<u8>) {
@@ -58,12 +58,37 @@ fn exercise(data: Vec<u8>) {
         let _ = doc.set_page_order(&[0, 0]);
         let _ = doc.add_content(0, b"q Q", false);
     }
+    if let Ok(items) = doc.outline() {
+        let _ = tools_pdf::remap_outline(&items, |p| Some(p + 1));
+        let _ = doc.set_outline(&items);
+    }
+    let _ = doc.form_fields();
+    let _ = doc.flatten_form();
+    if n > 0 {
+        if let Ok(f) = doc.add_standard_font(tools_pdf::StandardFont::Helvetica) {
+            if let Ok(g) = doc.layout_text(f, "Fuzz") {
+                let _ = doc.draw_text(0, &tools_pdf::TextRun::new(f, 12.0, g, 10.0, 10.0));
+            }
+        }
+    }
     let _ = doc.dedupe_streams();
     for opts in [SaveOptions::default(), SaveOptions::plain(), SaveOptions::repair()] {
         if let Ok(out) = doc.save(&opts) {
             let back = Document::load(out).expect("our own output must load");
             let _ = back.page_count();
         }
+    }
+    let enc = Encryption {
+        algorithm: EncryptionAlgorithm::Aes128,
+        ..Encryption::aes256("", "owner", &[5; 32])
+    };
+    let opts = SaveOptions {
+        encryption: Some(enc),
+        ..Default::default()
+    };
+    if let Ok(out) = doc.save(&opts) {
+        let back = Document::load(out).expect("our own encrypted output must load");
+        let _ = back.page_count();
     }
 }
 
@@ -171,7 +196,12 @@ fn budget() -> Duration {
 
 #[test]
 fn mutations() {
-    let files: Vec<(&str, Vec<u8>)> = LOADABLE.iter().map(|n| (*n, fixture(n))).collect();
+    // Encrypted files with an empty user password open without one.
+    let files: Vec<(&str, Vec<u8>)> = LOADABLE
+        .iter()
+        .chain(&["enc_owner_only_rc4.pdf", "enc_owner_only.pdf", "outline.pdf"])
+        .map(|n| (*n, fixture(n)))
+        .collect();
     let deadline = Instant::now() + budget();
     let mut seed = 0u64;
     let cases = Box::new(move || {

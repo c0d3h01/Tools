@@ -9,6 +9,8 @@ publish.workspace = true
 
 [dependencies]
 tools-flate = { path = "../flate" }
+tools-crypto = { path = "../crypto" }
+tools-font = { path = "../font" }
 
 [lints.rust]
 unsafe_code = "forbid"
