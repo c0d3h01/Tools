@@ -159,7 +159,7 @@ impl Default for Crc32 {
 
 impl Crc32 {
     /// A fresh CRC.
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Crc32(0xFFFF_FFFF)
     }
     /// Feed bytes.
