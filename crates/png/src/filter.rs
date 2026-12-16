@@ -58,9 +58,20 @@ pub(crate) fn paeth(a: u8, b: u8, c: u8) -> u8 {
     }
 }
 
-/// Reverses `ft` in place. `prev` is the reconstructed row above (all zeros
-/// for the first row) and has the same length as `row`.
-pub(crate) fn unfilter(ft: FilterType, row: &mut [u8], prev: &[u8], bpp: usize) {
+/// Reverses filter `ft` on one row in place. `prev` is the reconstructed row
+/// above (all zeros for the first row) and `bpp` the bytes per complete pixel
+/// (at least 1). Only the first `min(row.len(), prev.len())` bytes are
+/// changed, so a short last row can be passed with `prev` cut to its length.
+/// Other formats with PNG row filters (the PDF predictors 10 to 15) use this.
+///
+/// ```
+/// use tools_png::{unfilter_row, FilterType};
+///
+/// let mut row = [10, 5, 5, 5];
+/// unfilter_row(FilterType::Sub, &mut row, &[0; 4], 1);
+/// assert_eq!(row, [10, 15, 20, 25]);
+/// ```
+pub fn unfilter_row(ft: FilterType, row: &mut [u8], prev: &[u8], bpp: usize) {
     let n = row.len().min(prev.len());
     let bpp = bpp.min(n);
     match ft {
@@ -96,8 +107,11 @@ pub(crate) fn unfilter(ft: FilterType, row: &mut [u8], prev: &[u8], bpp: usize) 
     }
 }
 
-/// Applies `ft` to `row` (with `prev` the unfiltered row above) into `out`.
-pub(crate) fn filter(ft: FilterType, row: &[u8], prev: &[u8], bpp: usize, out: &mut Vec<u8>) {
+/// Applies filter `ft` to one row, appending the filtered bytes (without the
+/// filter-type byte) to `out`. `prev` is the unfiltered row above (all zeros
+/// for the first row) and `bpp` the bytes per complete pixel (at least 1).
+/// `min(row.len(), prev.len())` bytes are written.
+pub fn filter_row(ft: FilterType, row: &[u8], prev: &[u8], bpp: usize, out: &mut Vec<u8>) {
     let n = row.len().min(prev.len());
     let bpp = bpp.min(n);
     match ft {
@@ -227,12 +241,30 @@ mod tests {
                 let prev: Vec<u8> = (0..len).map(|_| xorshift(&mut s) as u8).collect();
                 for ft in FilterType::ALL {
                     let mut out = Vec::new();
-                    filter(ft, &row, &prev, bpp, &mut out);
+                    filter_row(ft, &row, &prev, bpp, &mut out);
                     assert_eq!(out.len(), len);
-                    unfilter(ft, &mut out, &prev, bpp);
+                    unfilter_row(ft, &mut out, &prev, bpp);
                     assert_eq!(out, row, "{ft:?} bpp {bpp} len {len}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn short_rows_use_the_shorter_length() {
+        let prev = [9u8, 8, 7, 6, 5];
+        for ft in FilterType::ALL {
+            let row = [1u8, 2, 3];
+            let mut out = Vec::new();
+            filter_row(ft, &row, &prev, 2, &mut out);
+            assert_eq!(out.len(), 3);
+            let mut back = out.clone();
+            unfilter_row(ft, &mut back, &prev, 2);
+            assert_eq!(back, row, "{ft:?}");
+            // A longer row next to a shorter prev: the tail is left alone.
+            let mut long = [1u8, 2, 3, 4, 5, 6, 7];
+            unfilter_row(ft, &mut long, &prev[..3], 2);
+            assert_eq!(&long[3..], &[4, 5, 6, 7], "{ft:?}");
         }
     }
 
