@@ -169,6 +169,8 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
             Ok(Value::Bytes(ico::build(&images)))
         }
 
+        _ if op.starts_with("image.") => crate::ops_image::call(op, args),
+
         _ => Err(CoreError::new("unknown_operation", &format!("No operation named `{op}`."))),
     }
 }

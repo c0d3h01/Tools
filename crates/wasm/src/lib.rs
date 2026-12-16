@@ -4,4 +4,5 @@
 
 pub mod abi;
 pub mod ops;
+mod ops_image;
 pub mod value;

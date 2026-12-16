@@ -24,7 +24,7 @@ workspace (`scripts/check-no-deps.mjs` enforces it in CI).
 cargo test --workspace                       # everything, natively
 rustup target add wasm32-unknown-unknown     # once
 cargo build --release --target wasm32-unknown-unknown -p tools-wasm
-node --test tests/
+node --test tests/*.test.mjs
 node scripts/package.mjs                     # dist/: tools-core.wasm, tools-core.js, manifest.json
 ```
 

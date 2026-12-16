@@ -36,7 +36,7 @@ jobs:
       - name: Size check (Cloudflare serves files up to 25 MiB)
         run: node scripts/size-check.mjs target/wasm32-unknown-unknown/release/tools_wasm.wasm
       - name: JavaScript tests against the built module
-        run: node --test tests/
+        run: node --test tests/*.test.mjs
       - name: Package
         run: node scripts/package.mjs
       - uses: actions/upload-artifact@v4
