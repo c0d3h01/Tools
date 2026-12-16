@@ -55,3 +55,13 @@ test("checksums match published vectors", async () => {
     "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f",
   );
 });
+
+test("QR codes encode with a quiet zone", async () => {
+  await init(await readFile(wasm));
+  const qr = call("qr.encode", { text: "https://example.com", ecc: "M", margin: 2 });
+  assert.equal(qr.modules.length, qr.size * qr.size);
+  assert.equal(qr.size, 17 + 4 * qr.version + 4);
+  assert.equal(qr.modules[0], 0);
+  assert.equal(qr.modules[2 * qr.size + 2], 1);
+  assert.throws(() => call("qr.encode", { text: "a".repeat(3000), ecc: "H" }), (e) => e.kind === "qr_too_long");
+});
