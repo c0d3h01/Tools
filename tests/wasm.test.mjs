@@ -33,3 +33,14 @@ test("pixel work on a large image survives memory growth", async () => {
   assert.equal(out.data.length, 300 * 225 * 4);
   assert.ok(out.data.every((v) => v === 200));
 });
+
+test("ZIP archives round-trip", async () => {
+  await init(await readFile(wasm));
+  const text = new TextEncoder().encode("hello ".repeat(50));
+  const zip = call("zip.build", { entries: [{ name: "a.txt", bytes: text, level: 6 }, { name: "b.bin", bytes: new Uint8Array([1, 2, 3]), level: 0 }], time: [2026, 12, 16, 12, 0, 0] });
+  assert.ok(zip.length < text.length);
+  const files = call("zip.extract", { bytes: zip });
+  assert.deepEqual(files.map((f) => f.path), ["a.txt", "b.bin"]);
+  assert.deepEqual(files[0].bytes, text);
+  assert.throws(() => call("zip.extract", { bytes: new Uint8Array([1, 2, 3]) }), (e) => e.kind === "zip_not_zip");
+});

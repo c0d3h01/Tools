@@ -5,4 +5,5 @@
 pub mod abi;
 pub mod ops;
 mod ops_image;
+mod ops_zip;
 pub mod value;
