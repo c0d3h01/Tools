@@ -15,6 +15,10 @@ name = "tools-image"
 version = "0.1.0"
 
 [[package]]
+name = "tools-qr"
+version = "0.1.0"
+
+[[package]]
 name = "tools-wasm"
 version = "0.1.0"
 dependencies = [
