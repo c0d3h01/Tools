@@ -15,6 +15,10 @@ name = "tools-flate"
 version = "0.1.0"
 
 [[package]]
+name = "tools-font"
+version = "0.1.0"
+
+[[package]]
 name = "tools-image"
 version = "0.1.0"
 
