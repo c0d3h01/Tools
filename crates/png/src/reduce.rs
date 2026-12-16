@@ -224,13 +224,20 @@ fn palette_target(rgba: &[u8], pal: Vec<[u8; 4]>) -> Result<Target, Error> {
         _ => 8,
     };
     let mut px = alloc(n)?;
-    let mut last = (u32::MAX, 0u8);
+    // The last colour looked up; None at the start, since every u32 value is
+    // a real colour (opaque white is u32::MAX).
+    let mut last: Option<(u32, u8)> = None;
     for p in rgba.chunks_exact(4) {
         let k = u32::from_be_bytes([p[0], p[1], p[2], p[3]]);
-        if k != last.0 {
-            last = (k, index.get(&k).copied().unwrap_or(0));
-        }
-        px.push(last.1);
+        let i = match last {
+            Some((lk, li)) if lk == k => li,
+            _ => {
+                let i = index.get(&k).copied().unwrap_or(0);
+                last = Some((k, i));
+                i
+            }
+        };
+        px.push(i);
     }
     let alphas: Vec<u8> = pal.iter().map(|c| c[3]).collect();
     let end = alphas.iter().rposition(|&a| a < 255).map_or(0, |i| i + 1);
@@ -312,6 +319,24 @@ mod tests {
         let t = best(&[255, 0, 0, 255, 0, 255, 0, 128].repeat(40));
         assert_eq!(t.palette.as_ref().unwrap()[0], [0, 255, 0, 128]);
         assert_eq!(t.trns, Some(Transparency::Palette(vec![128])));
+    }
+
+    #[test]
+    fn palette_starting_with_opaque_white() {
+        // Opaque white packs to u32::MAX; the first pixel must still get its
+        // own palette index, not index 0.
+        let mut rgba = [255, 255, 255, 255].repeat(20);
+        for i in 0..30u8 {
+            rgba.extend_from_slice(&[i * 8, 0, 128, 255]);
+        }
+        for t in candidates8(&rgba, 3).unwrap() {
+            let Some(pal) = t.palette.as_ref() else { continue };
+            let depth = usize::from(t.bit_depth);
+            assert_eq!(depth, 8);
+            for (j, p) in rgba.chunks_exact(4).enumerate() {
+                assert_eq!(pal[usize::from(t.px[j])], [p[0], p[1], p[2], p[3]], "pixel {j}");
+            }
+        }
     }
 
     #[test]
