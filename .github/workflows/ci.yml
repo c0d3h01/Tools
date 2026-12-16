@@ -35,8 +35,19 @@ jobs:
       - name: Build the WebAssembly modules
         run: node scripts/build-wasm.mjs
       - name: Size check (Cloudflare serves files up to 25 MiB)
-        run: node scripts/size-check.mjs target/modules/tools-core.wasm target/modules/tools-core-pdf.wasm
-      - name: JavaScript tests against the built module
+        run: node scripts/size-check.mjs target/modules/tools-core.wasm target/modules/tools-core-pdf.wasm target/modules/tools-core-ocr.wasm
+      # Test data only: the English language file the site ships, too large
+      # to keep in the repository.
+      - name: Fetch the English language file for the OCR test
+        run: |
+          mkdir -p "$RUNNER_TEMP/npm" "$RUNNER_TEMP/tessdata"
+          cd "$RUNNER_TEMP/npm"
+          npm pack --silent "@tesseract.js-data/eng@1"
+          tar -xzf tesseract.js-data-eng-*.tgz
+          cp package/4.0.0_best_int/eng.traineddata.gz "$RUNNER_TEMP/tessdata/"
+      - name: JavaScript tests against the built modules
+        env:
+          TOOLS_OCR_TESSDATA: ${{ runner.temp }}/tessdata
         run: node --test tests/*.test.mjs
       - name: Package
         run: node scripts/package.mjs
