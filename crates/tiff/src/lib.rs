@@ -3,8 +3,8 @@
 //! The reader handles classic TIFF and BigTIFF in either byte order, multipage
 //! files, strips and tiles, chunky and planar data, 1- to 64-bit samples
 //! (integer and floating point), and the compressions none, CCITT RLE,
-//! Group 3, Group 4, LZW, Deflate, PackBits and JPEG (through
-//! `tools-jpeg`). Pages come back as
+//! Group 3, Group 4, LZW, Deflate, PackBits, JPEG and the common forms of
+//! old-style JPEG (through `tools-jpeg`). Pages come back as
 //! [`RawImage`] (decoded samples) or [`RgbaImage`] (8-bit RGBA).
 //!
 //! The writer produces single or multipage files from RGBA, RGB, gray or

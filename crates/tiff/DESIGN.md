@@ -30,8 +30,8 @@ scans) into RGBA pixels for "Image to PDF" and "Convert image".
   `T4Options` 1-D/2-D/fill bits (3), CCITT T.6 (4), LZW (5, both the standard
   MSB-first "early change" form and the old LSB-first form, detected from the
   first two bytes), Deflate (8 and 32946, through `tools-flate`), PackBits
-  (32773), JPEG (7, TIFF Technical Note 2, through `tools-jpeg`). Old-style
-  JPEG (6) returns `Error::Unsupported`.
+  (32773), JPEG (7, TIFF Technical Note 2, through `tools-jpeg`) and the
+  common layouts of old-style JPEG (6).
 - Predictors: horizontal differencing (2) for 8/16/32/64-bit samples and the
   floating-point predictor (3).
 
@@ -59,6 +59,25 @@ scans) into RGBA pixels for "Image to PDF" and "Convert image".
   is decoded, and one page may hand at most 8 times the file size plus
   64 MiB to the JPEG decoder, so overlapping strips or huge repeated tables
   cannot make a small file run for a long time.
+
+**Old-style JPEG (compression 6)**
+
+- JPEGInterchangeFormat (513) and its length (514, or to the end of the
+  file) pointing at a complete JPEG stream for the whole page; the strips,
+  which usually point into that stream, are then ignored, and StripOffsets
+  may be missing.
+- JPEGInterchangeFormat pointing at the headers only, with the rest of the
+  stream in the strips: the headers and the strips are joined in order.
+  Layouts are tried with the JPEG decoder in strict mode first, so headers
+  without image data never pass for a grey page, then the likelier one
+  leniently, so damaged files still open.
+- Strips or tiles that are each a complete JPEG stream (decoded like
+  compression 7 without tables).
+- Colour as for compression 7, except that a page labelled RGB lets the
+  JPEG's own markers decide (writers often labelled YCbCr data RGB).
+- Anything else, chiefly tables in JPEGQTables/JPEGDCTables/JPEGACTables
+  (519-521) with raw scan data in the strips, and planar pages, is
+  `Error::Unsupported`.
 
 **Output**
 
@@ -104,7 +123,8 @@ scans) into RGBA pixels for "Image to PDF" and "Convert image".
 
 ## What it does not do
 
-- Old-style JPEG (6).
+- Old-style JPEG (6) with its tables in tags 519-521 and only raw scan
+  data in the strips, or in planar configuration 2.
 - JPEG with 12-bit samples, or subsampled YCbCr in planar configuration 2.
 - Warnings from the JPEG decoder (damaged data it worked around) are not
   reported.
@@ -124,7 +144,7 @@ scans) into RGBA pixels for "Image to PDF" and "Convert image".
 pub struct Decoder<'a>;                // parses the header and IFD chain
 Decoder::new(&[u8]) / with_limits(&[u8], Limits)
 decoder.header() -> Header;  decoder.page_count()
-decoder.page_info(i) -> Result<PageInfo>      // size, depth, photometric, layout, resolution, orientation, chunks, jpeg_tables...
+decoder.page_info(i) -> Result<PageInfo>      // size, depth, photometric, layout, resolution, orientation, chunks, jpeg_tables, jpeg_interchange...
 decoder.decode_raw(i) -> Result<RawImage>     // canonical samples
 decoder.decode_rgba8(i) -> Result<RgbaImage>
 decoder.raw_chunk(&info, n) -> Result<&[u8]>  // stored strip/tile bytes (copy G4 into a PDF as is)
@@ -205,7 +225,9 @@ pub mod tags  { tag number constants }
   several strips (the last shorter, or coded at full height), tiles with
   edge padding, with and without JPEGTables, gray, YCbCr 4:4:4, 4:2:2 and
   4:2:0, RGB, planar, CMYK and YCCK (the `tools-jpeg` fixtures), and a
-  JPEG page next to an LZW page. Output must equal `tools-jpeg` decoding
+  JPEG page next to an LZW page; old-style pages with a whole stream in tag
+  513 (strips pointing into it, or none), headers in tag 513 and data in
+  the strips, and complete streams per strip. Output must equal `tools-jpeg` decoding
   the same streams exactly and the source pixels within JPEG tolerance.
   `tests/data/expected.txt` holds FNV-1a 64 hashes of the
   reference decoder's RGBA8 or raw output (or a reference RGBA file and a

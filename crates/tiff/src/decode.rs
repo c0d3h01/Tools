@@ -178,10 +178,9 @@ fn decompress(raw: &[u8], info: &PageInfo, expected: usize, cap: usize, cw: u32,
             }
             ccitt::decode(raw, &params)?.data
         }
-        // Compression 7 is handled by `jpeg::decode_page` before any chunk
-        // is decompressed.
+        // Handled by the `jpeg` module before any chunk is decompressed.
         Compression::OldJpeg | Compression::Jpeg => {
-            return Err(unsupported("old-style JPEG compression (compression 6)"));
+            return Err(unsupported("JPEG data in this layout"));
         }
         Compression::Other(c) => {
             let name = match c {
@@ -233,8 +232,10 @@ fn check_supported(info: &PageInfo) -> Result<()> {
 
 /// Decodes a page into a [`RawImage`].
 pub(crate) fn decode_page(data: &[u8], little_endian: bool, info: &PageInfo, limits: &Limits) -> Result<RawImage> {
-    if info.compression == Compression::Jpeg {
-        return jpeg::decode_page(data, info, limits);
+    match info.compression {
+        Compression::Jpeg => return jpeg::decode_page(data, info, limits),
+        Compression::OldJpeg => return jpeg::decode_old_page(data, info, limits),
+        _ => {}
     }
     check_supported(info)?;
     let width = info.width;

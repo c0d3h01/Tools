@@ -220,6 +220,10 @@ pub struct PageInfo {
     /// JPEGTables (tag 347) of a compression 7 page: quantisation and
     /// Huffman tables shared by all its strips or tiles.
     pub jpeg_tables: Option<Vec<u8>>,
+    /// JPEGInterchangeFormat and its length (tags 513 and 514) of an
+    /// old-style JPEG page: where a JPEG stream for the page starts and how
+    /// long it is (to the end of the file when the length is missing).
+    pub jpeg_interchange: Option<(u64, u64)>,
 }
 
 impl PageInfo {
@@ -444,7 +448,32 @@ pub(crate) fn page_info(r: &Reader<'_>, ifd: &Ifd, limits: &Limits) -> Result<Pa
     };
     // The offset table must be in the file, so `expected` is bounded by the
     // file size once this check passes.
-    let offsets = f.uints(off_tag)?.ok_or_else(|| corrupt("the page has no strip or tile offsets"))?;
+    let jpeg_interchange = match compression {
+        Compression::OldJpeg => match f.uint(tags::JPEG_INTERCHANGE_FORMAT)? {
+            Some(off) if off > 0 => {
+                let len = match f.uint(tags::JPEG_INTERCHANGE_FORMAT_LENGTH)? {
+                    Some(l) if l > 0 => l,
+                    _ => (r.data.len() as u64).saturating_sub(off),
+                };
+                Some((off, len))
+            }
+            _ => None,
+        },
+        _ => None,
+    };
+    let offsets = match f.uints(off_tag)? {
+        Some(o) => o,
+        // An old-style JPEG page may keep its whole stream in tag 513.
+        None if jpeg_interchange.is_some() => Vec::new(),
+        None => return Err(corrupt("the page has no strip or tile offsets")),
+    };
+    // Old-style JPEG writers were careless with the strip table; the stream
+    // of tag 513 does not need it.
+    let expected = if jpeg_interchange.is_some() {
+        expected.min(offsets.len() as u64)
+    } else {
+        expected
+    };
     if (offsets.len() as u64) < expected {
         return Err(corrupt(format!(
             "the page needs {expected} strips or tiles but lists {}",
@@ -499,6 +528,7 @@ pub(crate) fn page_info(r: &Reader<'_>, ifd: &Ifd, limits: &Limits) -> Result<Pa
         ink_set,
         chunks,
         jpeg_tables,
+        jpeg_interchange,
     };
     // The decoded page must fit the byte limit.
     let bytes = info

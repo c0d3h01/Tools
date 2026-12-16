@@ -1,4 +1,5 @@
-//! JPEG-compressed TIFFs (compression 7), built in code: pixels are encoded with `tools-jpeg`, then a TIFF is
+//! JPEG-compressed TIFFs (compression 7, and old-style compression 6),
+//! built in code: pixels are encoded with `tools-jpeg`, then a TIFF is
 //! assembled around the JPEG data.
 
 #![allow(clippy::too_many_arguments)]
@@ -772,4 +773,183 @@ fn overlapping_strips_hit_the_budget() {
     t.page(e);
     let file = t.finish();
     assert!(matches!(Decoder::new(&file).unwrap().decode_raw(0), Err(Error::LimitExceeded(_))));
+}
+
+// ---------------------------------------------------------------- compression 6
+
+/// Tags for an old-style JPEG page.
+fn old_entries(w: u32, h: u32, photometric: u16) -> Vec<(u16, V)> {
+    vec![
+        (256, V::L(vec![w])),
+        (257, V::L(vec![h])),
+        (258, V::S(vec![8, 8, 8])),
+        (259, V::S(vec![6])),
+        (262, V::S(vec![photometric])),
+        (277, V::S(vec![3])),
+    ]
+}
+
+fn old_raw(file: &[u8]) -> tools_tiff::Result<tools_tiff::RawImage> {
+    Decoder::new(file)?.decode_raw(0)
+}
+
+/// The SOS marker and the start of the entropy-coded data after it.
+fn scan_parts(jpeg: &[u8]) -> (usize, usize) {
+    let sos = meta::segments(jpeg).unwrap().scan_offset;
+    let len = usize::from(jpeg[sos + 2]) << 8 | usize::from(jpeg[sos + 3]);
+    (sos, sos + 2 + len)
+}
+
+#[test]
+fn old_jpeg_interchange_format_whole_stream() {
+    let (w, h) = (37, 26);
+    let src = source_rgb(w, h);
+    let jpeg = encode(&src, w, h, PixelFormat::Rgb, Subsampling::S420);
+    let want = direct(&jpeg, None).pixels;
+    let (sos, _) = scan_parts(&jpeg);
+    // Strips point into the stream, as most writers did; also labelled RGB
+    // (the JPEG's markers then decide), and with no strips or length at all.
+    for (photometric, strips, length) in [(6, true, true), (2, true, true), (6, false, false)] {
+        let mut t = Tiff::new();
+        let off = t.blob(&jpeg);
+        let mut e = old_entries(w, h, photometric);
+        e.push((513, V::L(vec![off])));
+        if length {
+            e.push((514, V::L(vec![jpeg.len() as u32])));
+        }
+        if strips {
+            e.push((273, V::L(vec![off + sos as u32])));
+            e.push((279, V::L(vec![(jpeg.len() - sos) as u32])));
+            e.push((278, V::L(vec![h])));
+        }
+        t.page(e);
+        let file = t.finish();
+        let raw = old_raw(&file).unwrap();
+        assert_eq!(raw.photometric, Photometric::Rgb);
+        assert_eq!(raw.data, want, "photometric {photometric}, strips {strips}");
+        assert_close(&Decoder::new(&file).unwrap().decode_rgba8(0).unwrap().data, &src, 3);
+    }
+}
+
+#[test]
+fn old_jpeg_headers_in_tag_513_and_data_in_strips() {
+    let (w, h) = (40, 32);
+    let src = source_rgb(w, h);
+    let jpeg = encode(&src, w, h, PixelFormat::Rgb, Subsampling::S420);
+    let want = direct(&jpeg, None).pixels;
+    let (sos, data) = scan_parts(&jpeg);
+    // The headers end before the scan header, or just after it; the rest is
+    // split over two strips stored apart from the headers.
+    for head_end in [sos, data] {
+        let rest = &jpeg[head_end..];
+        let mid = rest.len() / 2;
+        let mut t = Tiff::new();
+        let s1 = t.blob(&rest[..mid]);
+        let s2 = t.blob(&rest[mid..]);
+        let off = t.blob(&jpeg[..head_end]);
+        let mut e = old_entries(w, h, 6);
+        e.push((513, V::L(vec![off])));
+        e.push((514, V::L(vec![head_end as u32])));
+        e.push((273, V::L(vec![s1, s2])));
+        e.push((279, V::L(vec![mid as u32, (rest.len() - mid) as u32])));
+        e.push((278, V::L(vec![h / 2])));
+        t.page(e);
+        let raw = old_raw(&t.finish()).unwrap();
+        assert_eq!(raw.data, want, "headers end at {head_end}");
+    }
+}
+
+#[test]
+fn old_jpeg_strips_are_complete_streams() {
+    let (w, h, rps) = (30, 21, 8);
+    let src = source_rgb(w, h);
+    let mut want = vec![0u8; (w * h * 3) as usize];
+    let mut t = Tiff::new();
+    let mut offsets = Vec::new();
+    let mut counts = Vec::new();
+    for y0 in (0..h).step_by(rps as usize) {
+        let rows = rps.min(h - y0);
+        let jpeg = encode(&region(&src, w, h, 3, 0, y0, w, rows), w, rows, PixelFormat::Rgb, Subsampling::S420);
+        put(&mut want, w, h, 3, &direct(&jpeg, None).pixels, w, rows, 0, y0);
+        offsets.push(t.blob(&jpeg));
+        counts.push(jpeg.len() as u32);
+    }
+    let mut e = old_entries(w, h, 6);
+    e.push((273, V::L(offsets)));
+    e.push((279, V::L(counts)));
+    e.push((278, V::L(vec![rps])));
+    t.page(e);
+    let file = t.finish();
+    assert_eq!(old_raw(&file).unwrap().data, want);
+    assert_close(&Decoder::new(&file).unwrap().decode_rgba8(0).unwrap().data, &src, 3);
+}
+
+#[test]
+fn old_jpeg_other_layouts_and_damage() {
+    let (w, h) = (24, 16);
+    let src = source_rgb(w, h);
+    let jpeg = encode(&src, w, h, PixelFormat::Rgb, Subsampling::S420);
+    let (_, data) = scan_parts(&jpeg);
+
+    // Raw scan data in the strips with the tables elsewhere: not supported.
+    let mut t = Tiff::new();
+    let off = t.blob(&jpeg[data..]);
+    let mut e = old_entries(w, h, 6);
+    e.push((273, V::L(vec![off])));
+    e.push((279, V::L(vec![(jpeg.len() - data) as u32])));
+    t.page(e);
+    assert!(matches!(old_raw(&t.finish()), Err(Error::Unsupported(_))));
+
+    // A complete stream cut short inside its scan: decoded as far as it goes.
+    let cut = data + (jpeg.len() - data) / 2;
+    let mut t = Tiff::new();
+    let off = t.blob(&jpeg[..cut]);
+    let mut e = old_entries(w, h, 6);
+    e.push((513, V::L(vec![off])));
+    e.push((514, V::L(vec![cut as u32])));
+    t.page(e);
+    let raw = old_raw(&t.finish()).unwrap();
+    assert_eq!(raw.data.len(), (w * h * 3) as usize);
+
+    // Tag 513 pointing at garbage, or past the end of the file.
+    let mut t = Tiff::new();
+    let off = t.blob(&[0x42; 200]);
+    let mut e = old_entries(w, h, 6);
+    e.push((513, V::L(vec![off])));
+    e.push((514, V::L(vec![200])));
+    t.page(e);
+    assert!(matches!(old_raw(&t.finish()), Err(Error::Corrupt(_))));
+    let mut t = Tiff::new();
+    let mut e = old_entries(w, h, 6);
+    e.push((513, V::L(vec![1 << 20])));
+    t.page(e);
+    assert!(old_raw(&t.finish()).is_err());
+
+    // Random damage: an error or an image, never a panic.
+    let mut t = Tiff::new();
+    let off = t.blob(&jpeg);
+    let mut e = old_entries(w, h, 6);
+    e.push((513, V::L(vec![off])));
+    e.push((514, V::L(vec![jpeg.len() as u32])));
+    e.push((273, V::L(vec![off + data as u32])));
+    e.push((279, V::L(vec![(jpeg.len() - data) as u32])));
+    t.page(e);
+    let file = t.finish();
+    let mut s = 0x0BAD_5EEDu64;
+    for _ in 0..600 {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        let mut d = file.clone();
+        let i = s as usize % d.len();
+        d[i] = (s >> 32) as u8;
+        let limits = Limits {
+            max_pixels: 1 << 20,
+            max_bytes: 1 << 24,
+            ..Limits::default()
+        };
+        if let Ok(dec) = Decoder::with_limits(&d[..d.len() - (s >> 40) as usize % 64], limits) {
+            let _ = dec.decode_rgba8(0);
+        }
+    }
 }
