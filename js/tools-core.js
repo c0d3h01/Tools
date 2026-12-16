@@ -139,50 +139,66 @@ export function decodeValue(bytes) {
 
 /* ------------------------------------------------------------ module */
 
-let exports_ = null;
-
 /**
- * Loads the module once. `source` is a URL, a Response, bytes, or a compiled
- * WebAssembly.Module. Safe to call again; later calls reuse the first load.
+ * One loaded module. The site keeps two: the main core, which every tool
+ * loads, and the PDF module (tools-core-pdf.wasm), loaded only by tools that
+ * draw PDF pages.
  */
-let loading = null;
-export function init(source) {
-  if (exports_) return Promise.resolve();
-  loading ??= (async () => {
-    let instance;
-    if (source instanceof WebAssembly.Module) instance = await WebAssembly.instantiate(source, {});
-    else if (source instanceof Uint8Array || source instanceof ArrayBuffer) ({ instance } = await WebAssembly.instantiate(source, {}));
-    else {
-      const response = source instanceof Response ? source : await fetch(source);
-      if (!response.ok) throw new Error(`Couldn't load the Tools core (${response.status})`);
-      ({ instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {}));
-    }
-    exports_ = instance.exports;
-  })().catch((e) => {
-    loading = null;
-    throw e;
-  });
-  return loading;
-}
+export function createCore() {
+  let exports_ = null;
+  let loading = null;
 
-export const ready = () => exports_ !== null;
-
-/** Runs one operation synchronously. `init` must have finished first. */
-export function call(op, args = {}) {
-  const x = exports_;
-  if (!x) throw new Error("The Tools core isn't loaded yet. Await init() first.");
-  const request = encodeValue([op, args]);
-  const ptr = x.tc_alloc(request.length);
-  new Uint8Array(x.memory.buffer, ptr, request.length).set(request);
-  let status;
-  try {
-    status = x.tc_call(ptr, request.length);
-  } finally {
-    x.tc_free(ptr, request.length);
+  /**
+   * Loads the module once. `source` is a URL, a Response, bytes, or a
+   * compiled WebAssembly.Module. Safe to call again; later calls reuse the
+   * first load.
+   */
+  function init(source) {
+    if (exports_) return Promise.resolve();
+    loading ??= (async () => {
+      let instance;
+      if (source instanceof WebAssembly.Module) instance = await WebAssembly.instantiate(source, {});
+      else if (source instanceof Uint8Array || source instanceof ArrayBuffer) ({ instance } = await WebAssembly.instantiate(source, {}));
+      else {
+        const response = source instanceof Response ? source : await fetch(source);
+        if (!response.ok) throw new Error(`Couldn't load the Tools core (${response.status})`);
+        ({ instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {}));
+      }
+      exports_ = instance.exports;
+    })().catch((e) => {
+      loading = null;
+      throw e;
+    });
+    return loading;
   }
-  // Read after the call: memory may have grown and moved.
-  const answer = decodeValue(new Uint8Array(x.memory.buffer, x.tc_result_ptr(), x.tc_result_len()));
-  x.tc_result_clear();
-  if (status !== 0) throw new CoreError(answer);
-  return answer;
+
+  const ready = () => exports_ !== null;
+
+  /** Runs one operation synchronously. `init` must have finished first. */
+  function call(op, args = {}) {
+    const x = exports_;
+    if (!x) throw new Error("The Tools core isn't loaded yet. Await init() first.");
+    const request = encodeValue([op, args]);
+    const ptr = x.tc_alloc(request.length);
+    new Uint8Array(x.memory.buffer, ptr, request.length).set(request);
+    let status;
+    try {
+      status = x.tc_call(ptr, request.length);
+    } finally {
+      x.tc_free(ptr, request.length);
+    }
+    // Read after the call: memory may have grown and moved.
+    const answer = decodeValue(new Uint8Array(x.memory.buffer, x.tc_result_ptr(), x.tc_result_len()));
+    x.tc_result_clear();
+    if (status !== 0) throw new CoreError(answer);
+    return answer;
+  }
+
+  return { init, ready, call };
 }
+
+/** The main core, for callers that need only one module. */
+const main = createCore();
+export const init = main.init;
+export const ready = main.ready;
+export const call = main.call;
