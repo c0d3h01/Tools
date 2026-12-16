@@ -12,6 +12,7 @@ tools-flate = { path = "../flate" }
 tools-crypto = { path = "../crypto" }
 tools-font = { path = "../font" }
 tools-tiff = { path = "../tiff" }
+tools-png = { path = "../png" }
 
 [lints.rust]
 unsafe_code = "forbid"

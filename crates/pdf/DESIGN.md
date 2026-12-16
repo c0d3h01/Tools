@@ -170,7 +170,7 @@ All repairs add a plain-words entry to `Document::warnings`;
 | ASCIIHexDecode (`AHx`) | yes, odd final digit padded, junk skipped | yes |
 | ASCII85Decode (`A85`) | yes, `z`, partial final group, `~>` optional | yes |
 | RunLengthDecode (`RL`) | tools-tiff's PackBits decoder, 128 ends the data | no |
-| Predictors | PNG 10 to 15 (per-row tag), TIFF 2 (1/2/4/8/16 bits) with `/Colors /BitsPerComponent /Columns` | PNG Up |
+| Predictors | PNG 10 to 15 (per-row tag, row filters from tools-png), TIFF 2 (1/2/4/8/16 bits, from tools-tiff) with `/Colors /BitsPerComponent /Columns` | PNG Up |
 | DCTDecode, JPXDecode, CCITTFaxDecode, JBIG2Decode | left encoded: decoding stops before them and reports what remains | n/a |
 | Crypt | `Error::Encrypted` (later stage) | n/a |
 
