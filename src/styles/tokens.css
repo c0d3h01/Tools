@@ -1,11 +1,12 @@
 /* ==========================================================================
    Tools design tokens
    --------------------------------------------------------------------------
-   Quiet and monochrome. Black ink on white in light mode, near-white on
-   near-black in dark mode, and nothing in between that isn't doing a job.
-   The system font sets everything; ui-monospace sets keys and figures.
-   Colour is reserved for state: success, warning, danger. Tool groups are
-   told apart by name and icon, not hue.
+   Quiet, with one accent. Neutral ink on white in light mode, near-white
+   on near-black in dark mode. One calm indigo marks the next action, focus
+   and whatever is selected; success, warning and danger mark state. Each
+   tool group has a soft hue, used only on small icon tiles. Text, headings
+   and lines stay neutral. The system font sets everything; ui-monospace
+   sets keys and figures.
    Full guide: docs/design-system.md and docs/design-principles.md.
 
    Three tiers. Components may only use tiers 2 and 3.
@@ -51,19 +52,20 @@
   --pl-night-text-3: #a3a3a3;
   --pl-night-text-4: #949494;
 
-  /* Ink: the pen every action is written in */
+  /* Ink: inverse surfaces, toasts and the logo */
   --pl-ink: #111111;
-  --pl-ink-hover: #2b2b2b;
   --pl-ink-night: #ededed;
-  --pl-ink-night-hover: #ffffff;
 
-  /* Marker: selection and "this one". Monochrome: ink on light, paper on dark. */
-  --pl-marker: #111111;
-  --pl-marker-soft: #ececec;
-  --pl-marker-wash: #f4f4f4;
-  --pl-marker-text: #111111;
-  --pl-marker-night: #ededed;
-  --pl-marker-night-text: #ededed;
+  /* Accent: one calm indigo for the next action, focus and "this one".
+     Night values are lighter, with dark text on the fill. */
+  --pl-indigo: #3e63dd;
+  --pl-indigo-strong: #3451c7;
+  --pl-indigo-tint: #eef2fe;
+  --pl-indigo-wash: #d9e1fb;
+  --pl-indigo-night: #9eb1ff;
+  --pl-indigo-night-strong: #b4c3ff;
+  --pl-indigo-night-tint: #18213f;
+  --pl-indigo-night-wash: #26346b;
 
   /* Kept for success states and the organize group */
   --pl-green-50: #e8f6ec;
@@ -78,37 +80,37 @@
   --pl-amber-text: #b45309;
   --pl-amber-night: #fbbf24;
   --pl-blue: #2563eb;
-  --pl-blue-night: #8fb2ff;
-  /* Pen: annotations and secondary emphasis. */
-  --pl-pen: #3d3d3d;
-  --pl-pen-wash: #f4f4f4;
-  --pl-pen-night: #cfcfcf;
-  /* Brand aliases: the brand is ink. Kept so older names resolve. */
-  --pl-amber-brand: #111111;
-  --pl-amber-brand-hover: #2b2b2b;
-  --pl-burnt: #111111;
-  --pl-burnt-hover: #2b2b2b;
-  --pl-red-500: #dc2626;
-  --pl-green-brand: #16a34a;
 
-  /* Tool groups (fill / text / night): one neutral for all. Groups are
-     told apart by their names and icons. */
-  --pl-tab-green: #5e5e5e;
-  --pl-tab-green-text: #3d3d3d;
-  --pl-tab-amber: #5e5e5e;
-  --pl-tab-amber-text: #3d3d3d;
-  --pl-tab-blue: #5e5e5e;
-  --pl-tab-blue-text: #3d3d3d;
-  --pl-tab-blue-night: #cfcfcf;
-  --pl-tab-rust: #5e5e5e;
-  --pl-tab-rust-text: #3d3d3d;
-  --pl-tab-rust-night: #cfcfcf;
-  --pl-tab-slate: #5e5e5e;
-  --pl-tab-slate-text: #3d3d3d;
-  --pl-tab-slate-night: #cfcfcf;
-  --pl-tab-violet: #5e5e5e;
-  --pl-tab-violet-text: #3d3d3d;
-  --pl-tab-violet-night: #cfcfcf;
+  /* Tool groups: an ink for the icon and a tint behind it, light and
+     night. Only small icon tiles use them, never a card or a heading. */
+  --pl-tab-green: #1d7a4c;
+  --pl-tab-green-tint: #e6f4ec;
+  --pl-tab-green-night: #6fd3a0;
+  --pl-tab-green-night-tint: #0f261b;
+  --pl-tab-rust: #b03f17;
+  --pl-tab-rust-tint: #fbede6;
+  --pl-tab-rust-night: #f2a07b;
+  --pl-tab-rust-night-tint: #2b1710;
+  --pl-tab-blue: #1b6aa8;
+  --pl-tab-blue-tint: #e6f1fa;
+  --pl-tab-blue-night: #7cb8ef;
+  --pl-tab-blue-night-tint: #0e2133;
+  --pl-tab-violet: #7a3dbd;
+  --pl-tab-violet-tint: #f2ecfb;
+  --pl-tab-violet-night: #c3a1f3;
+  --pl-tab-violet-night-tint: #221634;
+  --pl-tab-amber: #935600;
+  --pl-tab-amber-tint: #faf0df;
+  --pl-tab-amber-night: #f0bf5f;
+  --pl-tab-amber-night-tint: #291e09;
+  --pl-tab-slate: #485870;
+  --pl-tab-slate-tint: #edf0f4;
+  --pl-tab-slate-night: #aebbd0;
+  --pl-tab-slate-night-tint: #1a1f27;
+  --pl-tab-teal: #0d7470;
+  --pl-tab-teal-tint: #e3f4f3;
+  --pl-tab-teal-night: #6fd1cc;
+  --pl-tab-teal-night-tint: #0d2423;
 
   /* Translucent ink for hairlines and shadows: they pick up whatever sits
      underneath, so edges read as depth instead of drawn lines. */
@@ -154,30 +156,18 @@
   --color-on-chrome: var(--pl-grey-25);
   --color-on-chrome-muted: var(--pl-grey-400);
 
-  /* Ink carries actions, links, selection and the logo. "Brass", "marker"
-     and "band" names stay as aliases so components read the same. */
-  --color-accent: var(--pl-ink);
-  --color-accent-strong: var(--pl-ink-hover);
-  --color-accent-text: var(--pl-marker-text);
+  /* The accent: the primary action, focus, selection and the current or
+     chosen item. `-text` is safe for copy on page, surface, sunken and
+     tint; `-tint` is the quiet fill behind a selected row or icon. */
+  --color-accent: var(--pl-indigo);
+  --color-accent-strong: var(--pl-indigo-strong);
+  --color-accent-text: var(--pl-indigo-strong);
   --color-on-accent: var(--pl-white);
-  --color-accent-tint: var(--pl-marker-wash);
-  --color-brass: var(--pl-amber-brand);
-  --color-brass-text: var(--pl-marker-text);
-  --color-on-brass: var(--pl-white);
-  --color-brass-tint: var(--pl-marker-wash);
-  --color-marker: var(--pl-marker);
-  --color-marker-soft: var(--pl-marker-soft);
-  --color-on-marker: var(--pl-white);
-  --color-focus: var(--pl-ink);
-  /* Inverse bands: rare full-width emphasis. */
-  --color-band: var(--pl-burnt);
-  --color-band-strong: var(--pl-burnt-hover);
-  --color-on-band: var(--pl-white);
-  /* Pen: secondary emphasis. Text-safe on page and surface. */
-  --color-pen: var(--pl-pen);
-  --color-pen-wash: var(--pl-pen-wash);
-  --color-selection: color-mix(in srgb, var(--pl-ink) 14%, transparent);
+  --color-accent-tint: var(--pl-indigo-tint);
+  --color-focus: var(--pl-indigo);
+  --color-selection: var(--pl-indigo-wash);
   --color-link: var(--pl-grey-900);
+  --color-link-hover: var(--color-accent-text);
 
   --color-success: var(--pl-green-700);
   --color-success-tint: var(--pl-green-50);
@@ -186,11 +176,10 @@
   --color-danger-tint: color-mix(in srgb, var(--pl-red) 7%, var(--color-surface));
   --color-warning: var(--pl-amber-text);
   --color-warning-tint: color-mix(in srgb, var(--pl-amber) 16%, var(--color-surface));
-  --color-highlight: var(--pl-marker-soft);
+  --color-highlight: var(--pl-grey-150);
   /* Bright status dots for use on --color-inverse (toasts). */
   --color-dot-success: var(--pl-green-night);
   --color-dot-danger: var(--pl-red-night);
-  --color-on-highlight: var(--pl-grey-900);
 
   /* Document canvas (previews). Pages stay white in both themes;
      the desk around them follows the theme. */
@@ -200,21 +189,22 @@
   /* Selection outline and handles drawn on the (always white) page. */
   --color-page-select: var(--pl-blue);
 
-  /* Tool groups. `fill` marks and icons, `text` is safe for copy. */
-  --group-organize-fill: var(--pl-tab-green);
-  --group-organize-text: var(--pl-tab-green-text);
-  --group-optimize-fill: var(--pl-tab-amber);
-  --group-optimize-text: var(--pl-tab-amber-text);
-  --group-convert-fill: var(--pl-tab-blue);
-  --group-convert-text: var(--pl-tab-blue-text);
-  --group-edit-fill: var(--pl-tab-rust);
-  --group-edit-text: var(--pl-tab-rust-text);
-  --group-security-fill: var(--pl-tab-slate);
-  --group-security-text: var(--pl-tab-slate-text);
-  --group-images-fill: var(--pl-tab-violet);
-  --group-images-text: var(--pl-tab-violet-text);
-  --group-files-fill: var(--pl-tab-slate);
-  --group-files-text: var(--pl-tab-slate-text);
+  /* Tool groups. `text` colours the icon (and is safe for copy), `tint`
+     sits behind it. Small icon tiles, dots and tags only. */
+  --group-organize-text: var(--pl-tab-green);
+  --group-organize-tint: var(--pl-tab-green-tint);
+  --group-edit-text: var(--pl-tab-rust);
+  --group-edit-tint: var(--pl-tab-rust-tint);
+  --group-convert-text: var(--pl-tab-blue);
+  --group-convert-tint: var(--pl-tab-blue-tint);
+  --group-images-text: var(--pl-tab-violet);
+  --group-images-tint: var(--pl-tab-violet-tint);
+  --group-optimize-text: var(--pl-tab-amber);
+  --group-optimize-tint: var(--pl-tab-amber-tint);
+  --group-security-text: var(--pl-tab-slate);
+  --group-security-tint: var(--pl-tab-slate-tint);
+  --group-files-text: var(--pl-tab-teal);
+  --group-files-tint: var(--pl-tab-teal-tint);
 
   /* ---------- 2. Semantic: typography ------------------------------------ */
 
@@ -436,9 +426,6 @@
 
   --label-font: var(--weight-medium) var(--text-sm) / 1.3 var(--font-body);
 
-  /* A hairline under the current navigation item. */
-  --mark-band: linear-gradient(transparent 92%, var(--color-text) 92%);
-
   color-scheme: light;
 }
 
@@ -473,27 +460,15 @@
   --color-on-chrome: var(--pl-night-text-1);
   --color-on-chrome-muted: var(--pl-night-text-3);
 
-  --color-accent: var(--pl-ink-night);
-  --color-accent-strong: var(--pl-ink-night-hover);
-  --color-accent-text: var(--pl-marker-night-text);
+  --color-accent: var(--pl-indigo-night);
+  --color-accent-strong: var(--pl-indigo-night-strong);
+  --color-accent-text: var(--pl-indigo-night);
   --color-on-accent: var(--pl-night-0);
-  --color-accent-tint: var(--pl-night-3);
-  --color-brass: var(--pl-marker-night);
-  --color-brass-text: var(--pl-marker-night-text);
-  --color-on-brass: var(--pl-night-1);
-  --color-brass-tint: var(--pl-night-3);
-  --color-marker-soft: var(--pl-night-3);
-  --color-on-marker: var(--pl-night-0);
-  --color-band: var(--pl-night-text-1);
-  --color-band-strong: var(--pl-ink-night-hover);
-  --color-on-band: var(--pl-night-0);
+  --color-accent-tint: var(--pl-indigo-night-tint);
+  --color-focus: var(--pl-indigo-night);
+  --color-selection: var(--pl-indigo-night-wash);
   --color-highlight: var(--pl-night-3);
-  --color-focus: var(--pl-night-text-1);
-  --color-pen: var(--pl-pen-night);
-  --color-pen-wash: color-mix(in srgb, var(--pl-pen-night) 12%, var(--pl-night-1));
-  --color-selection: color-mix(in srgb, var(--pl-night-text-1) 22%, transparent);
   --color-link: var(--pl-night-text-1);
-  --mark-band: linear-gradient(transparent 92%, var(--color-text) 92%);
 
   --color-success: var(--pl-green-night);
   --color-success-tint: color-mix(in srgb, var(--pl-green-night) 12%, var(--pl-night-1));
@@ -505,20 +480,20 @@
 
   --color-desk: var(--pl-night-2);
 
-  --group-organize-fill: var(--pl-green-night);
-  --group-organize-text: var(--pl-green-night);
-  --group-optimize-fill: var(--pl-amber-night);
-  --group-optimize-text: var(--pl-amber-night);
-  --group-convert-fill: var(--pl-tab-blue-night);
-  --group-convert-text: var(--pl-tab-blue-night);
-  --group-edit-fill: var(--pl-tab-rust-night);
+  --group-organize-text: var(--pl-tab-green-night);
+  --group-organize-tint: var(--pl-tab-green-night-tint);
   --group-edit-text: var(--pl-tab-rust-night);
-  --group-security-fill: var(--pl-tab-slate-night);
-  --group-security-text: var(--pl-tab-slate-night);
-  --group-images-fill: var(--pl-tab-violet-night);
+  --group-edit-tint: var(--pl-tab-rust-night-tint);
+  --group-convert-text: var(--pl-tab-blue-night);
+  --group-convert-tint: var(--pl-tab-blue-night-tint);
   --group-images-text: var(--pl-tab-violet-night);
-  --group-files-fill: var(--pl-tab-slate-night);
-  --group-files-text: var(--pl-tab-slate-night);
+  --group-images-tint: var(--pl-tab-violet-night-tint);
+  --group-optimize-text: var(--pl-tab-amber-night);
+  --group-optimize-tint: var(--pl-tab-amber-night-tint);
+  --group-security-text: var(--pl-tab-slate-night);
+  --group-security-tint: var(--pl-tab-slate-night-tint);
+  --group-files-text: var(--pl-tab-teal-night);
+  --group-files-tint: var(--pl-tab-teal-night-tint);
 
   --shadow-ring: 0 0 0 1px var(--color-edge);
   --shadow-xs: 0 0 0 1px var(--color-edge-strong), 0 1px 2px rgb(0 0 0 / 0.4);

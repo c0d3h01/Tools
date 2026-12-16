@@ -33,7 +33,7 @@ const groups = GROUPS.map((g) => ({ ...g, tools: TOOLS.filter((t) => t.group ===
       </div>
       <div class="drawer__panels">
         {groups.map((g, i) => (
-          <section class="drawer__section" role="tabpanel" id={`drawer-panel-${g.id}`} aria-labelledby={`drawer-tab-${g.id}`} data-drawer-panel={g.id} data-active={i === 0 ? "" : undefined}>
+          <section class="drawer__section" role="tabpanel" id={`drawer-panel-${g.id}`} aria-labelledby={`drawer-tab-${g.id}`} data-drawer-panel={g.id} data-group={g.id} data-active={i === 0 ? "" : undefined}>
             <h2 class="drawer__section-title">{g.name} <span class="drawer__count">{g.tools.length}</span></h2>
             <p class="drawer__blurb">{g.blurb}</p>
             <ul class="drawer__tools list-plain">

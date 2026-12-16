@@ -146,8 +146,8 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .suggest__item:hover {
-      border-color: var(--color-brass);
-      background: var(--color-brass-tint);
+      border-color: var(--color-accent);
+      background: var(--color-accent-tint);
     }
   }
   .suggest__icon {
@@ -158,6 +158,6 @@
     height: 2rem;
     border-radius: var(--radius-sm);
     color: var(--_ink);
-    background: color-mix(in srgb, var(--_fill) 13%, transparent);
+    background: var(--_tint);
   }
 </style>

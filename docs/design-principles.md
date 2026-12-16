@@ -33,9 +33,9 @@ Spend boldness in one place and keep everything around it quiet.
 
 ## 4. Colour is a budget
 
-- A near-neutral base does most of the work: page, surface, text, lines.
-- One primary colour for the action a person should take next. If everything is coloured, nothing is.
-- Group colours are small accents (an icon tile, a tab), never full card backgrounds.
+- A near-neutral base does most of the work: page, surface, text, headings, lines.
+- One accent, a calm indigo, for the action a person should take next, the focus ring and whatever is selected. If everything is coloured, nothing is.
+- Group colours are small accents on icon tiles, never card backgrounds or headings.
 - Every text and fill pair meets WCAG 2.2 AA in light and dark themes. The token tests enforce it.
 - Dark mode is designed, not inverted: surfaces step up in lightness as they come forward.
 
