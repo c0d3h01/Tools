@@ -183,3 +183,19 @@ fn blank_pages_have_no_lines() {
     };
     assert_eq!(PageLayout::analyze(img, &LayoutOptions::default()).unwrap().lines().count(), 0);
 }
+
+#[test]
+fn a_hanging_comma_stays_on_its_line() {
+    // A comma tall enough to count as a letter but hanging mostly below the
+    // baseline only grazes its line; it must not become a line of its own.
+    let mut s = Sheet::new(400, 120);
+    let end = s.word(20, 40, 5);
+    s.fill(end + 2, 38, end + 5, 45);
+    s.line(end + 12, 40, &[4, 6]);
+    let page = analyze(s);
+    let lines: Vec<&TextLine> = page.lines().collect();
+    assert_eq!(lines.len(), 1, "{:?}", lines.iter().map(|l| l.bbox).collect::<Vec<_>>());
+    assert_eq!(lines[0].bbox.y1, 45);
+    assert_eq!(lines[0].components.len(), 16);
+    assert!((lines[0].baseline.1 - 40.0).abs() < 0.01, "{:?}", lines[0].baseline);
+}
