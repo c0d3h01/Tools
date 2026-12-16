@@ -47,6 +47,8 @@ pub struct EncodeOptions<'a> { level: u8, filter: FilterStrategy, reduce: bool,
                                clear_transparent: bool, interlace: bool,
                                physical: Option<PhysicalDims>, metadata: Option<&'a Metadata> }
 pub enum FilterStrategy { Auto, Fixed(FilterType), MinSumAbs, Entropy, BruteForce }
+pub fn filter_row(ft, row, prev, bpp, out: &mut Vec<u8>);  // one row, for other formats with PNG filters (PDF)
+pub fn unfilter_row(ft, row: &mut [u8], prev, bpp);
 
 // Metadata
 pub fn strip_metadata(png: &[u8], opts: &StripOptions) -> Result<Stripped, Error>;

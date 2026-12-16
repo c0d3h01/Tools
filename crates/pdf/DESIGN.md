@@ -37,7 +37,7 @@ Gathered from `src/engine/pdf/*.ts` and `src/engine/tools/{organize,document,ima
 | Embed another document's page as a Form XObject (`embedPages`) and draw it with a matrix | organize.ts `nUp`, `booklet` | Covered: `Importer::page_as_form`, `Document::page_as_form`, `content::xobject_op` |
 | Push raw operators onto a page (`pushOperators`, `q`/`cm`/`Do`/`Q`) | geometry.ts, raster.ts | Covered: `add_content` with q/Q safety wrap, `content` serializer |
 | Add an XObject to page resources under a fresh name | raster.ts `newXObject` | Covered: `add_resource` |
-| Embed JPEG (`embedJpg`) | images.ts, raster.ts, stamp.ts, office.ts | Covered: `embed_jpeg` (DCTDecode pass-through, SOF read here) |
+| Embed JPEG (`embedJpg`) | images.ts, raster.ts, stamp.ts, office.ts | Covered: `embed_jpeg` (DCTDecode pass-through, SOF read with tools-jpeg) |
 | Embed PNG (`embedPng`) | images.ts, stamp.ts, office.ts | Covered for decoded pixels: `embed_pixels` (Flate + `/SMask`); PNG decoding itself is the png crate's job |
 | `drawImage` with opacity and blend mode | stamp.ts watermark | Placement covered (`content::image_op`); opacity/blend need an ExtGState, which callers can add with `add_resource` |
 | `drawText`, `embedFont`, text widths, `drawRectangle`, `drawLine` | stamp.ts, organize.ts, office.ts | Later (fonts/text stage). Raw path operators can already be written with `add_content` |
@@ -166,11 +166,11 @@ All repairs add a plain-words entry to `Document::warnings`;
 | Filter | Decode | Encode |
 | --- | --- | --- |
 | FlateDecode (`Fl`) | zlib via tools-flate, lenient (keeps output decoded before damage); falls back to raw DEFLATE when the zlib header is missing | zlib, optional PNG Up predictor |
-| LZWDecode (`LZW`) | 9 to 12-bit codes, `/EarlyChange` 0 or 1 | no |
+| LZWDecode (`LZW`) | tools-tiff's LZW decoder: 9 to 12-bit codes, `/EarlyChange` 0 or 1, damaged data decoded as far as it goes | no |
 | ASCIIHexDecode (`AHx`) | yes, odd final digit padded, junk skipped | yes |
 | ASCII85Decode (`A85`) | yes, `z`, partial final group, `~>` optional | yes |
-| RunLengthDecode (`RL`) | yes | no |
-| Predictors | PNG 10 to 15 (per-row tag), TIFF 2 (1/2/4/8/16 bits) with `/Colors /BitsPerComponent /Columns` | PNG Up |
+| RunLengthDecode (`RL`) | tools-tiff's PackBits decoder, 128 ends the data | no |
+| Predictors | PNG 10 to 15 (per-row tag, row filters from tools-png), TIFF 2 (1/2/4/8/16 bits, from tools-tiff) with `/Colors /BitsPerComponent /Columns` | PNG Up |
 | DCTDecode, JPXDecode, CCITTFaxDecode, JBIG2Decode | left encoded: decoding stops before them and reports what remains | n/a |
 | Crypt | `Error::Encrypted` (later stage) | n/a |
 
@@ -240,8 +240,10 @@ stream boundary may fall inside a token.
 
 ## Images
 
-* `embed_jpeg` reads SOFn (width, height, components, precision) and the Adobe
-  APP14 marker itself, then stores the bytes unchanged with `DCTDecode`. Adobe
+* `embed_jpeg` reads the frame header (width, height, components, precision)
+  and the Adobe APP14 marker with tools-jpeg's `read_header_lenient`, then
+  stores the bytes unchanged with `DCTDecode`. JPEGs that tools-jpeg cannot
+  decode (12-bit, lossless, hierarchical or arithmetic coded) are refused. Adobe
   CMYK JPEGs get `/Decode [1 0 1 0 1 0 1 0]`, as Adobe writes them inverted.
 * `embed_pixels` takes 8-bit gray, gray+alpha, RGB or RGBA pixels and stores
   them Flate-compressed with the PNG Up predictor; alpha becomes an `/SMask`

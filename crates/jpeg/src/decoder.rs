@@ -1075,6 +1075,18 @@ fn finish_progressive(frame: &mut Frame) {
 
 /// Reads the frame header and the metadata before the first scan.
 pub fn read_header(data: &[u8]) -> Result<Header, Error> {
+    header(data, false)
+}
+
+/// Like [`read_header`], but once the frame header has been read, a marker
+/// segment that is cut short by the end of the data, or has an impossible
+/// length, ends the metadata instead of failing. For callers that only need
+/// the frame, such as a PDF writer that stores the JPEG as it is.
+pub fn read_header_lenient(data: &[u8]) -> Result<Header, Error> {
+    header(data, true)
+}
+
+fn header(data: &[u8], lenient: bool) -> Result<Header, Error> {
     let mut p = Parser::new(data, &DecodeOptions::default(), true)?;
     p.parse()?;
     // Keep reading segments up to the first scan for metadata after SOF.
@@ -1083,7 +1095,11 @@ pub fn read_header(data: &[u8]) -> Result<Header, Error> {
             Some(0xDA) | Some(0xD9) | None => break,
             Some(0xD0..=0xD8) | Some(0x01) => {}
             Some(m) => {
-                let seg = p.segment()?;
+                let seg = match p.segment() {
+                    Ok(seg) => seg,
+                    Err(_) if lenient => break,
+                    Err(e) => return Err(e),
+                };
                 match m {
                     0xE0..=0xEF => p.meta.app(m, seg),
                     0xFE => p.meta.meta.comments.push(seg.to_vec()),

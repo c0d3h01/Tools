@@ -1,9 +1,47 @@
 //! TIFF predictors: horizontal differencing (2) and floating point (3).
 //!
 //! Buffers hold rows of `row_bytes` bytes; multi-byte samples are big-endian
-//! (the crate's canonical order) when these run.
+//! (the crate's canonical order) when these run. [`undo_horizontal_rows`] is
+//! public for the PDF `/Predictor 2`, which also allows 1, 2 and 4-bit samples.
 
 use crate::error::{unsupported, Result};
+
+/// Undoes horizontal differencing (predictor 2) in place, as TIFF and the PDF
+/// `/Predictor 2` define it. Rows are `row_bytes` long (a shorter last row is
+/// undone as far as it goes) and hold `width` pixels of `samples` samples of
+/// `bits` bits each. Samples of 8 bits or more are big-endian; 1, 2 and 4-bit
+/// samples are packed most significant bit first, and the padding bits at
+/// the end of a row are left as they are. Other sample sizes are
+/// [`crate::Error::Unsupported`].
+///
+/// ```
+/// // One row of four 4-bit samples, each stored as the difference from the
+/// // one before: 1, +1, +1, +1.
+/// let mut row = [0x11, 0x11];
+/// tools_tiff::predictor::undo_horizontal_rows(&mut row, 2, 4, 1, 4).unwrap();
+/// assert_eq!(row, [0x12, 0x34]);
+/// ```
+pub fn undo_horizontal_rows(buf: &mut [u8], row_bytes: usize, width: usize, samples: usize, bits: u16) -> Result<()> {
+    if !matches!(bits, 1 | 2 | 4) {
+        return undo_horizontal(buf, row_bytes, samples, bits);
+    }
+    if row_bytes == 0 || samples == 0 {
+        return Ok(());
+    }
+    let bits = usize::from(bits);
+    let mask = (1u8 << bits) - 1;
+    let shift = |s: usize| 8 - bits - s * bits % 8;
+    for row in buf.chunks_mut(row_bytes) {
+        let count = (row.len() * 8 / bits).min(samples.saturating_mul(width));
+        for s in samples..count {
+            let left = (row[(s - samples) * bits / 8] >> shift(s - samples)) & mask;
+            let (at, sh) = (s * bits / 8, shift(s));
+            let v = ((row[at] >> sh) & mask).wrapping_add(left) & mask;
+            row[at] = (row[at] & !(mask << sh)) | (v << sh);
+        }
+    }
+    Ok(())
+}
 
 /// Undoes horizontal differencing (predictor 2) in place. `stride` is the
 /// number of samples per pixel in the buffer (1 for a planar plane).
@@ -125,6 +163,39 @@ mod tests {
         let mut b = vec![0x03, 0xE8, 0x00, 0x05];
         undo_horizontal(&mut b, 4, 1, 16).unwrap();
         assert_eq!(b, [0x03, 0xE8, 0x03, 0xED]);
+    }
+
+    #[test]
+    fn packed_rows() {
+        // 1 bit: 1,1,0,1 stored as 1,0,1,1; the padding bits stay.
+        let mut b = [0b1011_0101];
+        undo_horizontal_rows(&mut b, 1, 4, 1, 1).unwrap();
+        assert_eq!(b, [0b1101_0101]);
+        // 2 bits, two samples per pixel: (1,2), (+1,+3), (+2,+0) -> (1,2), (2,1), (0,1).
+        let mut b = [0b01_10_01_11, 0b10_00_00_00];
+        undo_horizontal_rows(&mut b, 2, 3, 2, 2).unwrap();
+        assert_eq!(b, [0b01_10_10_01, 0b00_01_00_00]);
+        // Two rows of three 4-bit samples, the last row cut short.
+        let mut b = [0x12, 0x30, 0xF1];
+        undo_horizontal_rows(&mut b, 2, 3, 1, 4).unwrap();
+        assert_eq!(b, [0x13, 0x60, 0xF0]);
+        // Nothing to do.
+        undo_horizontal_rows(&mut [], 0, 0, 1, 1).unwrap();
+        undo_horizontal_rows(&mut [7], 1, 8, 0, 1).unwrap();
+    }
+
+    #[test]
+    fn whole_byte_rows_match_the_decoder() {
+        let orig: Vec<u8> = (0..72u32).map(|i| (i * 53 % 251) as u8).collect();
+        for (bits, samples) in [(8u16, 3usize), (16, 1), (16, 3), (32, 1), (64, 1)] {
+            let mut a = orig.clone();
+            let mut b = orig.clone();
+            undo_horizontal(&mut a, 24, samples, bits).unwrap();
+            undo_horizontal_rows(&mut b, 24, 1, samples, bits).unwrap();
+            assert_eq!(a, b, "{bits} bits");
+        }
+        assert!(undo_horizontal_rows(&mut [0; 4], 4, 4, 1, 3).is_err());
+        assert!(undo_horizontal_rows(&mut [0; 4], 4, 4, 1, 12).is_err());
     }
 
     #[test]

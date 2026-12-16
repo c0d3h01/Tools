@@ -44,7 +44,7 @@ pub use chunk::{strip_metadata, StripFound, StripOptions, Stripped};
 pub use decode::{decode, read_info, DecodeOptions, Decoded, Info, Layout, Output, Pixels};
 pub use encode::{encode, EncodeOptions, FilterStrategy, ImageRef, PixelsRef};
 pub use error::Error;
-pub use filter::FilterType;
+pub use filter::{filter_row, unfilter_row, FilterType};
 pub use lossy::{colors_for_quality, encode_lossy, optimize, LossyOptions, OptimizeOptions, Optimized};
 pub use meta::{Chromaticities, IccProfile, Metadata, PhysicalDims, TextChunk, TextKind, Timestamp};
 pub use quant::{quantize, QuantizeOptions, Quantized};

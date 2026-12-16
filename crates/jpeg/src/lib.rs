@@ -36,6 +36,8 @@ pub mod meta;
 mod tables;
 
 pub use color::cmyk_to_rgb;
-pub use decoder::{decode, decode_with, read_header, Adobe, Coding, ColorSpace, DecodeOptions, Header, Image, Jfif, Metadata};
+pub use decoder::{
+    decode, decode_with, read_header, read_header_lenient, Adobe, Coding, ColorSpace, DecodeOptions, Header, Image, Jfif, Metadata,
+};
 pub use encoder::{encode, encode_to_size, Density, EncodeOptions, PixelFormat, RawImage, SizedEncoding, Subsampling};
 pub use error::Error;

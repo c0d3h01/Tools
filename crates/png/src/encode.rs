@@ -1,7 +1,7 @@
 //! The encoder.
 
 use crate::chunk::write_chunk;
-use crate::filter::{filter, FilterType, Pass, ADAM7};
+use crate::filter::{filter_row, FilterType, Pass, ADAM7};
 use crate::meta::write_physical;
 use crate::reduce::{candidates8, target16, Target};
 use crate::{ColorType, Error, Metadata, PhysicalDims, Transparency, SIGNATURE};
@@ -261,14 +261,14 @@ fn filter_rows(rows: &[u8], rb: usize, bpp: usize, pick: RowPick, out: &mut Vec<
         match pick {
             RowPick::Fixed(ft) => {
                 out.push(ft.code());
-                filter(ft, row, prev, bpp, out);
+                filter_row(ft, row, prev, bpp, out);
             }
             RowPick::MinSumAbs | RowPick::Entropy => {
                 let mut best_ft = FilterType::None;
                 let mut best_score = f64::INFINITY;
                 for ft in FilterType::ALL {
                     trial.clear();
-                    filter(ft, row, prev, bpp, &mut trial);
+                    filter_row(ft, row, prev, bpp, &mut trial);
                     let s = match pick {
                         RowPick::MinSumAbs => sum_abs(&trial) as f64,
                         _ => entropy(&trial),

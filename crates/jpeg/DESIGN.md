@@ -60,6 +60,7 @@ Doesn't:
 pub fn decode(data: &[u8]) -> Result<Image, Error>;
 pub fn decode_with(data: &[u8], opts: &DecodeOptions) -> Result<Image, Error>;
 pub fn read_header(data: &[u8]) -> Result<Header, Error>; // no pixel limits applied
+pub fn read_header_lenient(data: &[u8]) -> Result<Header, Error>; // segments cut short after SOF end the read
 
 pub struct DecodeOptions {
     pub max_pixels: u64,               // default 1 << 27 (134 M pixels)

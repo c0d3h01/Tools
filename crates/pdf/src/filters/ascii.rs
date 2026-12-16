@@ -114,28 +114,14 @@ pub fn a85_encode(data: &[u8]) -> Vec<u8> {
     out
 }
 
-/// Decodes RunLengthDecode data; truncated runs keep what is there.
+/// Decodes RunLengthDecode data with the TIFF crate's PackBits decoder (a
+/// length byte of 128 ends the data); truncated runs keep what is there.
 pub fn rl_decode(data: &[u8], max: usize) -> Result<Vec<u8>> {
-    let mut out = Vec::with_capacity(data.len() * 2);
-    let mut i = 0usize;
-    while let Some(&l) = data.get(i) {
-        i += 1;
-        if l == 128 {
-            break;
-        }
-        if l < 128 {
-            let n = l as usize + 1;
-            let end = (i + n).min(data.len());
-            out.extend_from_slice(&data[i..end]);
-            i = end;
-        } else {
-            let Some(&b) = data.get(i) else { break };
-            i += 1;
-            out.extend(std::iter::repeat_n(b, 257 - l as usize));
-        }
-        if out.len() > max {
-            return Err(Error::TooLarge("a decompressed stream"));
-        }
+    // One byte over the limit tells a stream that is too large from one
+    // that ends exactly at it.
+    let out = tools_tiff::packbits::decode_with(data, max.saturating_add(1), true);
+    if out.len() > max {
+        return Err(Error::TooLarge("a decompressed stream"));
     }
     Ok(out)
 }

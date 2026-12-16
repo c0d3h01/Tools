@@ -40,6 +40,9 @@ dependencies = [
  "tools-crypto",
  "tools-flate",
  "tools-font",
+ "tools-jpeg",
+ "tools-png",
+ "tools-tiff",
 ]
 
 [[package]]

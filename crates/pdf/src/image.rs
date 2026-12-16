@@ -19,85 +19,34 @@ pub struct JpegInfo {
     pub height: u32,
     /// Colour components: 1, 3 or 4.
     pub components: u8,
-    /// Bits per sample (8 or 12).
+    /// Bits per sample (8, the only precision tools-jpeg reads).
     pub bits: u8,
     /// An Adobe APP14 marker is present (CMYK data is then stored inverted).
     pub adobe: bool,
 }
 
-/// Reads the size and colour layout of a JPEG from its SOFn marker.
+/// Reads the size and colour layout of a JPEG from its frame header, with
+/// tools-jpeg. Metadata cut short after the frame header is not an error.
 pub fn jpeg_info(data: &[u8]) -> Result<JpegInfo> {
-    let bad = |m: &str| Error::Invalid(format!("this JPEG could not be read: {m}"));
-    if data.get(..2) != Some(&[0xFF, 0xD8]) {
-        return Err(bad("it does not start with a JPEG marker"));
-    }
-    let mut i = 2usize;
-    let mut adobe = false;
-    loop {
-        // Find the next marker, skipping fill bytes.
-        while data.get(i).is_some_and(|&b| b != 0xFF) {
-            i += 1;
-        }
-        while data.get(i) == Some(&0xFF) {
-            i += 1;
-        }
-        let Some(&m) = data.get(i) else {
-            return Err(bad("no frame header was found"));
+    let h = tools_jpeg::read_header_lenient(data).map_err(|e| {
+        let why = match e {
+            tools_jpeg::Error::NotJpeg => "it does not start with a JPEG marker".to_string(),
+            tools_jpeg::Error::Truncated(what) => format!("it ends before {what}"),
+            tools_jpeg::Error::Unsupported(what) => format!("it uses {what}, which is not supported"),
+            tools_jpeg::Error::Invalid(m)
+            | tools_jpeg::Error::TooLarge(m)
+            | tools_jpeg::Error::Damaged(m)
+            | tools_jpeg::Error::BadInput(m) => m,
         };
-        i += 1;
-        if m == 0x01 || (0xD0..=0xD7).contains(&m) {
-            continue;
-        }
-        if m == 0xD9 || m == 0xDA {
-            return Err(bad("no frame header before the image data"));
-        }
-        let len = match data.get(i..i + 2) {
-            Some(b) => u16::from_be_bytes([b[0], b[1]]) as usize,
-            None => return Err(bad("a segment is cut short")),
-        };
-        if len < 2 {
-            return Err(bad("a segment has an invalid length"));
-        }
-        let seg = data.get(i + 2..i + len).ok_or_else(|| bad("a segment is cut short"))?;
-        if m == 0xEE && seg.starts_with(b"Adobe") {
-            adobe = true;
-        }
-        if (0xC0..=0xCF).contains(&m) && !matches!(m, 0xC4 | 0xC8 | 0xCC) {
-            if seg.len() < 6 {
-                return Err(bad("the frame header is too short"));
-            }
-            let bits = seg[0];
-            let height = u16::from_be_bytes([seg[1], seg[2]]) as u32;
-            let width = u16::from_be_bytes([seg[3], seg[4]]) as u32;
-            let components = seg[5];
-            if width == 0 || height == 0 {
-                return Err(bad("the image has no size"));
-            }
-            if !matches!(components, 1 | 3 | 4) {
-                return Err(bad("unsupported number of colour components"));
-            }
-            // An APP14 marker may also follow the frame header.
-            let mut j = i + len;
-            while !adobe && j + 4 < data.len() && data[j] == 0xFF && data[j + 1] != 0xDA {
-                let l = u16::from_be_bytes([data[j + 2], data[j + 3]]) as usize;
-                if data[j + 1] == 0xEE && data.get(j + 4..j + 9) == Some(b"Adobe") {
-                    adobe = true;
-                }
-                if l < 2 {
-                    break;
-                }
-                j += 2 + l;
-            }
-            return Ok(JpegInfo {
-                width,
-                height,
-                components,
-                bits,
-                adobe,
-            });
-        }
-        i += len;
-    }
+        Error::Invalid(format!("this JPEG could not be read: {why}"))
+    })?;
+    Ok(JpegInfo {
+        width: h.width,
+        height: h.height,
+        components: h.components,
+        bits: h.precision,
+        adobe: h.metadata.adobe.is_some(),
+    })
 }
 
 /// Layout of raw pixels passed to [`Document::embed_pixels`].
@@ -365,6 +314,12 @@ mod tests {
         let mut cut = tiny_jpeg(5, 5, 3, false);
         cut.truncate(12);
         assert!(jpeg_info(&cut).is_err());
+        // Codings tools-jpeg does not read are refused with a sentence.
+        let mut arith = tiny_jpeg(5, 5, 3, false);
+        let sof = arith.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
+        arith[sof + 1] = 0xC9;
+        let e = jpeg_info(&arith).unwrap_err().to_string();
+        assert_eq!(e, "this JPEG could not be read: it uses arithmetic coding, which is not supported");
     }
 
     #[test]

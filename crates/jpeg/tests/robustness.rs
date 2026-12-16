@@ -5,7 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use tools_jpeg::{decode, decode_with, meta, read_header, DecodeOptions, Error};
+use tools_jpeg::{decode, decode_with, meta, read_header, read_header_lenient, DecodeOptions, Error};
 
 struct Rng(u64);
 impl Rng {
@@ -85,6 +85,47 @@ fn truncations_never_panic() {
             let _ = meta::strip_metadata(&orig[..cut], true);
         }
     }
+}
+
+#[test]
+fn lenient_header_survives_cuts_after_the_frame() {
+    for (name, orig) in fixtures() {
+        let full = read_header(&orig).unwrap();
+        let sof = orig.windows(2).position(|w| w[0] == 0xFF && matches!(w[1], 0xC0..=0xC2)).unwrap();
+        let frame_end = sof + 2 + (usize::from(orig[sof + 2]) << 8 | usize::from(orig[sof + 3]));
+        let mut cut_in_segment = false;
+        for cut in 0..orig.len() {
+            let data = &orig[..cut];
+            let strict = read_header(data);
+            let lenient = read_header_lenient(data);
+            if let Ok(h) = &strict {
+                assert_eq!(lenient.as_ref(), Ok(h), "{name} cut at {cut}");
+            }
+            if cut < frame_end {
+                assert_eq!(lenient.is_ok(), strict.is_ok(), "{name} cut at {cut}");
+                continue;
+            }
+            let h = lenient.unwrap_or_else(|e| panic!("{name} cut at {cut}: {e}"));
+            assert_eq!(
+                (h.width, h.height, h.components, h.coding, &h.sampling, h.color),
+                (full.width, full.height, full.components, full.coding, &full.sampling, full.color),
+                "{name} cut at {cut}"
+            );
+            cut_in_segment |= matches!(strict, Err(Error::Truncated(_)));
+        }
+        // b420.jpg has Huffman tables after its frame header.
+        if name == "b420.jpg" {
+            assert!(cut_in_segment);
+        }
+    }
+    // An impossible segment length after the frame header.
+    let orig = fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/b420.jpg")).unwrap();
+    let sof = orig.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
+    let next = sof + 2 + (usize::from(orig[sof + 2]) << 8 | usize::from(orig[sof + 3]));
+    let mut d = orig[..next].to_vec();
+    d.extend_from_slice(&[0xFF, 0xC4, 0x00, 0x01]);
+    assert!(read_header(&d).is_err());
+    assert_eq!(read_header_lenient(&d).unwrap().width, 100);
 }
 
 #[test]

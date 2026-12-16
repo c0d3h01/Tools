@@ -1,7 +1,7 @@
 //! The decoder.
 
 use crate::chunk::Chunks;
-use crate::filter::{unfilter, FilterType, Pass, ADAM7};
+use crate::filter::{unfilter_row, FilterType, Pass, ADAM7};
 use crate::{ColorType, Error, Header, Metadata, Transparency};
 use tools_flate::InflateOptions;
 
@@ -379,7 +379,7 @@ pub fn decode(png: &[u8], opts: &DecodeOptions) -> Result<Decoded, Error> {
                 None if opts.lenient => FilterType::None,
                 None => return Err(Error::Malformed("a row has an unknown filter type")),
             };
-            unfilter(ft, row, &prev, bpp);
+            unfilter_row(ft, row, &prev, bpp);
             sink.row(row, p, pw, p.y0 + py * p.dy);
             prev.copy_from_slice(row);
         }
