@@ -125,7 +125,9 @@
 
 <div class="chat">
   {#if !file}
-    <Dropzone accept=".pdf,application/pdf" label="Choose a PDF" hint="Text is indexed on this device. Only the passages relevant to each question are sent to Workers AI." {onfiles} />
+    <div class="chat__drop">
+      <Dropzone accept=".pdf,application/pdf" label="Choose a PDF" hint="Text is indexed on this device. Only the passages relevant to each question are sent to Workers AI." {onfiles} />
+    </div>
   {:else}
     <header class="chat__head">
       <span class="chat__fileicon"><Icon name="file" size={18} /></span>
@@ -220,6 +222,19 @@
     display: grid;
     gap: var(--space-4);
   }
+  /* Before a file is open the drop area fills the workspace. */
+  .chat__drop {
+    display: flex;
+    flex-direction: column;
+  }
+  @media (min-width: 64rem) {
+    .chat__drop {
+      min-height: var(--workbench-height);
+    }
+    .chat__drop > :global(.dropzone) {
+      flex: 1;
+    }
+  }
   .chat__head {
     display: flex;
     flex-wrap: wrap;
@@ -259,9 +274,9 @@
     align-content: start;
     gap: var(--space-4);
     /* A fixed height, so answers scroll inside the log instead of pushing
-       the question box down as they arrive. It leaves room for the page
-       head and the box itself, so the box stays on screen. */
-    height: clamp(20rem, 100dvh - 32rem, 36rem);
+       the question box down as they arrive: the workbench's height, which
+       leaves room for the page head and the box under it. */
+    height: max(20rem, var(--workbench-height));
     overflow: auto;
     padding: var(--space-4);
     border-radius: var(--radius-md);
@@ -273,7 +288,6 @@
       height: auto;
       min-height: 16rem;
       overflow: visible;
-      margin-inline: calc(-1 * var(--space-2));
       padding: var(--space-3);
     }
   }
@@ -359,11 +373,19 @@
     font-weight: var(--weight-semibold);
     color: var(--color-accent-text);
   }
+  /* The question box stays in reach: on a short screen it sticks to the
+     bottom edge over the log. */
   .chat__form {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--layer-sticky);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-2);
     align-items: end;
+    padding-block: var(--space-2);
+    background: var(--material-page);
+    backdrop-filter: var(--material-blur);
   }
   .chat__form .textarea {
     min-height: var(--size-control-lg);
@@ -375,10 +397,7 @@
   }
   @media (max-width: 39.99rem) {
     .chat__form {
-      position: sticky;
       bottom: calc(var(--tabbar-h) + var(--space-5) + env(safe-area-inset-bottom));
-      z-index: var(--layer-sticky);
-      margin-inline: calc(-1 * var(--space-2));
       padding: var(--space-2);
       border-radius: var(--radius-lg);
       background: var(--material-surface);

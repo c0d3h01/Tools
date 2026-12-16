@@ -18,7 +18,7 @@ All values live in `src/styles/tokens.css`. `tests/unit/tokens.test.ts` checks t
 
 | Role | Token | Light | Dark | Use |
 | --- | --- | --- | --- | --- |
-| Page and surface | `--color-page`, `--color-surface` | `#FFFFFF` | `#0A0A0A` / `#111111` | Canvas, fields, panels |
+| Page and surface | `--color-page`, `--color-surface` | `#FFFFFF` | `#0A0A0A` / `#111111` | Canvas, fields, rows |
 | Sunken | `--color-sunken` | `#FAFAFA` | one step lighter than the page | Hover fills, neutral icon tiles, the report box |
 | Text | `--color-text` | `#111111` | `#EDEDED` | Body and headings |
 | Muted text | `--color-text-muted` | `#5E5E5E` | | Taglines, meta, footer |
@@ -56,7 +56,7 @@ Tracking is not set per style. `--tracking-optical` (`0.035rem - 0.0367em`) is a
 
 - **Shell:** the header (`.header__inner`), every page (`.page`) and the footer (`.site-footer__inner`) share one container: the full width less `--gutter` on each side, centred only once the screen is wider than `--shell` (120rem). No page narrows it. Reading width belongs to text blocks: prose and paragraphs stop at `--measure` (70ch).
 - **Spacing:** use the 4/8/12/16/24/32 tokens (`--space-1` … `--space-8`). Section rhythm uses `--space-section`.
-- **Radius:** `--radius-sm` 6px for rows, tags and the highlight; `--radius-md` 8px for buttons and fields; `--radius-lg` 12px for the drop area and panels.
+- **Radius:** `--radius-sm` 6px for rows, tags and the highlight; `--radius-md` 8px for buttons and fields; `--radius-lg` 12px for the drop area and floating surfaces.
 - **Elevation:** there is none on the page itself. Hairlines separate things. `--shadow-float` is for floating chrome only (the search palette, menus, toasts).
 
 ## The mark
@@ -135,6 +135,15 @@ Never put a translucent surface on another one.
 - **Behaviour:** it opens on the group of the tool you are on. Hovering a group (fine pointers) or pressing ↑ ↓ Home End switches it. Esc, the scrim, a click outside or opening search closes it and returns focus to the trigger.
 - **Motion:** the panel fades in and grows out of the Tools button (its `transform-origin` is set at the button when it opens); the sheet slides in on `--motion-move`. Switching groups does not animate: it is used many times in a row.
 - **Gesture:** on phones and tablets the sheet can be dragged back off to the right, and caught and pulled back while it is still closing. Vertical drags scroll the list; a drag that ends over a link does not open it.
+
+### Tool page (`tools/[id].astro`, `ToolRunner.svelte`, `Results.svelte`, `Chat.svelte`)
+
+- **Head strip:** the group's icon tile, the breadcrumb, the name and the tagline, with a small runtime chip on the right: "On your device", "AI" or "Web".
+- **Workbench, from 64rem:** two panes and no card around them. The main pane takes the remaining width and holds the files, the form filler and any text the tool works on (text areas). It is at least `--workbench-height` (60dvh) tall, and the drop area grows to fill it until files arrive. The rail (`--rail-width`, 23rem) sits beside it behind a hairline, sticks under the header and holds the options, one field to a row, then "More options", errors, progress and the run button. Long option lists scroll inside the rail, so the run button is always in view beside the files. A tool with no options still has the rail, with just the run button and its hint.
+- **Results** keep the same shape: what was made on the left, the report and the next steps in the rail.
+- **Ask a PDF** has no rail: the transcript fills the workspace and the question box sticks to the bottom edge.
+- **Below 64rem** it stacks: files, options, run button. On phones the run button rides in a sticky bar at the bottom.
+- **Details** follow the workbench: what it does, how it stays private and tips in three columns (one on phones), then the group's other tools in up to three columns.
 
 ### Button
 
