@@ -187,6 +187,11 @@ impl<'a> Interp<'a> {
         let clips = mode >= 4;
         let visible = frame.hidden == 0;
         let type3 = font.kind() == FontKind::Type3;
+        // Text that would show or clip, in a font with nothing to draw it.
+        let marks = (visible && mode != 3 && mode != 7) || clips;
+        if marks && !type3 && !bytes.is_empty() && !font.is_embedded() && !font.uses_fallback() {
+            self.missing_fallback(&font);
+        }
         let vertical = font.is_vertical();
         let fm = font.font_matrix();
         let font_matrix = Matrix::new(fm[0], fm[1], fm[2], fm[3], fm[4], fm[5]);

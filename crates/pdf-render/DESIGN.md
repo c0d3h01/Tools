@@ -17,7 +17,8 @@ from `tools-pdf-font`, objects and filters from `tools-pdf`, JPEG from
   warning.
 - Fonts that are not embedded draw nothing unless the caller passes fallback
   programs in `RenderOptions::fonts` (no crate in the workspace ships the
-  standard 14 outlines).
+  standard 14 outlines). What was dropped is reported (see Fallback fonts
+  below).
 - Knockout groups use the rasterizer's approximation (see its design note).
 - Soft-mask `/Matte` (pre-blended image data) is not undone.
 - Mesh shadings are approximated: patches are split into a grid of small
@@ -30,6 +31,7 @@ from `tools-pdf-font`, objects and filters from `tools-pdf`, JPEG from
 
 ```rust
 pub fn render_page(doc: &Document, page_index: usize, opts: &RenderOptions) -> Result<RgbaImage>;
+pub fn fallbacks_needed(doc: &Document, pages: Option<&[usize]>, opts: &RenderOptions) -> Result<Vec<FontClass>>;
 
 pub struct RenderOptions {
     pub scale: f64,                // pixels per point; .dpi(dpi) sets it
@@ -43,7 +45,8 @@ pub struct RenderOptions {
 
 pub struct RgbaImage { pub width: u32, pub height: u32, pub data: Vec<u8> }  // straight RGBA, rows from the top
 
-pub struct Renderer<'d>;           // new(doc, opts), render(i), page_size(i), warnings(), take_warnings()
+pub struct Renderer<'d>;           // new(doc, opts), render(i), page_size(i), warnings(), take_warnings(),
+                                   // missing_fallbacks(), take_missing_fallbacks(), fallbacks_needed(pages)
 
 pub enum Error { Pdf(..), TooLarge { width, height, limit }, TooComplex { limit }, Options(&str), Canvas(..) }
 ```
@@ -51,6 +54,61 @@ pub enum Error { Pdf(..), TooLarge { width, height, limit }, TooComplex { limit 
 `Renderer` keeps loaded fonts, glyph outlines and parsed colour spaces
 between pages of one document, and collects warnings: plain sentences about
 parts that could not be drawn (a broken image, a font that failed to load).
+
+### Fallback fonts
+
+`Renderer::missing_fallbacks() -> &[FontClass]` lists the classes of fonts
+whose text was not drawn because the font is not embedded and no fallback
+could stand in: none was given (any program `Fallbacks::get` picks counts,
+so one sans-serif fallback covers every class) or the one given could not
+be read. The list is sorted by `FontClass`'s order and has no repeats. It
+is kept apart from the warnings: `take_warnings` leaves it and
+`take_missing_fallbacks` returns and clears it, so a caller can read
+warnings per page and the report per document, or the other way round.
+
+The check runs in the text showing operators, so it covers text wherever a
+content stream runs: the page, Form XObjects at any depth, Type 3 glyph
+procedures, tiling pattern cells, soft-mask groups and annotation
+appearances (only when `annotations` is on). Only text that would mark the
+page counts: render mode 3 (invisible, the text layer of most scans) and
+text in optional content that is off need no fallback; clipping modes (4
+to 7) do. An empty string counts for nothing.
+
+Each such font also gets one warning, under the usual rules (no repeats,
+at most 200), naming the font and the class, for example: "Text in the
+font Helvetica was not drawn because the font isn't embedded and no
+fallback was given for sans-serif regular." When a fallback was given but
+could not be read, the sentence ends "and its fallback font could not be
+read."
+
+Before drawing, `fallbacks_needed(doc, pages, opts)` (or
+`Renderer::fallbacks_needed`) says which classes the pages (all when
+`None`) would need, without rasterising, so a caller that downloads fonts
+can fetch only those faces and then draw with them. It reads the same
+streams the renderer runs (page content, Form XObjects at any depth with
+the caller's font and resources passed in, Type 3 glyph procedures of
+fonts that show visible text, tiling pattern cells chosen with `scn`/`SCN`,
+`gs` soft-mask groups and fonts, and annotation appearances when
+`annotations` is on, with the same Hidden, NoView and optional content
+rules) and applies the same test as the report above. It ignores the
+fallbacks in `opts.fonts`, so the answer does not change once some are
+set; with a program for each listed class, the report after drawing is
+empty.
+
+Fonts count when a showing operator uses them, not when they are listed in
+resources. Resource dictionaries are often shared by all pages and list
+fonts a page never shows, and the streams must be parsed anyway to find
+forms, so tracking `Tf`, `Tr`, `gs`, `q`/`Q` and marked content costs
+little more than parsing. The scan keeps only that state, reads each stream
+once per (resources, font, render mode) it is entered with and each Type 3
+font's procedures once per resources, guards against forms that draw
+themselves, stops nesting at the renderer's depth, and fails with
+`TooComplex` past `max_operations` operators per page. Fonts are loaded
+with `tools-pdf-font` (without fallbacks) so that the class and the
+embedded test are the renderer's: a program that is present but cannot be
+read needs a fallback too. Patterns are counted when chosen as a colour,
+even if nothing is painted with them afterwards, and text clipped away or
+off the page still counts.
 
 ## Structure
 
@@ -62,6 +120,7 @@ parts that could not be drawn (a broken image, a font that failed to load).
 | `image.rs` | Image XObjects and inline images: decoding, `/Decode`, colour-key and stencil masks, `/SMask`. |
 | `shading.rs` | Shadings (types 1 to 7), shading and tiling patterns. |
 | `annot.rs` | Annotation appearance streams. |
+| `scan.rs` | `fallbacks_needed`: the fonts pages need, without drawing. |
 | `color.rs` | Colour spaces and conversion to RGB. |
 | `function.rs` | PDF functions: sampled, exponential, stitching, PostScript calculator. |
 | `state.rs`, `util.rs` | Graphics state types and small helpers. |
@@ -202,5 +261,10 @@ function shadings, meshes) cost about four times a solid fill per pixel.
   content, forms, annotations, images with masks and filters, text in
   every render mode with Type 3 and fallback fonts, every shading type and
   tiling patterns, plus damaged content and a stream of random operators.
+- Fallback tests build a page that shows non-embedded standard fonts on the
+  page, in nested forms, a Type 3 glyph, a tiling pattern, a soft mask and
+  an annotation, plus invisible, hidden and unused fonts, and check the
+  scan, the report after drawing and the warnings, with and without
+  fallbacks; on every fixture the scan matches what drawing reports.
 - End-to-end tests draw fixtures from `tools-pdf-font` and compare a hash of
   the pixels, recorded after checking the images by eye.
