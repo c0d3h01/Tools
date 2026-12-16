@@ -1,5 +1,5 @@
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream } from "@cantoo/pdf-lib";
-import UPNG from "@cantoo/pdf-lib/upng";
+import { core } from "../core";
 import { ToolError, invalid, throwIfAborted } from "../errors";
 import { imageDrawSizes } from "../pdf/content";
 import { collectGarbage, decodeImage, dedupeStreams, findImages } from "../pdf/images";
@@ -142,8 +142,7 @@ export const scanToPdf: ToolRun = async (files, options, ctx) => {
 /* ------------------------------------------------------- extract images */
 
 function rgbaToPng(data: Uint8Array, width: number, height: number): Uint8Array {
-  const buf = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
-  return new Uint8Array(UPNG.encode([buf], width, height, 0));
+  return core<Uint8Array>("png.encode", { width, height, data, colors: 0 });
 }
 
 export const extractImages: ToolRun = async ([f], options, ctx) => {
