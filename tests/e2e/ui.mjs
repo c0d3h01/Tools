@@ -15,7 +15,9 @@ const DEVICES = {
   tablet: { viewport: { width: 820, height: 1180 }, hasTouch: true },
   desktop: { viewport: { width: 1440, height: 900 } },
 };
-const PAGES = ["/", "/tools/", "/tools/merge/", "/tools/crop/", "/about/", "/privacy/", "/terms/", "/security/", "/licenses/", "/sponsor/"];
+const PAGES = ["/", "/tools/", "/tools/merge/", "/tools/crop/", "/tools/ask-pdf/", "/about/", "/privacy/", "/terms/", "/security/", "/licenses/", "/sponsor/"];
+// Served with a 404 status on purpose: the not-found page.
+const MISSING = "/no-such-page/";
 
 async function serve() {
   if (process.env.BASE_URL) return { base: process.env.BASE_URL.replace(/\/$/, ""), stop: () => {} };
@@ -77,6 +79,35 @@ function coveredIn(rootSelector) {
     if (y > innerHeight || y < 0) continue; // below the fold of a scrolling panel
     const hit = document.elementFromPoint(x, y);
     if (!(hit && (hit === e || e.contains(hit)))) out.push(`"${e.textContent.trim().slice(0, 30)}" under ${hit ? `${hit.tagName.toLowerCase()}.${String(hit.className).split(" ")[0]}` : "nothing"}`);
+  }
+  return out;
+}
+
+/** The content edges of the header, each page container and the footer. They share one shell. */
+function shellEdges() {
+  const edges = (e) => {
+    const r = e.getBoundingClientRect();
+    const cs = getComputedStyle(e);
+    return `${Math.round(r.left + parseFloat(cs.paddingLeft))}-${Math.round(r.right - parseFloat(cs.paddingRight))}`;
+  };
+  return [...document.querySelectorAll(".header__inner, main .page, .site-footer__inner")].map(edges);
+}
+
+/** Visible elements that reach past the right edge of the page, outside any scroller of their own. */
+function overflowing() {
+  const width = document.documentElement.clientWidth;
+  const out = [];
+  for (const e of document.querySelectorAll("header *, main *, footer *")) {
+    const r = e.getBoundingClientRect();
+    if (!r.width || r.right <= width + 1 || e.closest("[hidden], dialog:not([open]), .visually-hidden, .skip-link")) continue;
+    let scroller = false;
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowX)) {
+        scroller = true;
+        break;
+      }
+    }
+    if (!scroller) out.push(`${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]} ends at ${Math.round(r.right)}px of ${width}`);
   }
   return out;
 }
@@ -220,14 +251,18 @@ async function main() {
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
 
-      for (const path of PAGES) {
+      for (const path of [...PAGES, MISSING]) {
         const res = await page.goto(base + path, { waitUntil: "networkidle" });
-        if (!res?.ok()) {
+        if (!(res?.ok() || (path === MISSING && res?.status() === 404))) {
           check(`${device} ${path} loads`, false, `HTTP ${res?.status()}`);
           continue;
         }
         const blocked = await page.evaluate(blockedControls);
         check(`${device} ${path} every control is clickable`, blocked.length === 0, blocked.slice(0, 3).join("; "));
+        const over = await page.evaluate(overflowing);
+        check(`${device} ${path} nothing runs off the right edge`, over.length === 0, over.slice(0, 3).join("; "));
+        const edges = await page.evaluate(shellEdges);
+        check(`${device} ${path} header, page and footer share one width`, edges.length >= 3 && new Set(edges).size === 1, edges.join(" "));
       }
 
       await checkHeader(page, base, device, check);

@@ -433,7 +433,7 @@
 
   /* ---- Prose: long-form reading ------------------------------------------- */
   .prose {
-    max-width: 66ch;
+    max-width: var(--measure);
     line-height: var(--leading-relaxed);
   }
   .prose > * + * {
