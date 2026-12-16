@@ -406,6 +406,7 @@ impl PageLayout {
                 }),
             }
         }
+        fold_fragments(&mut lines, placed);
         // Punctuation, dots and accents join the nearest line.
         for i in (0..placed.len()).filter(|&i| !body[i]) {
             let c = &placed[i];
@@ -589,6 +590,50 @@ impl PageLayout {
     pub fn baseline_at(&self, line: &TextLine, u: f32) -> (f32, f32) {
         self.to_page(u, line.base_v)
     }
+}
+
+/// Folds tiny lines back into the line they sit inside. A small piece that
+/// only grazes its line, such as a comma hanging below the baseline, can
+/// fail the overlap test and start a line of its own, which then reads as a
+/// stray letter. A line of at most two pieces, each shorter than three
+/// quarters of a bigger line's letters, whose ink lies within that line's
+/// band (half a letter above or below) and span (a letter either side),
+/// joins it as punctuation.
+fn fold_fragments(lines: &mut Vec<Builder>, placed: &[Placed]) {
+    let mut gone = vec![false; lines.len()];
+    for s in 0..lines.len() {
+        let small = &lines[s];
+        if small.body.len() > 2 {
+            continue;
+        }
+        let v0 = small.body.iter().map(|&k| placed[k].v0).fold(f32::MAX, f32::min);
+        let v1 = small.body.iter().map(|&k| placed[k].v1).fold(f32::MIN, f32::max);
+        let mut best: Option<(usize, f32)> = None;
+        for (li, l) in lines.iter().enumerate() {
+            if li == s || gone[li] || l.body.len() <= small.body.len() {
+                continue;
+            }
+            let ch = l.core_height();
+            let n = l.body.len() as f32;
+            let (c0, c1) = (l.core0 / n, l.core1 / n);
+            let inside =
+                v1 - v0 <= 0.75 * ch && v0 >= c0 - 0.5 * ch && v1 <= c1 + 0.5 * ch && small.u0 >= l.u0 - ch && small.u1 <= l.u1 + ch;
+            if !inside {
+                continue;
+            }
+            let d = ((v0 + v1) / 2.0 - l.core_centre()).abs();
+            if best.is_none_or(|(_, bd)| d < bd) {
+                best = Some((li, d));
+            }
+        }
+        if let Some((li, _)) = best {
+            gone[s] = true;
+            let pieces = std::mem::take(&mut lines[s].all);
+            lines[li].all.extend(pieces);
+        }
+    }
+    let mut keep = gone.iter().map(|g| !g);
+    lines.retain(|_| keep.next().unwrap_or(true));
 }
 
 /// The margin around a line in its image.
