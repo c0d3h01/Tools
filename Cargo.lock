@@ -21,3 +21,10 @@ dependencies = [
  "tools-data",
  "tools-image",
 ]
+
+[[package]]
+name = "tools-zip"
+version = "0.1.0"
+dependencies = [
+ "tools-flate",
+]
