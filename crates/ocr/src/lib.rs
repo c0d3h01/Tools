@@ -11,6 +11,7 @@
 //! # }
 //! ```
 
+pub mod decode;
 mod error;
 pub mod model;
 pub mod net;

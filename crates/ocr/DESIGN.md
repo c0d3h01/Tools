@@ -188,6 +188,40 @@ baseline SSE2) a network the size of the largest shipped ones
 times as long at `opt-level = "s"`, which is why the workspace builds this
 crate at level 3. 80% of the time is the 512-cell LSTM.
 
+## Decoding (`decode`)
+
+The output is a probability per code per timestep, with the model's null
+char as the CTC blank. A prefix beam search (12 hypotheses; at each step it
+tries the 8 most likely codes above 1e-4 to start a character, and every
+continuation the recoder allows above 1e-4) keeps, for each code sequence,
+the total probability of all alignments ending in a blank and ending in its
+last code; a repeated code only starts a new symbol after a blank.
+Hypotheses live in a tree whose nodes are `(parent, code, recoder trie
+state)`, so a code that both ends one character and begins a longer one is
+followed both ways. Cost is O(timesteps x beam x tried codes), negligible
+next to the network.
+
+The winning sequence is aligned to the frames once more with Viterbi to get
+each character's first and last timestep and its peak probability (the
+lowest over its codes). Word confidence is `100 + 35 ln p` of the least
+certain character, clipped to 0..100, which puts a 0.9 character at 96 and
+a 0.5 one at 76.
+
+Words are split at spaces; the two special entries `Joined` and
+`|Broken|0|1` never print. The network reads left to right, so right-to-left
+text comes out in visual order. A line is right-to-left when it has more
+strong right-to-left characters than left-to-right ones. Inside a word with
+any right-to-left letter, runs of left-to-right letters and digits keep
+their order and everything else is reversed. Words are reordered the same
+way: in a right-to-left line, runs of left-to-right words keep their order
+and the runs are reversed; in a left-to-right line, runs of right-to-left
+words are reversed in place. Brackets are not mirrored: training reversed
+the text character by character, so the network already outputs the
+logical character. This is a reduced bidi algorithm (no embedding levels).
+
+Word lists (DAWGs) are not used: they would need a graph reader and a second
+constraint on the search, and they matter mostly for degraded text.
+
 ## Limits on hostile input
 
 Every count and size is checked before allocating: at most 1000 container
@@ -218,3 +252,9 @@ and bidirectional LSTMs, a 2-D LSTM, softmax-feedback LSTMs (full and
 binary), convolution, pooling and stacking by hand, the input levels, and a
 whole synthetic model in int and float form agreeing within 0.05. An
 ignored test times a network of the shipped size.
+
+The decoder is tested on hand-made probability sequences: blanks and
+repeats, a case where the sum over alignments beats the best single path,
+multi-code characters (including a code that is both a whole character and
+a prefix, and a doubled code that needs a blank between), positions and
+confidences, and right-to-left lines with left-to-right words and digits.
