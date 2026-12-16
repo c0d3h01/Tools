@@ -169,7 +169,7 @@ All repairs add a plain-words entry to `Document::warnings`;
 | LZWDecode (`LZW`) | tools-tiff's LZW decoder: 9 to 12-bit codes, `/EarlyChange` 0 or 1, damaged data decoded as far as it goes | no |
 | ASCIIHexDecode (`AHx`) | yes, odd final digit padded, junk skipped | yes |
 | ASCII85Decode (`A85`) | yes, `z`, partial final group, `~>` optional | yes |
-| RunLengthDecode (`RL`) | yes | no |
+| RunLengthDecode (`RL`) | tools-tiff's PackBits decoder, 128 ends the data | no |
 | Predictors | PNG 10 to 15 (per-row tag), TIFF 2 (1/2/4/8/16 bits) with `/Colors /BitsPerComponent /Columns` | PNG Up |
 | DCTDecode, JPXDecode, CCITTFaxDecode, JBIG2Decode | left encoded: decoding stops before them and reports what remains | n/a |
 | Crypt | `Error::Encrypted` (later stage) | n/a |
