@@ -3,7 +3,7 @@
 /index.html     /            301
 /tools.html     /tools/      301
 /studio.html    /tools/      301
-/chat.html      /tools/ask-pdf/ 301
+/chat.html      /tools/         301
 /privacy.html   /privacy/    301
 /login.html     /            301
 
@@ -13,3 +13,8 @@
 /tools/organize/  /tools/rotate/  301
 /tools/edit/      /tools/watermark/  301
 /tools/sign/      /tools/watermark/  301
+
+# The AI tools were retired.
+/tools/summarize/  /tools/  301
+/tools/translate/  /tools/  301
+/tools/ask-pdf/    /tools/  301

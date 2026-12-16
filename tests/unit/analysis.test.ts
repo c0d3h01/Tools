@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { PageText } from "~/engine/pdf/pdfjs";
-import { buildIndex, extractiveSummary, search, sentences } from "~/engine/tools/ai";
 import { pdfa, flatten, unembeddedFonts } from "~/engine/tools/raster";
 import { diffWords, findMatches } from "~/engine/tools/recognize";
 import { structure } from "~/engine/text/structure";
@@ -38,26 +37,6 @@ describe("diffWords", () => {
       { op: "same", words: ["brown", "fox"] },
       { op: "add", words: ["jumps"] },
     ]);
-  });
-});
-
-describe("local AI helpers", () => {
-  const text =
-    "Tools processes documents inside the browser. Files never leave the device for local tools. The compression tool recompresses photographs at a chosen resolution. Bananas are yellow and grow in bunches on tall plants. Privacy matters because documents often contain personal data. The browser does the work so servers stay cheap and private.";
-  it("splits sentences and picks a non-redundant extract in order", () => {
-    expect(sentences(text)).toHaveLength(6);
-    const s = extractiveSummary(text, 2);
-    expect(s).toHaveLength(2);
-    expect(text.indexOf(s[0]!)).toBeLessThan(text.indexOf(s[1]!));
-  });
-  it("ranks passages with BM25", () => {
-    const idx = buildIndex([
-      { page: 1, text: "Introduction to the quarterly report." },
-      { page: 2, text: "Redaction removes sensitive words permanently from pages." },
-      { page: 3, text: "Compression reduces file size of photographs." },
-    ]);
-    expect(search(idx, "how do I remove sensitive words?", 1)[0]!.page).toBe(2);
-    expect(search(idx, "zzz", 2).map((c) => c.page)).toEqual([1, 2]);
   });
 });
 

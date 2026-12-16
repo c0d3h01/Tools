@@ -3,9 +3,8 @@
 //   npm run build && npm run test:e2e
 //   BASE_URL=https://staging.example npm run test:e2e   (skip the local server)
 //
-// The local server is `astro preview` (static files only, no /api), so AI
-// features exercise their on-device fallbacks; tools that need the API are
-// expected to report it as unavailable. Screenshots land in test-results/e2e.
+// The local server is `astro preview` (static files only, no /api), so
+// tools that need the API are expected to report it as unavailable. Screenshots land in test-results/e2e.
 import { spawn } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -159,11 +158,8 @@ function cases(fx) {
     "csv-to-json": { files: [fx.csv] },
     "json-to-csv": { files: [fx.json] },
     "qr-code": { files: null, fill: { text: "https://example.com" } },
-    summarize: {},
-    translate: { expect: "unavailable" },
     crop: {},
     redact: { fill: { terms: "Quarterly" } },
-    "ask-pdf": { chat: true },
   };
 }
 
@@ -204,18 +200,6 @@ async function runForm(page, id, c, kept) {
   await page.waitForSelector("#results-title, .notice--danger", { timeout: c.timeout ?? 90_000 });
 }
 
-async function runChat(page) {
-  await page.locator(".dropzone input[type=file]").first().setInputFiles(pdf);
-  const q = page.locator("#chat-q");
-  await q.fill("What is this document about?", { timeout: 30_000 });
-  await q.press("Enter");
-  await page.waitForFunction(() => {
-    const m = [...document.querySelectorAll(".msg--assistant")].at(-1);
-    return m && !m.querySelector(".typing") && m.textContent.trim().length > 20;
-  }, null, { timeout: 60_000 });
-  return page.locator(".msg--assistant").last().innerText();
-}
-
 async function main() {
   const fx = await fixtures();
   const all = cases(fx);
@@ -237,44 +221,41 @@ async function main() {
       let detail = "";
       try {
         await page.goto(`${base}/tools/${id}/`, { waitUntil: "networkidle" });
-        if (c.chat) detail = (await runChat(page)).replace(/\s+/g, " ").slice(0, 80);
-        else await runForm(page, id, c, kept);
-        if (!c.chat) {
-          const failed = (await page.locator(".notice--danger").count()) ? await page.locator(".notice--danger").first().textContent() : null;
-          if (failed && !(await page.locator("#results-title").count())) {
-            detail = failed.trim();
-            status = c.expect === "unavailable" && /not available|reach|service/i.test(detail) ? "expected" : c.allowEmpty && /no images|empty|found/i.test(detail) ? "expected" : "fail";
-          } else {
-            const rows = await page.locator(".download").count();
-            const sizes = await page.locator(".download__size").allTextContents();
-            detail = `${rows} file(s): ${sizes.join(", ")}`;
-            status = rows > 0 && !sizes.some((s) => /^0 B$/.test(s.trim())) ? "ok" : "fail";
-            if (c.keep && rows) {
-              const [download] = await Promise.all([page.waitForEvent("download"), page.locator(".download .btn--primary").first().click()]);
-              kept[c.keep] = join(out, `${c.keep}.pdf`);
-              await download.saveAs(kept[c.keep]);
-              if (c.maxRatio) {
-                const ratio = (await readFile(kept[c.keep])).length / (await readFile(c.files[0])).length;
-                detail += ` — ${(ratio * 100).toFixed(1)}% of input`;
-                if (ratio > c.maxRatio) status = "fail";
-              }
-              if (c.expectText) {
-                status = "fail"; // until the text is found
-                const task = pdfjs.getDocument({ data: new Uint8Array(await readFile(kept[c.keep])), verbosity: 0 });
-                const doc = await task.promise;
-                let text = "";
-                for (let n = 1; n <= doc.numPages; n++) text += (await (await doc.getPage(n)).getTextContent()).items.map((it) => it.str).join(" ") + " ";
-                await task.destroy();
-                if (!c.expectText.test(text)) {
-                  detail += ` — text not found: ${text.replace(/\s+/g, " ").trim().slice(0, 80) || "(none)"}`;
-                } else {
-                  status = "ok";
-                  detail += " — text verified";
-                }
+        await runForm(page, id, c, kept);
+        const failed = (await page.locator(".notice--danger").count()) ? await page.locator(".notice--danger").first().textContent() : null;
+        if (failed && !(await page.locator("#results-title").count())) {
+          detail = failed.trim();
+          status = c.expect === "unavailable" && /not available|reach|service/i.test(detail) ? "expected" : c.allowEmpty && /no images|empty|found/i.test(detail) ? "expected" : "fail";
+        } else {
+          const rows = await page.locator(".download").count();
+          const sizes = await page.locator(".download__size").allTextContents();
+          detail = `${rows} file(s): ${sizes.join(", ")}`;
+          status = rows > 0 && !sizes.some((s) => /^0 B$/.test(s.trim())) ? "ok" : "fail";
+          if (c.keep && rows) {
+            const [download] = await Promise.all([page.waitForEvent("download"), page.locator(".download .btn--primary").first().click()]);
+            kept[c.keep] = join(out, `${c.keep}.pdf`);
+            await download.saveAs(kept[c.keep]);
+            if (c.maxRatio) {
+              const ratio = (await readFile(kept[c.keep])).length / (await readFile(c.files[0])).length;
+              detail += ` — ${(ratio * 100).toFixed(1)}% of input`;
+              if (ratio > c.maxRatio) status = "fail";
+            }
+            if (c.expectText) {
+              status = "fail"; // until the text is found
+              const task = pdfjs.getDocument({ data: new Uint8Array(await readFile(kept[c.keep])), verbosity: 0 });
+              const doc = await task.promise;
+              let text = "";
+              for (let n = 1; n <= doc.numPages; n++) text += (await (await doc.getPage(n)).getTextContent()).items.map((it) => it.str).join(" ") + " ";
+              await task.destroy();
+              if (!c.expectText.test(text)) {
+                detail += ` — text not found: ${text.replace(/\s+/g, " ").trim().slice(0, 80) || "(none)"}`;
+              } else {
+                status = "ok";
+                detail += " — text verified";
               }
             }
           }
-        } else status = detail ? "ok" : "fail";
+        }
       } catch (e) {
         detail = String(e.message ?? e).split("\n")[0];
       }

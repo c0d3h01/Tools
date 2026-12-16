@@ -65,6 +65,4 @@ export const MAIN_TOOLS: Record<string, Loader> = {
   "pdf-to-text": () => import("./tools/convert").then((m) => m.pdfToText),
   "pdf-to-markdown": () => import("./tools/convert").then((m) => m.pdfToMarkdown),
   "html-to-pdf": () => import("./tools/html").then((m) => m.htmlToPdf),
-  summarize: () => import("./tools/ai").then((m) => m.summarize),
-  translate: () => import("./tools/ai").then((m) => m.translate),
 };

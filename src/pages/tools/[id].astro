@@ -1,5 +1,4 @@
 ---
-import Chat from "~/components/Chat.svelte";
 import Icon from "~/components/Icon.astro";
 import ToolRunner from "~/components/ToolRunner.svelte";
 import { GROUP_MAP, TOOLS, toolHref, toolsByGroup } from "~/catalog/tools";
@@ -19,11 +18,9 @@ const related = toolsByGroup(tool.group).filter((t) => t.id !== tool.id).slice(0
 const site = Astro.site?.origin ?? "";
 
 const privacy =
-  tool.runtime === "ai"
-    ? "The document is read on this device. Only extracted text (or, for chat, the passages that match your question) is sent to Cloudflare Workers AI, and nothing is stored."
-    : tool.runtime === "cloud"
-      ? "Uploaded HTML is typeset on this device. Web addresses are opened by Chrome on Cloudflare Browser Run, which returns the PDF and keeps nothing."
-      : "Everything happens in this browser tab. Your files are never uploaded.";
+  tool.runtime === "cloud"
+    ? "Uploaded HTML is typeset on this device. Web addresses are opened by Chrome on Cloudflare Browser Run, which returns the PDF and keeps nothing."
+    : "Everything happens in this browser tab. Your files are never uploaded.";
 
 const jsonLd = [
   {
@@ -64,7 +61,7 @@ const jsonLd = [
 
       <div class="page workbench">
         <section class="panel tool-panel" aria-label={tool.name}>
-          {tool.special === "chat" ? <Chat client:load /> : <ToolRunner client:load tool={tool} />}
+          <ToolRunner client:load tool={tool} />
         </section>
         <aside class="about" aria-label="About this tool">
           <div>
@@ -80,7 +77,7 @@ const jsonLd = [
             {tool.notes && <p class="notice" style="margin-top: var(--space-3)">{tool.notes}</p>}
           </div>
           <div>
-            <h2>{tool.runtime === "device" ? "Private by design" : tool.runtime === "ai" ? "AI-assisted" : "Web capture"}</h2>
+            <h2>{tool.runtime === "device" ? "Private by design" : "Web capture"}</h2>
             <p>{privacy}</p>
             <p class="how">{tool.how}</p>
           </div>

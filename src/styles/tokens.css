@@ -109,9 +109,6 @@
   --pl-tab-violet: #5e5e5e;
   --pl-tab-violet-text: #3d3d3d;
   --pl-tab-violet-night: #cfcfcf;
-  --pl-tab-teal: #5e5e5e;
-  --pl-tab-teal-text: #3d3d3d;
-  --pl-tab-teal-night: #cfcfcf;
 
   /* Translucent ink for hairlines and shadows: they pick up whatever sits
      underneath, so edges read as depth instead of drawn lines. */
@@ -218,8 +215,6 @@
   --group-images-text: var(--pl-tab-violet-text);
   --group-files-fill: var(--pl-tab-slate);
   --group-files-text: var(--pl-tab-slate-text);
-  --group-ai-fill: var(--pl-tab-teal);
-  --group-ai-text: var(--pl-tab-teal-text);
 
   /* ---------- 2. Semantic: typography ------------------------------------ */
 
@@ -522,8 +517,6 @@
   --group-images-text: var(--pl-tab-violet-night);
   --group-files-fill: var(--pl-tab-slate-night);
   --group-files-text: var(--pl-tab-slate-night);
-  --group-ai-fill: var(--pl-tab-teal-night);
-  --group-ai-text: var(--pl-tab-teal-night);
 
   --shadow-ring: 0 0 0 1px var(--color-edge);
   --shadow-xs: 0 0 0 1px var(--color-edge-strong), 0 1px 2px rgb(0 0 0 / 0.4);

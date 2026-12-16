@@ -1,8 +1,8 @@
 import { ToolError } from "./errors";
 
 /*
- * Client for the Tools Worker API (same origin, /api/*). Only AI text
- * and web capture go over the network; files themselves never do.
+ * Client for the Tools Worker API (same origin, /api/*). Only web capture
+ * goes over the network; files themselves never do.
  */
 
 async function failure(res: Response): Promise<never> {
@@ -38,13 +38,9 @@ export async function post(path: string, body: unknown, signal?: AbortSignal): P
   return res;
 }
 
-export async function postJSON<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  return (await (await post(path, body, signal)).json()) as T;
-}
-
 interface Health {
   ok: boolean;
-  features: { ai: boolean; urlCapture: boolean };
+  features: { urlCapture: boolean };
 }
 
 export async function health(signal?: AbortSignal): Promise<Health | null> {
@@ -53,31 +49,5 @@ export async function health(signal?: AbortSignal): Promise<Health | null> {
     return res.ok ? ((await res.json()) as Health) : null;
   } catch {
     return null;
-  }
-}
-
-/** Reads a Workers AI server-sent event stream, yielding text tokens. */
-export async function* sseTokens(res: Response): AsyncGenerator<string> {
-  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += value;
-    let nl: number;
-    while ((nl = buffer.indexOf("\n")) >= 0) {
-      const line = buffer.slice(0, nl).trim();
-      buffer = buffer.slice(nl + 1);
-      if (!line.startsWith("data:")) continue;
-      const data = line.slice(5).trim();
-      if (data === "[DONE]") return;
-      try {
-        const json = JSON.parse(data) as { response?: string; choices?: { delta?: { content?: string } }[] };
-        const token = json.response ?? json.choices?.[0]?.delta?.content ?? "";
-        if (token) yield token;
-      } catch {
-        // keep-alive or partial line
-      }
-    }
   }
 }

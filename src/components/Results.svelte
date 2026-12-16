@@ -31,7 +31,7 @@
   }
 
 
-  const NEXT = ["compress", "merge", "protect", "page-numbers", "watermark", "ocr", "summarize", "pdf-to-word", "split", "rotate"];
+  const NEXT = ["compress", "merge", "protect", "page-numbers", "watermark", "ocr", "pdf-to-word", "split", "rotate"];
   const pdfs = $derived(result.files.filter((f) => f.type === "application/pdf"));
   const next = $derived(NEXT.filter((id) => id !== toolId && TOOL_MAP[id]).map((id) => TOOL_MAP[id]!).slice(0, 6));
 

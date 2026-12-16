@@ -174,14 +174,6 @@ const FLOWS = [
     await submit(page);
     await outcome(page);
   } },
-  { name: "flow-ask-pdf", path: "/tools/ask-pdf/", steps: async (page) => {
-    await pick(page).setInputFiles(data("sample.pdf"));
-    const q = page.locator("#chat-q");
-    await q.waitFor({ timeout: 60_000 });
-    await q.fill("What is this about?");
-    await q.press("Enter");
-    await page.locator(".msg--assistant").last().waitFor({ timeout: 60_000 });
-  } },
 ];
 
 /* --------------------------------------------------------------------- run */
