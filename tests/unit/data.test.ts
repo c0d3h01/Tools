@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { zipSync } from "fflate";
 import { encode as encodeQr } from "uqr";
 import { crc32, digestHex, md5, parseExpected } from "~/engine/util/hash";
-import { buildIco, contrastRatio, detectDelimiter, flatten, fromBase64, headerNames, jsonErrorAt, parseCsv, recordsOf, sniffFile, sortKeys, toBase64, typedValue } from "~/engine/util/data";
+import { buildIco, contrastRatio, fromBase64, sniffFile, toBase64 } from "~/engine/util/data";
 import { csvCell } from "~/engine/util/files";
+import { CoreError } from "~/engine/core";
 import { base64, csvToJson, formatJson, hashFile, jsonToCsv, qrSvg, unzipFile, zipFiles } from "~/engine/tools/data";
 import type { InputFile, ToolContext } from "~/engine/types";
 
@@ -61,7 +62,7 @@ describe("base64", () => {
     const uri = fromBase64("data:image/png;base64,iVBORw0KGgo=");
     expect(uri.mime).toBe("image/png");
     expect(uri.bytes[1]).toBe(0x50);
-    expect(() => fromBase64("abc$")).toThrow(/character 4/);
+    expect(() => fromBase64("abc$")).toThrow(CoreError);
   });
 
   it("wraps at 76 characters", () => {
@@ -78,6 +79,7 @@ describe("base64", () => {
     const d = await base64([f("dot-base64.txt", text)], { mode: "decode" }, ctx);
     expect(d.files[0]).toMatchObject({ name: "dot.png", type: "image/png" });
     await expect(base64([], { mode: "decode", text: "%%%" }, ctx)).rejects.toThrow(/isn't Base64/);
+    await expect(base64([], { mode: "decode", text: "abc$" }, ctx)).rejects.toThrow(/character 4 is not allowed/);
   });
 
   it("sniffs common file types", () => {
@@ -89,18 +91,11 @@ describe("base64", () => {
 });
 
 describe("JSON", () => {
-  it("points at the line and column of a mistake", () => {
+  it("points at the line and column of a mistake", async () => {
     const text = '{\n  "a": 1,\n  "b": 2,\n}';
-    let err: unknown;
-    try {
-      JSON.parse(text);
-    } catch (e) {
-      err = e;
-    }
-    const at = jsonErrorAt(text, err);
-    expect(at.line).toBe(4);
-    expect(at.column).toBeGreaterThan(0);
-    expect(at.reason).not.toMatch(/position/);
+    const err = await formatJson([], { text }, ctx).catch((e: Error) => e);
+    expect(String(err.message)).toMatch(/line 4, column \d+/);
+    expect(String(err.message)).not.toMatch(/position/);
   });
 
   it("formats, minifies and sorts", async () => {
@@ -110,26 +105,36 @@ describe("JSON", () => {
     expect(min.files[0]!.name).toBe("x-min.json");
     expect(dec(min.files[0]!.bytes)).toBe('{"a":1}');
     await expect(formatJson([f("bad.json", '{"a":}')], {}, ctx)).rejects.toThrow(/line 1, column/);
-    expect(sortKeys({ b: { d: 1, c: 2 }, a: 0 })).toEqual({ a: 0, b: { c: 2, d: 1 } });
+    const sorted = await formatJson([], { text: JSON.stringify({ b: { d: 1, c: 2 }, a: 0 }), sortKeys: true, mode: "minify" }, ctx);
+    expect(dec(sorted.files[0]!.bytes)).toBe('{"a":0,"b":{"c":2,"d":1}}');
+  });
+
+  it("rejects an empty file", async () => {
+    await expect(formatJson([f("empty.json", "  \n")], {}, ctx)).rejects.toThrow(/empty/);
   });
 });
 
 describe("CSV", () => {
-  it("parses quotes, doubled quotes, line breaks and CRLF", () => {
-    expect(parseCsv('a,b\r\n"x, y","say ""hi"""\n"two\nlines",3\n')).toEqual([
+  const rows = async (text: string, delimiter: string) => JSON.parse(dec((await csvToJson([], { text, delimiter, header: false, types: false }, ctx)).files[0]!.bytes));
+  const separator = async (text: string) => (await csvToJson([], { text }, ctx)).report?.find((r) => r.label === "Separator")?.value;
+
+  it("parses quotes, doubled quotes, line breaks and CRLF", async () => {
+    expect(await rows('a,b\r\n"x, y","say ""hi"""\n"two\nlines",3\n', ",")).toEqual([
       ["a", "b"],
       ["x, y", 'say "hi"'],
       ["two\nlines", "3"],
     ]);
-    expect(parseCsv("﻿a;b", ";")).toEqual([["a", "b"]]);
+    expect(await rows("\ufeffa;b", ";")).toEqual([["a", "b"]]);
   });
 
-  it("detects the separator and types values", () => {
-    expect(detectDelimiter("a;b;c\n1;2;3")).toBe(";");
-    expect(detectDelimiter("a\tb\n1\t2")).toBe("\t");
-    expect(detectDelimiter('name,note\n"Ada","a; b"')).toBe(",");
-    expect([typedValue("42"), typedValue("-1.5"), typedValue("007"), typedValue("true"), typedValue("")]).toEqual([42, -1.5, "007", true, null]);
-    expect(headerNames(["id", "", "id"])).toEqual(["id", "column_2", "id_2"]);
+  it("detects the separator and types values", async () => {
+    expect(await separator("a;b;c\n1;2;3")).toBe("Semicolon");
+    expect(await separator("a\tb\n1\t2")).toBe("Tab");
+    expect(await separator('name,note\n"Ada","a; b"')).toBe("Comma");
+    const typed = await csvToJson([], { text: "42,-1.5,007,true,", delimiter: ",", header: false }, ctx);
+    expect(JSON.parse(dec(typed.files[0]!.bytes))).toEqual([[42, -1.5, "007", true, null]]);
+    const head = await csvToJson([], { text: "id,,id\n1,2,3" }, ctx);
+    expect(Object.keys(JSON.parse(dec(head.files[0]!.bytes))[0])).toEqual(["id", "column_2", "id_2"]);
   });
 
   it("converts CSV to JSON records", async () => {
@@ -144,8 +149,9 @@ describe("CSV", () => {
     expect(dec(r.files[0]!.bytes)).toBe("name,address.city,tags,extra\r\nAda,London,a; b,\r\n'=cmd(),,,1\r\n");
     const semi = await jsonToCsv([], { text: '[["a;b", 1]]', delimiter: ";" }, ctx);
     expect(dec(semi.files[0]!.bytes)).toContain('"a;b";1');
-    expect(recordsOf(5)).toBeNull();
-    expect(flatten({ a: { b: { c: 1 } }, d: [{ x: 1 }] })).toEqual({ "a.b.c": 1, d: '[{"x":1}]' });
+    await expect(jsonToCsv([], { text: "5" }, ctx)).rejects.toThrow(/no list of records/);
+    const nested = await jsonToCsv([], { text: JSON.stringify([{ a: { b: { c: 1 } }, d: [{ x: 1 }] }]), bom: false }, ctx);
+    expect(dec(nested.files[0]!.bytes)).toBe('a.b.c,d\r\n1,"[{""x"":1}]"\r\n');
   });
 
   it("keeps csvCell safe when passed straight to Array.map", () => {

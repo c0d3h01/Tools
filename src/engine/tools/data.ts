@@ -1,32 +1,17 @@
 import { unzipSync, zipSync, type Zippable } from "fflate";
 import { encode as encodeQr } from "uqr";
 import { ToolError, invalid, throwIfAborted } from "../errors";
-import { bundle, csvCell, extOf, formatBytes, named, pct, sanitize, stem, textFile } from "../util/files";
+import { bundle, extOf, formatBytes, named, pct, sanitize, stem, textFile } from "../util/files";
 import { HASH_HEX_LENGTH, HASH_LABEL, digestHex, parseExpected, type HashAlgo } from "../util/hash";
-import {
-  MIME_BY_EXT,
-  buildIco,
-  contrastRatio,
-  detectDelimiter,
-  flatten,
-  fromBase64,
-  headerNames,
-  isDarker,
-  jsonErrorAt,
-  jsonStats,
-  parseCsv,
-  recordsOf,
-  sniffFile,
-  sortKeys,
-  toBase64,
-  typedValue,
-} from "../util/data";
+import { core, isCoreError, loadCore } from "../core";
+import { MIME_BY_EXT, buildIco, contrastRatio, fromBase64, isDarker, sniffFile, toBase64 } from "../util/data";
 import { decodeBitmap, encode } from "../util/image";
 import type { InputFile, OutputFile, ReportItem, ToolOptions, ToolRun } from "../types";
 
 /*
  * Files & data tools: checksums, ZIP, Base64, JSON, CSV, QR codes and
- * favicons. All of them run in the tool worker; nothing is uploaded.
+ * favicons. All of them run in the tool worker; nothing is uploaded. Base64,
+ * JSON, CSV and ICO work is done by Tools' Rust core.
  */
 
 const utf8 = new TextEncoder();
@@ -175,6 +160,7 @@ export const unzipFile: ToolRun = async ([f], _options, ctx) => {
 /* ------------------------------------------------------------ base64 */
 
 export const base64: ToolRun = async (files, options) => {
+  await loadCore();
   const mode = String(options.mode ?? "encode");
   if (mode === "decode") {
     const [src] = inputs(files, options, "pasted.txt");
@@ -182,8 +168,9 @@ export const base64: ToolRun = async (files, options) => {
     try {
       decoded = fromBase64(fromUtf8(src!.bytes));
     } catch (e) {
-      const where = /character (\d+)/.exec(String((e as Error).message));
-      throw invalid(where ? `This isn't Base64: character ${where[1]} is not allowed. Remove anything that isn't part of the encoded text and try again.` : "This isn't Base64, or it is cut short. Paste the whole encoded text and try again.");
+      if (!isCoreError(e, "base64_character") && !isCoreError(e, "base64_short")) throw e;
+      const where = e.details.position;
+      throw invalid(typeof where === "number" ? `This isn't Base64: character ${where} is not allowed. Remove anything that isn't part of the encoded text and try again.` : "This isn't Base64, or it is cut short. Paste the whole encoded text and try again.");
     }
     const kind = sniffFile(decoded.bytes, decoded.mime);
     const name = `${src!.name === "pasted.txt" ? "decoded" : stem(src!.name).replace(/-base64$/, "")}.${kind.ext}`;
@@ -209,34 +196,38 @@ export const base64: ToolRun = async (files, options) => {
 
 /* ------------------------------------------------------------ JSON */
 
-function parseJson(text: string, name: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch (e) {
-    const at = jsonErrorAt(text, e);
-    const where = at.line ? ` on line ${at.line}, column ${at.column}` : "";
-    throw invalid(`${name} isn't valid JSON: ${at.reason}${where}. Fix that spot and try again.`);
-  }
+type Formatted = { text: string; values: number; depth: number };
+type CsvAsJson = { json: string; rows: number; columns: number; delimiter: string };
+type JsonAsCsv = { csv: string; rows: number; columns: number };
+
+/** Turns the core's syntax error into words, or passes any other error on. */
+function jsonError(e: unknown, name: string): never {
+  if (!isCoreError(e, "json_syntax")) throw e;
+  const { line, column, reason } = e.details;
+  const where = typeof line === "number" && line ? ` on line ${line}, column ${column}` : "";
+  throw invalid(`${name} isn't valid JSON: ${String(reason)}${where}. Fix that spot and try again.`);
 }
 
 export const formatJson: ToolRun = async (files, options) => {
+  await loadCore();
   const [src] = inputs(files, options, "pasted.json");
   const raw = fromUtf8(src!.bytes);
   if (!raw.trim()) throw invalid("This file is empty. Choose a JSON file or paste JSON.");
-  let value = parseJson(raw, files.length ? `“${src!.name}”` : "The pasted text");
-  if (options.sortKeys) value = sortKeys(value);
   const minify = String(options.mode ?? "pretty") === "minify";
-  const indent = String(options.indent ?? "2");
-  const text = minify ? JSON.stringify(value) : JSON.stringify(value, null, indent === "tab" ? "\t" : Number(indent) || 2) + "\n";
-  const stats = jsonStats(value);
+  let r: Formatted;
+  try {
+    r = core<Formatted>("json.format", { text: raw, sortKeys: Boolean(options.sortKeys), minify, indent: String(options.indent ?? "2") });
+  } catch (e) {
+    jsonError(e, files.length ? `“${src!.name}”` : "The pasted text");
+  }
   const base = src!.name === "pasted.json" ? "data" : src!.name;
   return {
-    files: [textFile(named(base, minify ? "min" : "formatted", "json"), text, "json")],
+    files: [textFile(named(base, minify ? "min" : "formatted", "json"), r.text, "json")],
     report: [
       { label: "JSON", value: "Valid", tone: "good" },
-      { label: "Size", value: `${formatBytes(src!.bytes.length)} → ${formatBytes(utf8.encode(text).length)}` },
-      { label: "Values", value: stats.values.toLocaleString("en") },
-      { label: "Nesting depth", value: String(stats.depth) },
+      { label: "Size", value: `${formatBytes(src!.bytes.length)} → ${formatBytes(utf8.encode(r.text).length)}` },
+      { label: "Values", value: r.values.toLocaleString("en") },
+      { label: "Nesting depth", value: String(r.depth) },
     ],
   };
 };
@@ -244,62 +235,43 @@ export const formatJson: ToolRun = async (files, options) => {
 /* ------------------------------------------------------------ CSV and JSON */
 
 export const csvToJson: ToolRun = async (files, options) => {
+  await loadCore();
   const [src] = inputs(files, options, "pasted.csv");
-  const text = fromUtf8(src!.bytes);
-  const choice = String(options.delimiter ?? "auto");
-  const delimiter = choice === "auto" ? detectDelimiter(text) : choice === "tab" ? "\t" : choice;
-  const rows = parseCsv(text, delimiter);
-  if (!rows.length) throw invalid("There are no rows in this file. Choose a CSV with at least one line.");
-  const typed = options.types !== false;
-  const cell = (s: string | undefined) => (typed ? typedValue(s ?? "") : (s ?? ""));
-  let data: unknown[];
-  let columns: number;
-  if (options.header !== false) {
-    const head = headerNames(rows[0]!);
-    columns = head.length;
-    data = rows.slice(1).map((r) => Object.fromEntries(head.map((h, i) => [h, cell(r[i])])));
-  } else {
-    columns = Math.max(...rows.map((r) => r.length));
-    data = rows.map((r) => r.map((v) => cell(v)));
+  let r: CsvAsJson;
+  try {
+    r = core<CsvAsJson>("csv.toJson", { text: fromUtf8(src!.bytes), delimiter: String(options.delimiter ?? "auto"), header: options.header !== false, types: options.types !== false });
+  } catch (e) {
+    if (!isCoreError(e, "csv_empty")) throw e;
+    throw invalid("There are no rows in this file. Choose a CSV with at least one line.");
   }
   const base = src!.name === "pasted.csv" ? "data" : src!.name;
   return {
-    files: [textFile(named(base, "", "json"), JSON.stringify(data, null, 2) + "\n", "json")],
+    files: [textFile(named(base, "", "json"), r.json, "json")],
     report: [
-      { label: "Rows", value: data.length.toLocaleString("en") },
-      { label: "Columns", value: String(columns) },
-      { label: "Separator", value: { ",": "Comma", ";": "Semicolon", "\t": "Tab", "|": "Pipe" }[delimiter] ?? delimiter },
+      { label: "Rows", value: r.rows.toLocaleString("en") },
+      { label: "Columns", value: String(r.columns) },
+      { label: "Separator", value: { ",": "Comma", ";": "Semicolon", "\t": "Tab", "|": "Pipe" }[r.delimiter] ?? r.delimiter },
     ],
   };
 };
 
 export const jsonToCsv: ToolRun = async (files, options) => {
+  await loadCore();
   const [src] = inputs(files, options, "pasted.json");
-  const raw = fromUtf8(src!.bytes);
-  const records = recordsOf(parseJson(raw, files.length ? `“${src!.name}”` : "The pasted text"));
-  if (!records?.length) throw invalid("There is no list of records in this JSON. It needs an array, such as [{\"name\": \"Ada\"}, …].");
-  const d = String(options.delimiter ?? ",") === "tab" ? "\t" : String(options.delimiter ?? ",");
-  let lines: string[];
-  let columns: number;
-  if (records.every(Array.isArray)) {
-    columns = Math.max(...(records as unknown[][]).map((r) => r.length));
-    lines = (records as unknown[][]).map((r) => r.map((v) => csvCell(v && typeof v === "object" ? JSON.stringify(v) : v, d)).join(d));
-  } else {
-    const flat = records.map((r) => flatten(r));
-    const keys: string[] = [];
-    const seen = new Set<string>();
-    for (const row of flat) for (const k of Object.keys(row)) if (!seen.has(k)) seen.add(k), keys.push(k);
-    columns = keys.length;
-    lines = [keys.map((k) => csvCell(k, d)).join(d), ...flat.map((row) => keys.map((k) => csvCell(row[k], d)).join(d))];
+  let r: JsonAsCsv;
+  try {
+    // A byte-order mark lets Excel open accented and non-Latin text correctly.
+    r = core<JsonAsCsv>("json.toCsv", { text: fromUtf8(src!.bytes), delimiter: String(options.delimiter ?? ","), bom: options.bom !== false });
+  } catch (e) {
+    if (isCoreError(e, "json_no_records")) throw invalid("There is no list of records in this JSON. It needs an array, such as [{\"name\": \"Ada\"}, …].");
+    jsonError(e, files.length ? `“${src!.name}”` : "The pasted text");
   }
-  // A byte-order mark lets Excel open accented and non-Latin text correctly.
-  const csv = (options.bom !== false ? "﻿" : "") + lines.join("\r\n") + "\r\n";
   const base = src!.name === "pasted.json" ? "data" : src!.name;
   return {
-    files: [textFile(named(base, "", "csv"), csv, "csv")],
+    files: [textFile(named(base, "", "csv"), r.csv, "csv")],
     report: [
-      { label: "Rows", value: records.length.toLocaleString("en") },
-      { label: "Columns", value: String(columns) },
+      { label: "Rows", value: r.rows.toLocaleString("en") },
+      { label: "Columns", value: String(r.columns) },
     ],
   };
 };
@@ -397,6 +369,7 @@ async function drawIcon(master: OffscreenCanvas, size: number): Promise<Uint8Arr
 }
 
 export const makeFavicon: ToolRun = async ([f], options, ctx) => {
+  await loadCore();
   const bitmap = await decodeBitmap(f!.bytes, undefined, f!.name);
   const S = 1024;
   const master = new OffscreenCanvas(S, S);

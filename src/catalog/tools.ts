@@ -1419,7 +1419,7 @@ export const TOOLS: Tool[] = [
     icon: "braces",
     tagline: "Readable, valid, or as small as it gets.",
     description: "Check that JSON is valid and see exactly where it breaks, then indent it to read or minify it to ship. Keys can be sorted for clean diffs.",
-    how: "Parsed and printed by your browser's own JSON engine in a background thread.",
+    how: "Parsed and printed by Tools' own engine in a background thread, which points to the line and column of any mistake.",
     accept: ".json,.geojson,.txt,application/json,text/plain",
     allowNoInput: true,
     keywords: ["json", "format", "beautify", "pretty print", "minify", "validate", "lint", "viewer", "sort keys"],
