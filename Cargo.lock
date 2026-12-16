@@ -34,6 +34,13 @@ name = "tools-jpeg"
 version = "0.1.0"
 
 [[package]]
+name = "tools-ocr"
+version = "0.1.0"
+dependencies = [
+ "tools-flate",
+]
+
+[[package]]
 name = "tools-pdf"
 version = "0.1.0"
 dependencies = [
