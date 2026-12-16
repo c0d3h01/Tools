@@ -140,9 +140,10 @@ export function decodeValue(bytes) {
 /* ------------------------------------------------------------ module */
 
 /**
- * One loaded module. The site keeps two: the main core, which every tool
- * loads, and the PDF module (tools-core-pdf.wasm), loaded only by tools that
- * draw PDF pages.
+ * One loaded module. The site keeps three: the main core, which every tool
+ * loads, the PDF module (tools-core-pdf.wasm), loaded only by tools that
+ * draw PDF pages, and the OCR module (tools-core-ocr.wasm), loaded only by
+ * the tools that recognise text.
  */
 export function createCore() {
   let exports_ = null;

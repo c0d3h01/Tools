@@ -108,6 +108,7 @@ dependencies = [
  "tools-crypto",
  "tools-data",
  "tools-image",
+ "tools-ocr",
  "tools-pdf",
  "tools-pdf-render",
  "tools-png",
