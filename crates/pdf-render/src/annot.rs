@@ -1,10 +1,10 @@
 //! Annotation appearances (ISO 32000-1 §12.5.5).
 
-use tools_pdf::{Dict, Object};
+use tools_pdf::{Dict, Document, Object, Stream};
 use tools_raster::{Matrix, Rect};
 
 use crate::error::Result;
-use crate::render::Interp;
+use crate::render::{Interp, OptionalContent};
 use crate::state::GState;
 use crate::util::{dict_num, matrix_obj, obj_key, rect_obj};
 
@@ -39,52 +39,61 @@ pub(crate) fn fit(bbox: &Rect, m: &Matrix, rect: &Rect) -> Option<Matrix> {
     )
 }
 
+/// The annotations of a page, at most [`MAX_ANNOTS`].
+pub(crate) fn page_annots<'a>(doc: &'a Document, page: &'a Dict) -> &'a [Object] {
+    match page.get(b"Annots").map(|a| doc.resolve(a)).and_then(Object::as_array) {
+        Some(a) => &a[..a.len().min(MAX_ANNOTS)],
+        None => &[],
+    }
+}
+
+/// The normal appearance of an annotation that is shown: its entry (for
+/// caching), its stream and the matrix that maps it onto `/Rect` (before
+/// the stream's own `/Matrix`). `None` for annotations flagged Hidden or
+/// NoView, hidden by optional content, or without a usable appearance.
+pub(crate) fn normal_appearance<'a>(
+    doc: &'a Document,
+    oc: &OptionalContent,
+    entry: &'a Object,
+) -> Option<(&'a Object, &'a Stream, Matrix)> {
+    let a = doc.resolve_dict(Some(entry))?;
+    let flags = dict_num(doc, a, b"F").map(|f| f as i64).unwrap_or(0);
+    if flags & (HIDDEN | NO_VIEW) != 0 {
+        return None;
+    }
+    if let Some(oc_entry) = a.get(b"OC") {
+        if !oc.visible(doc, oc_entry) {
+            return None;
+        }
+    }
+    let rect = rect_obj(doc, a.get(b"Rect"))?;
+    let n = doc.resolve_dict(a.get(b"AP")).and_then(|ap| ap.get(b"N"))?;
+    // The normal appearance is a stream, or a dictionary of streams by
+    // appearance state.
+    let ap_entry = match doc.resolve(n) {
+        Object::Stream(_) => n,
+        Object::Dict(states) => {
+            let state = a.get(b"AS").map(|s| doc.resolve(s)).and_then(Object::as_name)?;
+            states.get(state)?
+        }
+        _ => return None,
+    };
+    let stream = doc.resolve(ap_entry).as_stream()?;
+    let m = matrix_obj(doc, stream.dict.get(b"Matrix")).unwrap_or(Matrix::identity());
+    let bbox = rect_obj(doc, stream.dict.get(b"BBox"))?;
+    let fit = fit(&bbox, &m, &rect)?;
+    Some((ap_entry, stream, fit))
+}
+
 impl<'a> Interp<'a> {
     /// Draws the normal appearances of a page's annotations.
     pub(crate) fn annotations(&mut self, page: &'a Dict, page_gs: &GState<'a>) -> Result<()> {
         let doc = self.doc;
-        let Some(annots) = page.get(b"Annots").map(|a| doc.resolve(a)).and_then(Object::as_array) else {
-            return Ok(());
-        };
-        for entry in annots.iter().take(MAX_ANNOTS) {
+        for entry in page_annots(doc, page) {
             self.tick()?;
-            let Some(a) = doc.resolve_dict(Some(entry)) else { continue };
-            let flags = dict_num(doc, a, b"F").map(|f| f as i64).unwrap_or(0);
-            if flags & (HIDDEN | NO_VIEW) != 0 {
-                continue;
-            }
-            if let Some(oc) = a.get(b"OC") {
-                if !self.oc.visible(doc, oc) {
-                    continue;
-                }
-            }
-            let Some(rect) = rect_obj(doc, a.get(b"Rect")) else { continue };
-            let Some(n) = doc.resolve_dict(a.get(b"AP")).and_then(|ap| ap.get(b"N")) else {
+            let Some((ap_entry, stream, fit)) = normal_appearance(doc, &self.oc, entry) else {
                 continue;
             };
-            // The normal appearance is a stream, or a dictionary of streams
-            // by appearance state.
-            let ap_entry = match doc.resolve(n) {
-                Object::Stream(_) => n,
-                Object::Dict(states) => {
-                    let Some(state) = a.get(b"AS").map(|s| doc.resolve(s)).and_then(Object::as_name) else {
-                        continue;
-                    };
-                    match states.get(state) {
-                        Some(s) => s,
-                        None => continue,
-                    }
-                }
-                _ => continue,
-            };
-            let Some(stream) = doc.resolve(ap_entry).as_stream() else {
-                continue;
-            };
-            let m = matrix_obj(doc, stream.dict.get(b"Matrix")).unwrap_or(Matrix::identity());
-            let Some(bbox) = rect_obj(doc, stream.dict.get(b"BBox")) else {
-                continue;
-            };
-            let Some(fit) = fit(&bbox, &m, &rect) else { continue };
             let mut gs = page_gs.clone();
             gs.ctm = fit.concat(&page_gs.ctm);
             let key = obj_key(doc, ap_entry);
