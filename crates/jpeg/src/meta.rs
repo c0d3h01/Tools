@@ -151,8 +151,9 @@ pub fn exif_orientation(tiff: &[u8]) -> Option<u16> {
     (1..=8).contains(&v).then_some(v)
 }
 
-/// True when IFD0 has a non-zero GPS IFD pointer (tag 0x8825).
-fn exif_has_gps(tiff: &[u8]) -> bool {
+/// True when IFD0 of an EXIF TIFF structure has a non-zero GPS IFD
+/// pointer (tag 0x8825).
+pub fn exif_has_gps(tiff: &[u8]) -> bool {
     find_tag(tiff, 0x8825).is_some_and(|(le, e)| u32_at(tiff, e + 8, le).unwrap_or(0) > 0)
 }
 

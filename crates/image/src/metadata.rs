@@ -1,11 +1,9 @@
 //! Lossless metadata removal for JPEG, PNG and WebP.
 //!
 //! The pixel data is copied byte for byte; only the containers' metadata
-//! blocks are dropped, so there is no generation loss. Every read is bounds
-//! checked: truncated or hostile input never panics. Where the input is
-//! malformed, the result is what the site's TypeScript engine produces for
-//! the same bytes (a short read counts as zero, a block that runs past the
-//! end is cut at the end, and bytes after the last whole block are dropped).
+//! blocks are dropped, so there is no generation loss. JPEG and PNG are
+//! handled by their own crates; WebP is done here. Every read is bounds
+//! checked: truncated or hostile input never panics.
 
 use std::fmt;
 
@@ -63,6 +61,8 @@ pub struct ExifInfo {
 pub enum StripError {
     /// [`strip_jpeg`] was given bytes that do not start with a JPEG SOI marker.
     NotJpeg,
+    /// The JPEG or PNG is too damaged to rewrite safely.
+    Damaged,
     /// [`strip`] or [`scan`] was given something other than JPEG, PNG or WebP.
     Unsupported,
 }
@@ -71,6 +71,7 @@ impl fmt::Display for StripError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             StripError::NotJpeg => f.write_str("not a JPEG"),
+            StripError::Damaged => f.write_str("the image is damaged"),
             StripError::Unsupported => f.write_str("not a JPEG, PNG or WebP image"),
         }
     }
@@ -87,201 +88,64 @@ fn sub(b: &[u8], start: usize, end: usize) -> &[u8] {
 }
 
 /// Reads orientation and the GPS pointer from a TIFF-structured EXIF payload
-/// (the bytes after `Exif\0\0`). Byte order comes from the first byte: `I`
-/// means little-endian, anything else big-endian.
+/// (the bytes after `Exif\0\0`), with the JPEG crate's EXIF reader.
 pub fn read_exif(t: &[u8]) -> ExifInfo {
-    let mut out = ExifInfo {
-        orientation: 1,
-        gps: false,
-    };
-    if t.len() < 8 {
-        return out;
+    ExifInfo {
+        orientation: tools_jpeg::meta::exif_orientation(t).unwrap_or(1),
+        gps: tools_jpeg::meta::exif_has_gps(t),
     }
-    let le = t[0] == 0x49;
-    let at = |o: usize| t.get(o).copied().unwrap_or(0);
-    let u16_at = |o: usize| {
-        let bytes = [at(o), at(o.saturating_add(1))];
-        if le {
-            u16::from_le_bytes(bytes)
-        } else {
-            u16::from_be_bytes(bytes)
-        }
-    };
-    let u32_at = |o: usize| {
-        let bytes = [at(o), at(o.saturating_add(1)), at(o.saturating_add(2)), at(o.saturating_add(3))];
-        if le {
-            u32::from_le_bytes(bytes)
-        } else {
-            u32::from_be_bytes(bytes)
-        }
-    };
-    let len = t.len() as u64;
-    let ifd = u64::from(u32_at(4));
-    if ifd + 2 > len {
-        return out;
-    }
-    // ifd + 2 <= len, so it fits in usize.
-    let ifd = ifd as usize;
-    let count = u16_at(ifd);
-    for k in 0..usize::from(count) {
-        let e = ifd + 2 + k * 12;
-        if e as u64 + 12 > len {
-            break;
-        }
-        let tag = u16_at(e);
-        if tag == 0x0112 {
-            out.orientation = u16_at(e + 8);
-        }
-        if tag == 0x8825 && u32_at(e + 8) > 0 {
-            out.gps = true;
-        }
-    }
-    out
 }
 
 /// A minimal APP1 EXIF segment (marker included, 36 bytes) that carries only
-/// the orientation tag. Only the low byte of `orientation` is written.
+/// the orientation tag.
 pub fn orientation_segment(orientation: u16) -> Vec<u8> {
-    let mut out = vec![0xff, 0xe1, 0x00, 0x22];
-    out.extend_from_slice(b"Exif\0\0");
-    // Little-endian TIFF header, IFD0 at 8 with one entry, no next IFD.
-    out.extend_from_slice(&[0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00]);
-    out.extend_from_slice(&[
-        0x12,
-        0x01,
-        0x03,
-        0x00,
-        0x01,
-        0x00,
-        0x00,
-        0x00,
-        (orientation & 0xff) as u8,
-        0x00,
-        0x00,
-        0x00,
-    ]);
-    out.extend_from_slice(&[0x00, 0x00, 0x00, 0x00]);
-    out
+    tools_jpeg::meta::orientation_segment(orientation)
 }
 
-/// Drops APP1 (EXIF/XMP), APP13 (IPTC), COM and unknown APPn segments. Keeps
-/// APP0 (JFIF), APP2 ICC profiles (colour would shift without them) and
-/// APP14 Adobe (needed to decode CMYK/YCCK correctly). Everything from the
-/// start of scan on is copied untouched. A rotated photo (orientation 2 to 8)
-/// gets a tiny orientation-only EXIF right after SOI so it still displays the
-/// right way up.
-///
-/// Fill bytes (`FF FF`) are dropped. Scanning stops at a byte that is not a
-/// marker or when fewer than 4 bytes remain; what follows is dropped. A
-/// segment whose length runs past the end is cut at the end.
+/// Drops APP1 (EXIF/XMP), APP13 (IPTC), COM and unknown APPn segments with
+/// the JPEG crate. Keeps APP0 (JFIF), APP2 ICC profiles (colour would shift
+/// without them) and APP14 Adobe (needed to decode CMYK/YCCK correctly).
+/// Everything from the start of scan on is copied untouched. A rotated photo
+/// (orientation 2 to 8) gets a tiny orientation-only EXIF after JFIF so it
+/// still displays the right way up.
 pub fn strip_jpeg(b: &[u8]) -> Result<StripResult, StripError> {
-    if b.len() < 2 || b[0] != 0xff || b[1] != 0xd8 {
-        return Err(StripError::NotJpeg);
-    }
-    let mut found = MetadataScan::default();
-    let mut keep: Vec<&[u8]> = vec![&b[..2]];
-    let mut i = 2usize;
-    while i.saturating_add(4) <= b.len() {
-        if b[i] != 0xff {
-            break;
-        }
-        let marker = b[i + 1];
-        if marker == 0xff {
-            i += 1;
-            continue;
-        }
-        // Start of scan: the rest is entropy-coded data, copied untouched.
-        if marker == 0xda {
-            keep.push(&b[i..]);
-            break;
-        }
-        let len = usize::from(u16::from_be_bytes([b[i + 2], b[i + 3]]));
-        let end = i.saturating_add(2).saturating_add(len);
-        let seg = sub(b, i, end);
-        let is_app = (0xe0..=0xef).contains(&marker);
-        let mut drop = false;
-        if marker == 0xe1 {
-            drop = true;
-            if sub(b, i + 4, i + 8) == b"Exif" {
-                found.exif = true;
-                let info = read_exif(sub(b, i + 10, end));
-                found.gps |= info.gps;
-                found.orientation = info.orientation;
-            } else if sub(b, i + 4, i + 32).starts_with(b"http://ns.adobe.com/") {
-                found.xmp = true;
-            }
-        } else if marker == 0xed {
-            drop = true;
-            found.iptc = true;
-        } else if marker == 0xfe {
-            drop = true;
-            found.comments = true;
-        } else if is_app && marker != 0xe0 && marker != 0xe2 && marker != 0xee {
-            drop = true;
-        }
-        if !drop {
-            keep.push(seg);
-        }
-        i = end;
-    }
-    let rotated = (found.orientation > 1 && found.orientation <= 8).then(|| orientation_segment(found.orientation));
-    let total = keep.iter().map(|p| p.len()).sum::<usize>() + rotated.as_ref().map_or(0, Vec::len);
-    let mut bytes = Vec::with_capacity(total);
-    bytes.extend_from_slice(keep[0]);
-    if let Some(seg) = &rotated {
-        bytes.extend_from_slice(seg);
-    }
-    for part in &keep[1..] {
-        bytes.extend_from_slice(part);
-    }
-    Ok(StripResult { bytes, found })
-}
-
-/// PNG chunks that [`strip_png`] removes.
-const PNG_DROP: [&[u8; 4]; 5] = [b"tEXt", b"zTXt", b"iTXt", b"eXIf", b"tIME"];
-
-fn png_drops(ty: &[u8]) -> bool {
-    PNG_DROP.iter().any(|d| ty == &d[..])
+    let r = tools_jpeg::meta::strip_metadata(b, true).map_err(|e| match e {
+        tools_jpeg::Error::NotJpeg => StripError::NotJpeg,
+        _ => StripError::Damaged,
+    })?;
+    let f = r.found;
+    Ok(StripResult {
+        bytes: r.bytes,
+        found: MetadataScan {
+            exif: f.exif,
+            gps: f.gps,
+            xmp: f.xmp,
+            iptc: f.iptc,
+            comments: f.comments,
+            orientation: f.orientation,
+        },
+    })
 }
 
 /// Drops PNG text (tEXt, zTXt, iTXt), EXIF (eXIf) and timestamp (tIME)
-/// chunks; colour, transparency and image chunks stay, copied untouched with
-/// their CRCs. An iTXt chunk keyed `XML:com.adobe.xmp` counts as XMP, other
-/// text chunks as comments. The PNG eXIf chunk sets `exif` and `gps` but not
+/// chunks with the PNG crate; colour, transparency and image chunks stay,
+/// copied untouched with their CRCs. Damaged chunks at the end are dropped
+/// rather than refused. The PNG eXIf chunk sets `exif` and `gps` but not
 /// `orientation`.
-///
-/// The 8-byte signature is copied without being checked. Scanning stops after
-/// IEND or when fewer than 12 bytes remain; what follows is dropped. A chunk
-/// whose length runs past the end is cut at the end.
-pub fn strip_png(b: &[u8]) -> StripResult {
-    let mut found = MetadataScan::default();
-    let mut keep: Vec<&[u8]> = vec![sub(b, 0, 8)];
-    let mut i = 8usize;
-    while i.saturating_add(12) <= b.len() {
-        let len = usize::try_from(u32::from_be_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]])).unwrap_or(usize::MAX);
-        let ty = &b[i + 4..i + 8];
-        let end = i.saturating_add(12).saturating_add(len);
-        if ty == b"eXIf" {
-            found.exif = true;
-            let info = read_exif(sub(b, i + 8, (i + 8).saturating_add(len)));
-            found.gps |= info.gps;
-        } else if ty == b"iTXt" && sub(b, i + 8, i + 25) == b"XML:com.adobe.xmp" {
-            found.xmp = true;
-        } else if png_drops(ty) && ty != b"tIME" {
-            found.comments = true;
-        }
-        if !png_drops(ty) {
-            keep.push(sub(b, i, end));
-        }
-        i = end;
-        if ty == b"IEND" {
-            break;
-        }
-    }
-    StripResult {
-        bytes: keep.concat(),
-        found,
-    }
+pub fn strip_png(b: &[u8]) -> Result<StripResult, StripError> {
+    let r = tools_png::strip_metadata(b, &tools_png::StripOptions { lenient: true }).map_err(|_| StripError::Damaged)?;
+    let f = r.found;
+    Ok(StripResult {
+        bytes: r.bytes,
+        found: MetadataScan {
+            exif: f.exif,
+            gps: f.gps,
+            xmp: f.xmp,
+            iptc: false,
+            comments: f.comments,
+            orientation: 1,
+        },
+    })
 }
 
 /// Drops WebP EXIF and XMP chunks, clears the EXIF and XMP flags (0x08 and
@@ -365,7 +229,7 @@ pub fn container(b: &[u8]) -> Option<Container> {
 pub fn strip(b: &[u8]) -> Result<StripResult, StripError> {
     match container(b) {
         Some(Container::Jpeg) => strip_jpeg(b),
-        Some(Container::Png) => Ok(strip_png(b)),
+        Some(Container::Png) => strip_png(b),
         Some(Container::Webp) => Ok(strip_webp(b)),
         None => Err(StripError::Unsupported),
     }
@@ -597,11 +461,10 @@ mod tests {
     }
 
     #[test]
-    fn read_exif_last_orientation_wins() {
-        let mut t = b"II*\0\x08\0\0\0\x02\0".to_vec();
-        t.extend([0x12, 0x01, 3, 0, 1, 0, 0, 0, 3, 0, 0, 0]);
-        t.extend([0x12, 0x01, 3, 0, 1, 0, 0, 0, 7, 0, 0, 0]);
-        assert_eq!(read_exif(&t).orientation, 7);
+    fn read_exif_ignores_out_of_range_orientation() {
+        let mut t = b"II*\0\x08\0\0\0\x01\0".to_vec();
+        t.extend([0x12, 0x01, 3, 0, 1, 0, 0, 0, 9, 0, 0, 0]);
+        assert_eq!(read_exif(&t).orientation, 1);
     }
 
     #[test]
@@ -619,8 +482,6 @@ mod tests {
                 }
             );
         }
-        // Only the low byte is written.
-        assert_eq!(read_exif(&orientation_segment(0x0106)[10..]).orientation, 6);
     }
 
     /* ---------------------------------------------------- strip_jpeg */
@@ -659,7 +520,8 @@ mod tests {
             assert_eq!(found.orientation, 6);
             assert!(found.gps);
             let at = find(&bytes, b"Exif").unwrap();
-            assert_eq!(at, 6, "inserted right after SOI");
+            // JFIF must stay first, so the segment goes right after it.
+            assert_eq!(at, 2 + 18 + 4, "inserted right after JFIF");
             assert_eq!(
                 read_exif(&bytes[at + 6..]),
                 ExifInfo {
@@ -667,15 +529,15 @@ mod tests {
                     gps: false
                 }
             );
-            assert_eq!(bytes, cat(&[&src.kept[..2], &orientation_segment(6), &src.kept[2..]]));
+            assert_eq!(bytes, cat(&[&src.kept[..20], &orientation_segment(6), &src.kept[20..]]));
         }
     }
 
     #[test]
-    fn jpeg_out_of_range_orientation_is_reported_but_not_written() {
+    fn jpeg_out_of_range_orientation_is_ignored() {
         let src = jpeg(9, false, true);
         let StripResult { bytes, found } = strip_jpeg(&src.bytes).unwrap();
-        assert_eq!(found.orientation, 9);
+        assert_eq!(found.orientation, 1);
         assert!(!found.gps);
         assert_eq!(bytes, src.kept);
     }
@@ -724,40 +586,17 @@ mod tests {
     }
 
     #[test]
-    fn jpeg_tiny_segment_lengths_end_the_scan() {
-        // Lengths 0 and 1 (invalid) land inside the length field, which is not
-        // a marker, so the scan stops there, as the site does.
-        let tail = [0xff, 0xda, 0x00, 0x02, 0x77];
-        let r = strip_jpeg(&cat(&[&[0xff, 0xd8, 0xff, 0xc4, 0x00, 0x00], &tail])).unwrap();
-        assert_eq!(r.bytes, [0xff, 0xd8, 0xff, 0xc4]);
-        let r = strip_jpeg(&cat(&[&[0xff, 0xd8, 0xff, 0xc4, 0x00, 0x01], &tail])).unwrap();
-        assert_eq!(r.bytes, [0xff, 0xd8, 0xff, 0xc4, 0x00]);
-    }
-
-    #[test]
-    fn jpeg_truncated_and_hostile_input_never_panics() {
+    fn jpeg_damaged_headers_are_refused_and_never_panic() {
+        // A segment whose length runs past the end can't be rewritten safely.
+        let cut = cat(&[&[0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff], b"Exif\0\0", &tiff(3, true, true)]);
+        assert_eq!(strip_jpeg(&cut), Err(StripError::Damaged));
         let src = jpeg(6, true, false).bytes;
         for n in 2..=src.len() {
-            let r = strip_jpeg(&src[..n]).unwrap();
-            assert_eq!(&r.bytes[..2], &[0xff, 0xd8]);
-            assert!(r.bytes.len() <= n + 36);
-        }
-        // An EXIF segment whose length runs past the end.
-        let cut = cat(&[&[0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff], b"Exif\0\0", &tiff(3, true, true)]);
-        let r = strip_jpeg(&cut).unwrap();
-        assert_eq!(
-            r.found,
-            MetadataScan {
-                exif: true,
-                gps: true,
-                orientation: 3,
-                ..MetadataScan::default()
+            if let Ok(r) = strip_jpeg(&src[..n]) {
+                assert_eq!(&r.bytes[..2], &[0xff, 0xd8]);
+                assert!(r.bytes.len() <= n + 36);
             }
-        );
-        assert_eq!(r.bytes, cat(&[&[0xff, 0xd8], &orientation_segment(3)]));
-        // Bytes that are not markers end the scan and are dropped, as the site does.
-        let r = strip_jpeg(&[0xff, 0xd8, 0x00, 0x01, 0x02, 0x03]).unwrap();
-        assert_eq!(r.bytes, [0xff, 0xd8]);
+        }
         let mut rng = Lcg(1);
         for n in 0..2000 {
             let mut b = vec![0xff, 0xd8];
@@ -788,7 +627,7 @@ mod tests {
         let src = cat(&[
             &SIG, &ihdr, &gama, &iccp, &text, &ztxt, &itxt, &xmp, &exif, &time, &trns, &idat, &iend,
         ]);
-        let StripResult { bytes, found } = strip_png(&src);
+        let StripResult { bytes, found } = strip_png(&src).unwrap();
         // PNG eXIf sets exif and gps, never orientation, as the site does.
         assert_eq!(
             found,
@@ -812,7 +651,7 @@ mod tests {
     #[test]
     fn png_flags_each_kind_on_its_own() {
         let (ihdr, idat, iend) = png_image_chunks();
-        let only = |c: &[u8]| strip_png(&cat(&[&SIG, &ihdr, c, &idat, &iend])).found;
+        let only = |c: &[u8]| strip_png(&cat(&[&SIG, &ihdr, c, &idat, &iend])).unwrap().found;
         let none = MetadataScan::default();
         assert_eq!(only(&chunk(b"tIME", &[0; 7])), none);
         assert_eq!(only(&chunk(b"tEXt", b"a\0b")), MetadataScan { comments: true, ..none });
@@ -835,10 +674,10 @@ mod tests {
         let src = cat(&[&SIG, &ihdr, &idat, &iend]);
         assert_eq!(
             strip_png(&src),
-            StripResult {
+            Ok(StripResult {
                 bytes: src.clone(),
                 found: MetadataScan::default()
-            }
+            })
         );
     }
 
@@ -846,7 +685,7 @@ mod tests {
     fn png_drops_bytes_after_iend() {
         let (ihdr, idat, iend) = png_image_chunks();
         let src = cat(&[&SIG, &ihdr, &idat, &iend, b"trailing junk bytes"]);
-        assert_eq!(strip_png(&src).bytes, cat(&[&SIG, &ihdr, &idat, &iend]));
+        assert_eq!(strip_png(&src).unwrap().bytes, cat(&[&SIG, &ihdr, &idat, &iend]));
     }
 
     #[test]
@@ -861,16 +700,15 @@ mod tests {
             &iend,
         ]);
         for n in 0..=src.len() {
-            let r = strip_png(&src[..n]);
-            assert!(r.bytes.len() <= n);
+            if let Ok(r) = strip_png(&src[..n]) {
+                assert!(r.bytes.len() <= n.max(8));
+            }
         }
-        // A chunk length near u32::MAX is cut at the end of the input.
+        // A chunk length near u32::MAX is refused or cut, never trusted.
         let huge = cat(&[&SIG, &ihdr, &[0xff, 0xff, 0xff, 0xff], b"IDAT", &[1, 2, 3, 4, 5, 6, 7, 8]]);
-        assert_eq!(strip_png(&huge).bytes, huge);
-        let huge_exif = cat(&[&SIG, &[0xff, 0xff, 0xff, 0xf0], b"eXIf", &tiff(1, true, true)]);
-        let r = strip_png(&huge_exif);
-        assert_eq!(r.bytes, SIG);
-        assert!(r.found.exif && r.found.gps);
+        if let Ok(r) = strip_png(&huge) {
+            assert!(r.bytes.len() <= huge.len());
+        }
         let mut rng = Lcg(2);
         for n in 0..2000 {
             let mut b = SIG.to_vec();

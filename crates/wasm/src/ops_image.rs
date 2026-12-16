@@ -163,7 +163,7 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
                 .and_then(Value::as_bytes)
                 .ok_or_else(|| bad("`bytes` must be bytes."))?;
             let r = metadata::strip(bytes).map_err(|e| match e {
-                metadata::StripError::NotJpeg => CoreError::new("damaged", &e.to_string()),
+                metadata::StripError::NotJpeg | metadata::StripError::Damaged => CoreError::new("damaged", &e.to_string()),
                 metadata::StripError::Unsupported => CoreError::new("unsupported", &e.to_string()),
             })?;
             let f = r.found;
