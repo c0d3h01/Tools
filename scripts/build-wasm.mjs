@@ -6,17 +6,20 @@ import { execFileSync } from "node:child_process";
 import { copyFile, mkdir } from "node:fs/promises";
 
 const built = "target/wasm32-unknown-unknown/release/tools_wasm.wasm";
+// The OCR module uses WebAssembly SIMD, which reads a full page about three
+// times faster. Browsers have had it since 2021 (Safari since 16.4, 2023);
+// the other modules leave it out so every tool still runs on older ones.
 const modules = [
-  ["tools-core.wasm", "basic"],
-  ["tools-core-pdf.wasm", "pdf"],
-  ["tools-core-ocr.wasm", "ocr"],
+  ["tools-core.wasm", "basic", ""],
+  ["tools-core-pdf.wasm", "pdf", ""],
+  ["tools-core-ocr.wasm", "ocr", "-C target-feature=+simd128"],
 ];
 await mkdir("target/modules", { recursive: true });
-for (const [file, features] of modules) {
+for (const [file, features, rustflags] of modules) {
   execFileSync(
     "cargo",
     ["build", "--release", "--target", "wasm32-unknown-unknown", "-p", "tools-wasm", "--no-default-features", "--features", features],
-    { stdio: "inherit" },
+    { stdio: "inherit", env: { ...process.env, RUSTFLAGS: rustflags } },
   );
   await copyFile(built, `target/modules/${file}`);
 }
