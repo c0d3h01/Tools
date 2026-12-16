@@ -112,3 +112,57 @@ fn image_operations() {
     assert_eq!(v.get("orientation"), Some(&Value::Num(6.0)));
     assert_eq!(v.get("gps"), Some(&Value::Bool(false)));
 }
+
+fn zip_entry(name: &str, bytes: &[u8], level: f64) -> Value {
+    Value::map([
+        ("name", Value::str(name)),
+        ("bytes", Value::Bytes(bytes.to_vec())),
+        ("level", Value::Num(level)),
+    ])
+}
+
+#[test]
+fn builds_and_extracts_zip_archives() {
+    let text = b"hello hello hello hello hello hello".to_vec();
+    let zip = ok(
+        "zip.build",
+        Value::map([
+            (
+                "entries",
+                Value::List(vec![
+                    zip_entry("a.txt", &text, 6.0),
+                    zip_entry("dir/b.bin", &[1, 2, 3], 0.0),
+                    zip_entry("__MACOSX/._a.txt", &[0], 0.0),
+                ]),
+            ),
+            (
+                "time",
+                Value::List([2026.0, 12.0, 16.0, 12.0, 30.0, 15.0].into_iter().map(Value::Num).collect()),
+            ),
+        ]),
+    );
+    let bytes = zip.as_bytes().unwrap().to_vec();
+    assert_eq!(&bytes[..2], b"PK");
+
+    let files = ok(
+        "zip.extract",
+        Value::map([("bytes", Value::Bytes(bytes.clone())), ("skipJunk", Value::Bool(true))]),
+    );
+    let files = files.as_list().unwrap();
+    assert_eq!(files.len(), 2);
+    assert_eq!(files[0].get("path").and_then(Value::as_str), Some("a.txt"));
+    assert_eq!(files[0].get("bytes").and_then(Value::as_bytes), Some(&text[..]));
+    assert_eq!(files[1].get("path").and_then(Value::as_str), Some("dir/b.bin"));
+
+    let too_many = Value::map([("bytes", Value::Bytes(bytes.clone())), ("maxFiles", Value::Num(1.0))]);
+    assert_eq!(err_kind("zip.extract", too_many), "zip_too_many");
+    let too_big = Value::map([("bytes", Value::Bytes(bytes)), ("maxTotal", Value::Num(10.0))]);
+    assert_eq!(err_kind("zip.extract", too_big), "zip_too_large");
+    assert_eq!(
+        err_kind("zip.extract", Value::map([("bytes", Value::Bytes(b"not a zip".to_vec()))])),
+        "zip_not_zip"
+    );
+
+    let dup = Value::map([("entries", Value::List(vec![zip_entry("x", b"1", 6.0), zip_entry("x", b"2", 6.0)]))]);
+    assert_eq!(err_kind("zip.build", dup), "zip_name");
+}
