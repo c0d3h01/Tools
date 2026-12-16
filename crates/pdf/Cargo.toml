@@ -11,6 +11,7 @@ publish.workspace = true
 tools-flate = { path = "../flate" }
 tools-crypto = { path = "../crypto" }
 tools-font = { path = "../font" }
+tools-tiff = { path = "../tiff" }
 
 [lints.rust]
 unsafe_code = "forbid"

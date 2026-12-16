@@ -166,7 +166,7 @@ All repairs add a plain-words entry to `Document::warnings`;
 | Filter | Decode | Encode |
 | --- | --- | --- |
 | FlateDecode (`Fl`) | zlib via tools-flate, lenient (keeps output decoded before damage); falls back to raw DEFLATE when the zlib header is missing | zlib, optional PNG Up predictor |
-| LZWDecode (`LZW`) | 9 to 12-bit codes, `/EarlyChange` 0 or 1 | no |
+| LZWDecode (`LZW`) | tools-tiff's LZW decoder: 9 to 12-bit codes, `/EarlyChange` 0 or 1, damaged data decoded as far as it goes | no |
 | ASCIIHexDecode (`AHx`) | yes, odd final digit padded, junk skipped | yes |
 | ASCII85Decode (`A85`) | yes, `z`, partial final group, `~>` optional | yes |
 | RunLengthDecode (`RL`) | yes | no |
