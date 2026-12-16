@@ -9,7 +9,7 @@ Node 22 (see `.node-version`).
 | Task | Command |
 | --- | --- |
 | Install | `npm ci` |
-| Copy engine assets (pdf.js, tesseract, qpdf, fonts) into `public/vendor` | `npm run vendor` (run once before tests) |
+| Copy engine assets (Tools core, pdf.js, OCR language data, qpdf, fonts) into `public/vendor` | `npm run vendor` (run once before tests) |
 | Dev server | `npm run dev` → http://localhost:4321 |
 | Types, Svelte and token lint | `npm run check` |
 | Unit tests | `npm test` (Vitest, `tests/unit`) |

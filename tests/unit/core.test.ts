@@ -7,7 +7,7 @@ describe("Tools core", () => {
   it("is the build its manifest describes", () => {
     const dir = new URL("../../vendor/tools-core/", import.meta.url);
     const manifest = JSON.parse(readFileSync(new URL("manifest.json", dir), "utf8"));
-    for (const entry of [manifest.wasm, manifest.pdf]) {
+    for (const entry of [manifest.wasm, manifest.pdf, manifest.ocr]) {
       const wasm = readFileSync(new URL(entry.file, dir));
       expect(wasm.length).toBe(entry.bytes);
       expect(createHash("sha256").update(wasm).digest("hex")).toBe(entry.sha256);

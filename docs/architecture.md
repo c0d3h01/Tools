@@ -11,7 +11,7 @@ Tools is a static Astro site with Svelte islands. All document and image work ha
                                 │
                      src/engine/client.ts
                        ├── Web Worker (worker.ts): Tools core (Rust), pdf-lib, qpdf, OffscreenCanvas
-                       └── main thread: pdf.js, tesseract.js, DOMParser, fetch to /api
+                       └── main thread: pdf.js, OCR worker, DOMParser, fetch to /api
 ```
 
 ## The catalog
@@ -29,7 +29,7 @@ The tool pages (`src/pages/tools/[id].astro`), the tools index, the header menu,
 
 ## The engine
 
-`src/engine/registry.ts` lists every tool twice over: `WORKER_TOOLS` run in a dedicated Web Worker, `MAIN_TOOLS` on the page. A tool goes in the worker unless it needs pdf.js text, tesseract, `DOMParser` or the network; drawing PDF pages is done by the core and works in the worker. pdf.js and tesseract still do their heavy work in their own workers.
+`src/engine/registry.ts` lists every tool twice over: `WORKER_TOOLS` run in a dedicated Web Worker, `MAIN_TOOLS` on the page. A tool goes in the worker unless it needs pdf.js text, `DOMParser` or the network; drawing PDF pages is done by the core and works in the worker. pdf.js and OCR do their heavy work in their own workers.
 
 `src/engine/client.ts` gives both paths the same call: `runTool(id, files, options, { onProgress, signal, assets })`. Inputs and outputs are `{ name, type, bytes }`. Output buffers are transferred, not copied, so large files cost no extra memory on the way back.
 
@@ -94,7 +94,7 @@ Keep helpers pure where possible. Pure code runs in Vitest under Node; anything 
 
 ## Assets
 
-`npm run vendor` copies runtime assets into `public/vendor` (generated, not committed): the Tools core from `vendor/tools-core` and the Liberation fallback fonts from `vendor/fonts/liberation`, and from npm packages the pdf.js worker, CMaps and standard fonts, tesseract core and language data, qpdf WebAssembly and document fonts. Everything is served from Tools' own origin, so the Content Security Policy can stay strict.
+`npm run vendor` copies runtime assets into `public/vendor` (generated, not committed): the Tools core from `vendor/tools-core` and the Liberation fallback fonts from `vendor/fonts/liberation`, and from npm packages the pdf.js worker, CMaps and standard fonts, OCR language data, qpdf WebAssembly and document fonts. Everything is served from Tools' own origin, so the Content Security Policy can stay strict.
 
 `npm run assets` renders the favicon set, the social image and the product screenshots from the built site.
 

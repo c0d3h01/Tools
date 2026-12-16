@@ -5,7 +5,7 @@ import { SITE } from "~/lib/site";
 
 const deviceCount = TOOLS.filter((t) => t.runtime === "device").length;
 const stack = [
-  ["Engine", "PDF.js, pdf-lib, qpdf compiled to WebAssembly, Tesseract OCR"],
+  ["Engine", "Tools' own Rust core compiled to WebAssembly, plus PDF.js, pdf-lib and qpdf"],
   ["Interface", "Astro and Svelte, in your system's own font"],
   ["Hosting", "Cloudflare: static files, plus one Worker for web capture"],
 ];

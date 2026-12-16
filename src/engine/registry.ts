@@ -4,9 +4,9 @@ import type { ToolRun } from "./types";
  * Where each tool runs. "worker" tools use only Tools' Rust core, pdf-lib, qpdf and
  * OffscreenCanvas, so they run in a dedicated Web Worker and never block
  * the page; that includes tools that only draw PDF pages, which the core
- * does. "main" tools need pdf.js text, tesseract.js, DOMParser or the
- * network, so they run on the main thread (pdf.js and tesseract still do
- * their heavy lifting in their own workers).
+ * does. "main" tools need pdf.js text, DOMParser or the network, so they
+ * run on the main thread (pdf.js still does its heavy lifting in its own
+ * worker, and OCR reads pages in a worker of its own).
  */
 
 type Loader = () => Promise<ToolRun>;

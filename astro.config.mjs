@@ -40,10 +40,10 @@ export default defineConfig({
         "manifest-src 'self'",
         "font-src 'self' data:",
         "img-src 'self' data: blob:",
-        // pdf.js, qpdf and Tesseract run in workers from this origin; Tesseract
-        // language data comes from jsDelivr.
+        // pdf.js, qpdf and OCR run in workers from this origin, and OCR
+        // language data is served by this site too.
         "worker-src 'self' blob:",
-        "connect-src 'self' https://cdn.jsdelivr.net",
+        "connect-src 'self'",
         "frame-src 'none'",
       ],
       scriptDirective: {
