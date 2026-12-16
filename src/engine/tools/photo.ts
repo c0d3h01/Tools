@@ -1,14 +1,17 @@
 import UPNG from "@cantoo/pdf-lib/upng";
+import { core, isCoreError, loadCore } from "../core";
 import { ToolError, invalid, throwIfAborted } from "../errors";
 import { bundle, formatBytes, named, pct, stem, MIME } from "../util/files";
 import { decodeBitmap, encode, sniffImage } from "../util/image";
-import { stripJpeg, stripPng, stripWebp, type MetadataScan } from "../util/metadata";
+import { stripMetadata, type MetadataScan } from "../util/metadata";
 import type { InputFile, OutputFile, ReportItem, ToolContext, ToolOptions, ToolRun } from "../types";
 
 /*
  * Image tools: compress, resize, convert, crop, rotate and clean. They run in
- * the tool worker with OffscreenCanvas; the geometry and byte-level helpers
- * are pure so they can be tested without a browser.
+ * the tool worker. The browser decodes, draws and encodes with
+ * OffscreenCanvas; sizes, trimming, turning, transparency checks and
+ * metadata removal are done by Tools' Rust core, so they can be tested
+ * without a browser.
  */
 
 type OutFormat = "jpeg" | "png" | "webp";
@@ -22,32 +25,6 @@ export interface Size {
   height: number;
 }
 
-/** Scales `w`×`h` to fit inside `maxW`×`maxH` (0 = unbounded). Never enlarges. */
-export function fitWithin(w: number, h: number, maxW: number, maxH: number): Size {
-  const sx = maxW > 0 ? maxW / w : Infinity;
-  const sy = maxH > 0 ? maxH / h : Infinity;
-  const s = Math.min(1, sx, sy);
-  return { width: Math.max(1, Math.round(w * s)), height: Math.max(1, Math.round(h * s)) };
-}
-
-/** Target size for Resize. Percent mode may enlarge; pixel mode fills blanks from the aspect ratio. */
-export function resizeTarget(w: number, h: number, options: ToolOptions): Size {
-  if (String(options.mode ?? "percent") === "percent") {
-    const p = Math.min(400, Math.max(1, Number(options.percent) || 50)) / 100;
-    return { width: Math.max(1, Math.round(w * p)), height: Math.max(1, Math.round(h * p)) };
-  }
-  const tw = Math.max(0, Math.round(Number(options.width) || 0));
-  const th = Math.max(0, Math.round(Number(options.height) || 0));
-  if (!tw && !th) throw invalid("Enter a width, a height or both.");
-  if (options.keepAspect === false && tw && th) return { width: tw, height: th };
-  if (tw && th) {
-    const s = Math.min(tw / w, th / h);
-    return { width: Math.max(1, Math.round(w * s)), height: Math.max(1, Math.round(h * s)) };
-  }
-  if (tw) return { width: tw, height: Math.max(1, Math.round((h * tw) / w)) };
-  return { width: Math.max(1, Math.round((w * th) / h)), height: th };
-}
-
 export interface Rect {
   x: number;
   y: number;
@@ -55,23 +32,41 @@ export interface Rect {
   height: number;
 }
 
-const RATIOS: Record<string, number> = { "1:1": 1, "4:5": 4 / 5, "3:4": 3 / 4, "2:3": 2 / 3, "3:2": 3 / 2, "4:3": 4 / 3, "16:9": 16 / 9, "9:16": 9 / 16 };
-
-/** The largest rectangle of the given aspect ratio inside the image, placed by `anchor`. */
-export function cropToRatio(w: number, h: number, ratio: string, anchor = "center"): Rect {
-  const r = RATIOS[ratio];
-  if (!r) throw invalid("Choose an aspect ratio.");
-  let cw = w;
-  let ch = Math.round(w / r);
-  if (ch > h) {
-    ch = h;
-    cw = Math.round(h * r);
-  }
-  const free = { x: w - cw, y: h - ch };
-  const x = anchor === "left" ? 0 : anchor === "right" ? free.x : Math.round(free.x / 2);
-  const y = anchor === "top" ? 0 : anchor === "bottom" ? free.y : Math.round(free.y / 2);
-  return { x, y, width: cw, height: ch };
+/** Scales `w`×`h` to fit inside `maxW`×`maxH` (0 = unbounded). Never enlarges. */
+export function fitWithin(w: number, h: number, maxW: number, maxH: number): Size {
+  return core<Size>("image.fitWithin", { width: w, height: h, maxWidth: maxW, maxHeight: maxH });
 }
+
+/** Target size for Resize. Percent mode may enlarge; pixel mode fills blanks from the aspect ratio. */
+export function resizeTarget(w: number, h: number, options: ToolOptions): Size {
+  try {
+    return core<Size>("image.resizeTarget", {
+      width: w,
+      height: h,
+      mode: String(options.mode ?? "percent"),
+      percent: Number(options.percent),
+      toWidth: Number(options.width),
+      toHeight: Number(options.height),
+      keepAspect: options.keepAspect !== false,
+    });
+  } catch (e) {
+    if (isCoreError(e, "no_target_size")) throw invalid("Enter a width, a height or both.");
+    throw e;
+  }
+}
+
+/** The largest rectangle of the given aspect ratio (such as "16:9") inside the image, placed by `anchor`. */
+export function cropToRatio(w: number, h: number, ratio: string, anchor = "center"): Rect {
+  try {
+    return core<Rect>("image.cropToRatio", { width: w, height: h, ratio, anchor });
+  } catch (e) {
+    if (isCoreError(e, "unknown_ratio")) throw invalid("Choose an aspect ratio.");
+    throw e;
+  }
+}
+
+/** Canvas pixels as plain bytes, which is what the core takes. */
+const bytesOf = (data: Uint8ClampedArray | Uint8Array) => new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
 
 /**
  * Bounding box of the content inside a uniform border. The border colour is
@@ -80,31 +75,12 @@ export function cropToRatio(w: number, h: number, ratio: string, anchor = "cente
  * whole image is border.
  */
 export function trimBox(data: Uint8ClampedArray | Uint8Array, w: number, h: number, tolerance = 16): Rect | null {
-  const at = (x: number, y: number) => (y * w + x) * 4;
-  const corners = [at(0, 0), at(w - 1, 0), at(0, h - 1), at(w - 1, h - 1)].map((o) => [data[o]!, data[o + 1]!, data[o + 2]!, data[o + 3]!]);
-  const near = (a: number[], b: number[]) => a.every((v, k) => Math.abs(v - b[k]!) <= tolerance);
-  const bg = corners.map((c) => ({ c, n: corners.filter((d) => near(c, d)).length })).sort((a, b) => b.n - a.n)[0]!.c;
-  const isContent = (o: number) =>
-    Math.abs(data[o]! - bg[0]!) > tolerance || Math.abs(data[o + 1]! - bg[1]!) > tolerance || Math.abs(data[o + 2]! - bg[2]!) > tolerance || Math.abs(data[o + 3]! - bg[3]!) > tolerance;
-  let top = -1;
-  for (let y = 0; y < h && top < 0; y++) for (let x = 0; x < w; x++) if (isContent(at(x, y))) { top = y; break; }
-  if (top < 0) return null;
-  let bottom = top;
-  for (let y = h - 1; y > top; y--) { let hit = false; for (let x = 0; x < w; x++) if (isContent(at(x, y))) { hit = true; break; } if (hit) { bottom = y; break; } }
-  let left = w - 1;
-  let right = 0;
-  for (let y = top; y <= bottom; y++) {
-    for (let x = 0; x < left; x++) if (isContent(at(x, y))) { left = x; break; }
-    for (let x = w - 1; x > right; x--) if (isContent(at(x, y))) { right = x; break; }
-  }
-  if (right < left) right = left;
-  return { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
+  return core<Rect | null>("image.trimBox", { width: w, height: h, data: bytesOf(data), tolerance });
 }
 
-/** Output pixel size and canvas transform for a rotation in quarter turns. */
+/** Output pixel size for a rotation, rounded to quarter turns. */
 export function rotatedSize(w: number, h: number, degrees: number): Size {
-  const quarter = (((Math.round(degrees / 90) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
-  return quarter % 2 ? { width: h, height: w } : { width: w, height: h };
+  return core<Size>("image.rotatedSize", { width: w, height: h, degrees });
 }
 
 /* -------------------------------------------------------------- canvas */
@@ -146,10 +122,12 @@ function scaled(src: CanvasImageSource & { width: number; height: number }, w: n
   return out.c;
 }
 
+function pixelsOf(c: OffscreenCanvas) {
+  return { width: c.width, height: c.height, data: bytesOf(c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data) };
+}
+
 function hasAlpha(c: OffscreenCanvas): boolean {
-  const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
-  for (let i = 3; i < d.length; i += 4) if (d[i]! < 255) return true;
-  return false;
+  return core<boolean>("image.hasAlpha", pixelsOf(c));
 }
 
 /** JPEG has no transparency: flatten onto a solid colour first. */
@@ -192,6 +170,7 @@ function out(name: string, suffix: string, format: OutFormat, bytes: Uint8Array)
 
 async function eachImage(files: InputFile[], ctx: ToolContext, zipSuffix: string, run: (d: Decoded) => Promise<OutputFile>) {
   if (!files.length) throw invalid("Add at least one image.");
+  await loadCore();
   const results: OutputFile[] = [];
   let before = 0;
   let after = 0;
@@ -325,7 +304,7 @@ export const cropImage: ToolRun = async (files, options, ctx) => {
     let rect: Rect;
     if (mode === "trim") {
       const src = toCanvas(bitmap);
-      const data = src.getContext("2d")!.getImageData(0, 0, src.width, src.height).data;
+      const { data } = pixelsOf(src);
       const box = trimBox(data, src.width, src.height, Math.min(120, Math.max(0, Number(options.tolerance) || 16)));
       if (!box) throw new ToolError("empty", `“${input.name}” is a single flat colour, so there is nothing to trim to.`);
       const pad = Math.max(0, Math.round(Number(options.padding) || 0));
@@ -356,12 +335,10 @@ export const rotateImage: ToolRun = async (files, options, ctx) => {
   const flipV = Boolean(options.flipV);
   if (!(degrees % 360) && !flipH && !flipV) throw invalid("Pick a turn or a flip.");
   const r = await eachImage(files, ctx, "rotated", async ({ input, kind, bitmap }) => {
-    const size = rotatedSize(bitmap.width, bitmap.height, degrees);
-    const { c, g } = canvas(size.width, size.height);
-    g.translate(size.width / 2, size.height / 2);
-    g.rotate((degrees * Math.PI) / 180);
-    g.scale(flipH ? -1 : 1, flipV ? -1 : 1);
-    g.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+    // Quarter turns and flips move whole pixels, so nothing is resampled.
+    const turned = core<{ width: number; height: number; data: Uint8Array }>("image.transform", { ...pixelsOf(toCanvas(bitmap)), degrees, flipH, flipV });
+    const { c, g } = canvas(turned.width, turned.height);
+    g.putImageData(new ImageData(new Uint8ClampedArray(turned.data.buffer as ArrayBuffer, turned.data.byteOffset, turned.data.byteLength), turned.width, turned.height), 0, 0);
     const format = naturalFormat(kind, c);
     return out(input.name, "rotated", format, await encodeAs(c, format, 0.95));
   });
@@ -375,6 +352,7 @@ const describe = (s: MetadataScan) =>
 
 export const cleanImage: ToolRun = async (files, _options, ctx) => {
   if (!files.length) throw invalid("Add at least one image.");
+  await loadCore();
   const results: OutputFile[] = [];
   const kinds = new Set<string>();
   let gps = 0;
@@ -385,7 +363,7 @@ export const cleanImage: ToolRun = async (files, _options, ctx) => {
     const kind = sniffImage(f.bytes);
     if (!kind) throw new ToolError("unsupported", `“${f.name}” is not an image these tools can read.`);
     if (kind === "jpeg" || kind === "png" || kind === "webp") {
-      const s = kind === "jpeg" ? stripJpeg(f.bytes) : kind === "png" ? stripPng(f.bytes) : stripWebp(f.bytes);
+      const s = stripMetadata(f.bytes, f.name);
       describe(s.found).forEach((k) => kinds.add(k));
       if (s.found.gps) gps++;
       results.push(out(f.name, "clean", kind, s.bytes));

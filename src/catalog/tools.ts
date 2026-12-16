@@ -1221,7 +1221,7 @@ export const TOOLS: Tool[] = [
     icon: "rotate",
     tagline: "Turn or mirror photos.",
     description: "Turn images by a quarter, half or three-quarter turn, and mirror them across or up and down.",
-    how: "Each image is redrawn on a turned canvas at high quality.",
+    how: "Quarter turns and flips move whole pixels in Tools' own engine, so nothing is blurred or resampled.",
     accept: IMAGE_ACCEPT,
     multiple: true,
     maxFiles: 50,
