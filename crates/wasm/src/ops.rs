@@ -169,6 +169,7 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
             Ok(Value::Bytes(ico::build(&images)))
         }
 
+        _ if op.starts_with("hash.") => crate::ops_hash::call(op, args),
         _ if op.starts_with("image.") => crate::ops_image::call(op, args),
         _ if op.starts_with("png.") || op.starts_with("tiff.") => crate::ops_codec::call(op, args),
         _ if op.starts_with("qr.") => crate::ops_qr::call(op, args),

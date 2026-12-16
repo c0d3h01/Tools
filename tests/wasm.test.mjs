@@ -45,6 +45,17 @@ test("ZIP archives round-trip", async () => {
   assert.throws(() => call("zip.extract", { bytes: new Uint8Array([1, 2, 3]) }), (e) => e.kind === "zip_not_zip");
 });
 
+test("checksums match published vectors", async () => {
+  await init(await readFile(wasm));
+  const enc = (s) => new TextEncoder().encode(s);
+  assert.equal(call("hash.digest", { algo: "crc32", bytes: enc("123456789") }), "cbf43926");
+  assert.equal(call("hash.digest", { algo: "md5", bytes: enc("") }), "d41d8cd98f00b204e9800998ecf8427e");
+  assert.equal(
+    call("hash.digest", { algo: "sha512", bytes: enc("abc") }),
+    "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f",
+  );
+});
+
 test("QR codes encode with a quiet zone", async () => {
   await init(await readFile(wasm));
   const qr = call("qr.encode", { text: "https://example.com", ecc: "M", margin: 2 });
