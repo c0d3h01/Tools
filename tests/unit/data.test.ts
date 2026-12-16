@@ -93,9 +93,12 @@ describe("base64", () => {
 describe("JSON", () => {
   it("points at the line and column of a mistake", async () => {
     const text = '{\n  "a": 1,\n  "b": 2,\n}';
-    const err = await formatJson([], { text }, ctx).catch((e: Error) => e);
-    expect(String(err.message)).toMatch(/line 4, column \d+/);
-    expect(String(err.message)).not.toMatch(/position/);
+    const err = await formatJson([], { text }, ctx).then(
+      () => null,
+      (e: Error) => e,
+    );
+    expect(String(err?.message)).toMatch(/line 4, column \d+/);
+    expect(String(err?.message)).not.toMatch(/position/);
   });
 
   it("formats, minifies and sorts", async () => {
