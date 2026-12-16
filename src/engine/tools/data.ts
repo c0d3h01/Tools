@@ -1,4 +1,3 @@
-import { encode as encodeQr } from "uqr";
 import { ToolError, invalid, throwIfAborted } from "../errors";
 import { bundle, extOf, formatBytes, named, pct, sanitize, stem, textFile } from "../util/files";
 import { HASH_HEX_LENGTH, HASH_LABEL, digestHex, parseExpected, type HashAlgo } from "../util/hash";
@@ -11,7 +10,7 @@ import type { InputFile, OutputFile, ReportItem, ToolOptions, ToolRun } from "..
 /*
  * Files & data tools: checksums, ZIP, Base64, JSON, CSV, QR codes and
  * favicons. All of them run in the tool worker; nothing is uploaded. Base64,
- * JSON, CSV, ICO and ZIP work is done by Tools' Rust core.
+ * JSON, CSV, ICO, ZIP and QR work is done by Tools' Rust core.
  */
 
 const utf8 = new TextEncoder();
@@ -293,6 +292,19 @@ export function qrSvg(modules: boolean[][], fg: string, bg: string, scale = 10):
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="${bg}"/><path fill="${fg}" d="${path}"/></svg>\n`;
 }
 
+/** Encodes `text` as a QR code: rows of modules, quiet zone included. */
+export function qrModules(text: string, ecc: "L" | "M" | "Q" | "H", margin: number): { version: number; modules: boolean[][] } {
+  let qr: { version: number; size: number; modules: Uint8Array };
+  try {
+    qr = core("qr.encode", { text, ecc, margin });
+  } catch (e) {
+    if (isCoreError(e, "qr_too_long")) throw invalid("This is too long for one QR code. Shorten the text or link, or choose a lower error correction level.");
+    throw e;
+  }
+  const modules = Array.from({ length: qr.size }, (_, y) => Array.from(qr.modules.subarray(y * qr.size, (y + 1) * qr.size), (m) => m === 1));
+  return { version: qr.version, modules };
+}
+
 const HEX = /^#[0-9a-f]{6}$/i;
 
 export const qrCode: ToolRun = async (_files, options) => {
@@ -301,13 +313,8 @@ export const qrCode: ToolRun = async (_files, options) => {
   const fg = HEX.test(String(options.foreground)) ? String(options.foreground) : "#000000";
   const bg = HEX.test(String(options.background)) ? String(options.background) : "#ffffff";
   const ecc = (["L", "M", "Q", "H"] as const).find((l) => l === options.ecc) ?? "M";
-  let qr;
-  try {
-    qr = encodeQr(text, { ecc, border: Math.min(8, Math.max(0, Number(options.margin ?? 4))) });
-  } catch {
-    throw invalid("This is too long for one QR code. Shorten the text or link, or choose a lower error correction level.");
-  }
-  const modules = qr.data;
+  const qr = qrModules(text, ecc, Math.min(8, Math.max(0, Number(options.margin ?? 4)) || 0));
+  const modules = qr.modules;
   const n = modules.length;
   const target = Math.min(4096, Math.max(128, Number(options.size) || 1024));
   const scale = Math.max(1, Math.floor(target / n));

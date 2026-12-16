@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { encode as encodeQr } from "uqr";
 import { crc32, digestHex, md5, parseExpected } from "~/engine/util/hash";
 import { buildIco, contrastRatio, fromBase64, sniffFile, toBase64 } from "~/engine/util/data";
 import { csvCell } from "~/engine/util/files";
 import { CoreError } from "~/engine/core";
-import { base64, csvToJson, formatJson, hashFile, jsonToCsv, qrSvg, unzipFile, zipFiles } from "~/engine/tools/data";
+import { base64, csvToJson, formatJson, hashFile, jsonToCsv, qrModules, qrSvg, unzipFile, zipFiles } from "~/engine/tools/data";
 import type { InputFile, ToolContext } from "~/engine/types";
 import { zipOf } from "./helpers";
 
@@ -179,11 +178,19 @@ describe("ZIP", () => {
 
 describe("QR and icons", () => {
   it("draws a QR code as one SVG path", () => {
-    const qr = encodeQr("https://example.com", { ecc: "M", border: 4 });
-    const svg = qrSvg(qr.data, "#000000", "#ffffff");
-    expect(svg).toContain(`viewBox="0 0 ${qr.size} ${qr.size}"`);
+    const qr = qrModules("https://example.com", "M", 4);
+    const n = qr.modules.length;
+    expect(n).toBe(17 + 4 * qr.version + 8);
+    expect(qr.modules[0]?.[0]).toBe(false);
+    expect(qr.modules[4]?.[4]).toBe(true);
+    const svg = qrSvg(qr.modules, "#000000", "#ffffff");
+    expect(svg).toContain(`viewBox="0 0 ${n} ${n}"`);
     expect(svg.match(/<path/g)).toHaveLength(1);
     expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 0);
+  });
+
+  it("says when text is too long for one QR code", () => {
+    expect(() => qrModules("a".repeat(3000), "H", 4)).toThrow(/too long for one QR code/);
   });
 
   it("packs PNGs into a valid ICO directory", () => {
