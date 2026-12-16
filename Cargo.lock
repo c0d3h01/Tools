@@ -95,6 +95,8 @@ dependencies = [
  "tools-crypto",
  "tools-data",
  "tools-image",
+ "tools-pdf",
+ "tools-pdf-render",
  "tools-png",
  "tools-qr",
  "tools-tiff",

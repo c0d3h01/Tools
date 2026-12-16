@@ -7,6 +7,7 @@ pub mod ops;
 mod ops_codec;
 mod ops_hash;
 mod ops_image;
+mod ops_pdf;
 mod ops_qr;
 mod ops_zip;
 pub mod value;
