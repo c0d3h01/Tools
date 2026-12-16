@@ -38,6 +38,22 @@ jobs:
             rm -rf package
           done
           ls -l "$RUNNER_TEMP/tessdata"
+      - name: Dump the start of the English network (temporary)
+        run: |
+          python3 - "$RUNNER_TEMP/tessdata/eng.traineddata.gz" <<'EOF'
+          import base64, gzip, struct, sys
+          d = gzip.open(sys.argv[1]).read()
+          n = struct.unpack_from("<i", d, 0)[0]
+          offs = struct.unpack_from("<%dq" % n, d, 4)
+          print("entries", n, "offsets", offs)
+          start = offs[17]
+          end = min([o for o in offs if o > start] + [len(d)])
+          comp = d[start:end]
+          print("lstm bytes", len(comp))
+          b = base64.b64encode(comp[:12000]).decode()
+          for i in range(0, len(b), 120):
+              print("B64", b[i:i + 120])
+          EOF
       - name: Recognise text with the real language files
         env:
           TOOLS_OCR_TESSDATA: ${{ runner.temp }}/tessdata
