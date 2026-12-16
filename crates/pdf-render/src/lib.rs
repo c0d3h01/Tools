@@ -35,9 +35,6 @@
 //! Fonts that are not embedded draw nothing unless fallback programs are
 //! given in [`RenderOptions::fonts`]; see `DESIGN.md` for what is supported.
 
-// Parts used by the text, image and shading modules still to come.
-#![allow(dead_code)]
-
 mod annot;
 mod color;
 mod error;
