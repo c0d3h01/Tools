@@ -13,6 +13,7 @@
 
 pub mod decode;
 mod error;
+pub mod layout;
 pub mod model;
 pub mod net;
 

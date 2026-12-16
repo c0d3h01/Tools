@@ -222,6 +222,74 @@ logical character. This is a reduced bidi algorithm (no embedding levels).
 Word lists (DAWGs) are not used: they would need a graph reader and a second
 constraint on the search, and they matter mostly for degraded text.
 
+## Layout (`layout`)
+
+Geometry is in page pixels with y down; boxes exclude their right and
+bottom edges.
+
+**Greyscale and ink.** RGB(A) becomes BT.601 luma, alpha composited over
+white. A global Otsu threshold first decides polarity: when more than half
+the page falls on the dark side it is light text on dark, and the grey page
+is inverted (and stays inverted for the line images, so the network always
+sees dark text). The page is then binarised with Otsu, or with Sauvola
+(`k = 0.2`, window a thirtieth of the shorter side, 15..101 pixels, running
+column sums so memory is one row of sums) when the paper level of 64-pixel
+tiles (their 90th-percentile grey) spreads by more than 40 grey levels
+between the darkest and brightest tenth of tiles.
+
+**Components.** 8-connected ink blobs from runs joined with union-find (a
+page with more than 24 million runs is refused as noise). The median height
+of letter-sized blobs is the text size `h`. Blobs smaller than `0.15 h`,
+taller than `8 h`, page-wide pictures, and rules (long and thin either way)
+are dropped. Blobs at least `0.4 h` high are letter bodies; the rest
+(dots, commas, accents, hyphens) join a line afterwards.
+
+**Lines.** Bodies sorted by left edge are chained: a body joins the line
+whose last four bodies it overlaps vertically by at least half the smaller
+height, within a horizontal gap of twice the line's letter height, nearest
+centre first. Comparing with the last few letters lets a line drift, so
+lines are found before deskewing. Small blobs then join the line whose span
+and height band they fall in.
+
+**Skew.** For each line, a straight line is fitted to the bottom centres of
+its bodies by least squares, twice dropping points more than `0.12` letter
+heights off (descenders); lines spanning more than six letter heights vote
+with their slope, and the length-weighted median wins. Skews under 0.03 deg
+are taken as zero and over the limit (5 deg) as unknown (zero). With a skew
+`a`, everything is redone in the turned frame `u = x cos a + y sin a`
+(along the line), `v = -x sin a + y cos a` (across). On rendered test pages
+the estimate is within 0.015 deg.
+
+**Baselines.** The median bottom `v` of the line's bodies, from the line's
+first to its last `u`, turned back to page coordinates.
+
+**Blocks.** A recursive whitespace cut over the lines: split at vertical
+gaps over 0.8 median line heights; otherwise at horizontal gaps wider than
+one letter height (columns); otherwise try each gap between lines from the
+top and split there if either side then splits into columns (a heading over
+two columns). Blocks come out top to bottom, columns left to right. Inside a
+block, lines are ordered by height, side-by-side lines left to right.
+
+**Paragraphs.** A new paragraph starts at a line gap above
+`max(1.5 x median gap, median gap + 0.4 letter heights)`, at a first-line
+indent of more than 1.2 letter heights after an unindented line, and in
+justified blocks (70% of lines end flush right) after a line that stops
+more than three letter heights short.
+
+**Line images.** The line's box in the turned frame, padded by a tenth of
+its height (at least 2 pixels), is sampled bilinearly from the grey page
+straight into the model's input height, averaging up to 4x4 samples per
+output pixel when shrinking; outside the page is white. Column `x` of the
+line image is at `u = u_start + x / scale` along the line, which is how
+character positions on the network's timesteps come back to the page.
+
+**Word boxes.** Each decoded word has a span along the line. Every blob of
+the line goes to the word whose span it is nearest (within 0.6 letter
+heights), and a word's box is the union of its blobs' page boxes, so boxes
+hug the ink; a word that got no blob gets its span across the line's
+height. `gap_words` gives spans from whitespace alone (gaps over a third of
+the letter height), used by tests and as a fallback.
+
 ## Limits on hostile input
 
 Every count and size is checked before allocating: at most 1000 container
@@ -258,3 +326,11 @@ repeats, a case where the sum over alignments beats the best single path,
 multi-code characters (including a code that is both a whole character and
 a prefix, and a doubled code that needs a blank between), positions and
 confidences, and right-to-left lines with left-to-right words and digits.
+
+Layout is tested on boxes drawn into a grey image (unit tests) and on pages
+rendered with the workspace font and raster crates (DejaVu Sans subset from
+`crates/font/tests/data`): one column, two columns under a heading, skews
+from -4.5 to 3 deg, uneven lighting with noise, paragraphs by indent and
+spacing, and white text on black. Every found line is matched to the drawn
+one: baseline within 1 pixel (2 when skewed or noisy) and a word box per
+drawn word within 2 to 3 pixels of the drawn ink.

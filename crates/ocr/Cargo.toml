@@ -10,6 +10,10 @@ publish.workspace = true
 [dependencies]
 tools-flate = { path = "../flate" }
 
+[dev-dependencies]
+tools-font = { path = "../font" }
+tools-raster = { path = "../raster" }
+
 [lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"

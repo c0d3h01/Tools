@@ -38,6 +38,8 @@ name = "tools-ocr"
 version = "0.1.0"
 dependencies = [
  "tools-flate",
+ "tools-font",
+ "tools-raster",
 ]
 
 [[package]]
