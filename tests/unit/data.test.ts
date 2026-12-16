@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crc32, digestHex, md5, parseExpected } from "~/engine/util/hash";
+import { digestHex, parseExpected } from "~/engine/util/hash";
 import { buildIco, contrastRatio, fromBase64, sniffFile, toBase64 } from "~/engine/util/data";
 import { csvCell } from "~/engine/util/files";
 import { CoreError } from "~/engine/core";
@@ -14,10 +14,10 @@ const f = (name: string, text: string | Uint8Array, type = "text/plain"): InputF
 
 describe("checksums", () => {
   it("matches published test vectors", async () => {
-    expect(md5(enc(""))).toBe("d41d8cd98f00b204e9800998ecf8427e");
-    expect(md5(enc("The quick brown fox jumps over the lazy dog"))).toBe("9e107d9d372bb6826bd81d3542a419d6");
-    expect(md5(enc("a".repeat(1000)))).toBe("cabe45dcc9ae5b66ba86600cca6b8ba8");
-    expect(crc32(enc("123456789")).toString(16)).toBe("cbf43926");
+    expect(await digestHex("md5", enc(""))).toBe("d41d8cd98f00b204e9800998ecf8427e");
+    expect(await digestHex("md5", enc("The quick brown fox jumps over the lazy dog"))).toBe("9e107d9d372bb6826bd81d3542a419d6");
+    expect(await digestHex("md5", enc("a".repeat(1000)))).toBe("cabe45dcc9ae5b66ba86600cca6b8ba8");
+    expect(await digestHex("crc32", enc("123456789"))).toBe("cbf43926");
     expect(await digestHex("sha256", enc("abc"))).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     expect(await digestHex("sha1", enc("abc"))).toBe("a9993e364706816aba3e25717850c26c9cd0d89d");
     expect(await digestHex("crc32", enc(""))).toBe("00000000");

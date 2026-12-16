@@ -1311,7 +1311,7 @@ export const TOOLS: Tool[] = [
     popular: true,
     tagline: "Check a download is exactly what it should be.",
     description: "Work out the SHA-256, SHA-1, SHA-512, MD5 or CRC32 checksum of any file, compare it with the value from a download page, or check that several files are identical.",
-    how: "SHA digests use your browser's built-in Web Crypto; MD5 and CRC32 run in a background thread. Files of any size up to 512 MB stay on this device.",
+    how: "SHA digests use your browser's built-in Web Crypto; Tools' own engine computes MD5 and CRC32 in a background thread. Files of any size up to 512 MB stay on this device.",
     accept: "",
     multiple: true,
     maxFiles: 50,
