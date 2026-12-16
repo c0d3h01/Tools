@@ -2,7 +2,7 @@ import { PDFDict, PDFName, PDFNumber, PDFOperator, PDFRawStream, degrees, type P
 import { throwIfAborted } from "../errors";
 import { displaySize } from "../pdf/geometry";
 import { encryptionNote, openPdf, savePdf } from "../pdf/open";
-import { canvasBytes, openPdfjs, renderPage, type AnyCanvas } from "../pdf/pdfjs";
+import { canvasBytes, openDrawing } from "../pdf/draw";
 import { file, named } from "../util/files";
 import type { ToolContext, ToolRun } from "../types";
 
@@ -24,21 +24,19 @@ export async function rasterize(
   ctx: ToolContext,
   paint?: (index: number) => Paint | undefined,
 ) {
-  const { doc: pdf, close } = await openPdfjs(source, password);
+  const pdf = await openDrawing(source, password);
   try {
     for (const [n, i] of pages.entries()) {
       throwIfAborted(ctx.signal);
       ctx.progress({ value: n / pages.length, label: `Rendering page ${i + 1}` });
-      const page = await pdf.getPage(i + 1);
-      const { canvas, scale } = await renderPage(page, dpi);
+      const { canvas, scale } = await pdf.draw(i, dpi);
       const g = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
       paint?.(i)?.(g, scale);
-      const bytes = await canvasBytes(canvas as AnyCanvas, "image/jpeg", 0.9);
-      page.cleanup();
+      const bytes = await canvasBytes(canvas, "image/jpeg", 0.9);
       replaceWithImage(doc, i, await doc.embedJpg(bytes));
     }
   } finally {
-    await close();
+    pdf.close();
   }
 }
 

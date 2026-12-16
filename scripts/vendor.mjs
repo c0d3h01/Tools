@@ -1,8 +1,8 @@
 // Copies runtime assets that ship inside npm packages (pdf.js worker and
 // data, tesseract core and language data, qpdf wasm, document fonts) and
-// Tools' own WebAssembly core (committed in vendor/tools-core) into
-// public/vendor so the site serves them from its own origin. public/vendor is
-// generated and is not committed.
+// Tools' own WebAssembly core and the fallback fonts it draws PDF pages with
+// (both committed under vendor/) into public/vendor so the site serves them
+// from its own origin. public/vendor is generated and is not committed.
 import { cp, mkdir, readdir, rm, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -21,7 +21,10 @@ async function copy(from, to, filter) {
 async function main() {
   await rm(out, { recursive: true, force: true });
 
-  await copy(join(root, "vendor", "tools-core", "tools-core.wasm"), join(out, "tools-core", "tools-core.wasm"));
+  for (const file of ["tools-core.wasm", "tools-core-pdf.wasm"]) {
+    await copy(join(root, "vendor", "tools-core", file), join(out, "tools-core", file));
+  }
+  await copy(join(root, "vendor", "fonts", "liberation"), join(out, "fonts", "liberation"), (src) => !src.endsWith("LICENSE"));
 
   const pdfjs = pkg("pdfjs-dist");
   await copy(join(pdfjs, "build", "pdf.worker.min.mjs"), join(out, "pdfjs", "pdf.worker.min.mjs"));

@@ -4,7 +4,8 @@ import { FontBook } from "../fonts";
 import { Flow, heading, para, type Block } from "../layout/flow";
 import { inDisplaySpace } from "../pdf/geometry";
 import { encryptionNote, openPdf, savePdf } from "../pdf/open";
-import { canvasBytes, openPdfjs, pageText, renderPage, type PageText } from "../pdf/pdfjs";
+import { canvasBytes, openDrawing, type PdfDrawing } from "../pdf/draw";
+import { openPdfjs, pageText, type PageText } from "../pdf/pdfjs";
 import { paperSize } from "../pdf/paper";
 import { pagePlainText } from "../text/structure";
 import { file, named, textFile } from "../util/files";
@@ -85,6 +86,7 @@ export const ocr: ToolRun = async ([f], options, ctx) => {
   let skipped = 0;
   let recognised = 0;
   let worker: TesseractWorker | null = null;
+  let drawing: PdfDrawing | null = null;
   let current = 0;
   try {
     ctx.progress({ label: "Loading OCR engine and language data" });
@@ -100,8 +102,9 @@ export const ocr: ToolRun = async ([f], options, ctx) => {
         page.cleanup();
         continue;
       }
-      const { canvas, scale } = await renderPage(page, dpi, { annotations: false });
       page.cleanup();
+      drawing ??= await openDrawing(f!, options.password, { annotations: false });
+      const { canvas, scale } = await drawing.draw(i, dpi);
       const { data } = await worker.recognize(canvas, {}, { blocks: true, text: true });
       const words: OcrWord[] = [];
       for (const block of data.blocks ?? [])
@@ -117,6 +120,7 @@ export const ocr: ToolRun = async ([f], options, ctx) => {
       recognised++;
     }
   } finally {
+    drawing?.close();
     await worker?.terminate().catch(() => {});
     await close();
   }
@@ -498,6 +502,8 @@ export const compare: ToolRun = async (files, options, ctx) => {
   const [fa, fb] = files as [typeof files[0], typeof files[0]];
   const A = await openPdfjs(fa!, options.password);
   const B = await openPdfjs(fb!, options.password);
+  const drawA = await openDrawing(fa!, options.password);
+  const drawB = await openDrawing(fb!, options.password);
   const dpi = Number(options.dpi) || 110;
   const out = await PDFDocument.create();
   const flow = new Flow(out, { size: paperSize("a4"), margin: 48 });
@@ -509,8 +515,8 @@ export const compare: ToolRun = async (files, options, ctx) => {
       ctx.progress({ value: i / pages, label: `Comparing page ${i + 1} of ${pages}` });
       const pa = i < A.doc.numPages ? await A.doc.getPage(i + 1) : null;
       const pb = i < B.doc.numPages ? await B.doc.getPage(i + 1) : null;
-      const ra = pa ? await renderPage(pa, dpi) : null;
-      const rb = pb ? await renderPage(pb, dpi) : null;
+      const ra = pa ? await drawA.draw(i, dpi) : null;
+      const rb = pb ? await drawB.draw(i, dpi) : null;
       const ta = pa ? (await pageText(pa)).runs.map((r) => r.text).join(" ").split(/\s+/).filter(Boolean) : [];
       const tb = pb ? (await pageText(pb)).runs.map((r) => r.text).join(" ").split(/\s+/).filter(Boolean) : [];
       const diff = diffWords(ta, tb);
@@ -561,6 +567,8 @@ export const compare: ToolRun = async (files, options, ctx) => {
       await flow.addAll(blocks);
     }
   } finally {
+    drawA.close();
+    drawB.close();
     await A.close();
     await B.close();
   }
