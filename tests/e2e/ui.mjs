@@ -112,6 +112,28 @@ function overflowing() {
   return out;
 }
 
+/** On a desktop tool page the run button sits in view, in the rail beside the drop area, before and after files arrive. */
+async function checkWorkbench(page, base, check) {
+  await page.goto(base + "/tools/merge/", { waitUntil: "networkidle" });
+  const where = () =>
+    page.evaluate(() => {
+      const run = document.querySelector(".runner > form button[type=submit]").getBoundingClientRect();
+      const main = document.querySelector(".runner__main").getBoundingClientRect();
+      return {
+        inView: run.top >= 0 && run.bottom <= innerHeight && run.left >= 0 && run.right <= document.documentElement.clientWidth,
+        beside: run.left >= main.right && run.top < main.bottom && run.bottom > main.top,
+        enabled: !document.querySelector(".runner > form button[type=submit]").disabled,
+      };
+    });
+  const empty = await where();
+  check("desktop the run button is in view beside the drop area", empty.inView && empty.beside, JSON.stringify(empty));
+  const pdf = join(root, "testdata", "sample.pdf");
+  await page.locator(".dropzone input[type=file]").first().setInputFiles([pdf, pdf]);
+  await page.waitForSelector(".file-row:nth-child(2)");
+  const ready = await where();
+  check("desktop with files chosen the run button is ready and in view", ready.inView && ready.beside && ready.enabled, JSON.stringify(ready));
+}
+
 /** The header fits on one line, and the tool list filters and works from the keyboard. */
 async function checkHeader(page, base, device, check) {
   await page.goto(base + "/", { waitUntil: "networkidle" });
@@ -265,6 +287,7 @@ async function main() {
         check(`${device} ${path} header, page and footer share one width`, edges.length >= 3 && new Set(edges).size === 1, edges.join(" "));
       }
 
+      if (device === "desktop") await checkWorkbench(page, base, check);
       await checkHeader(page, base, device, check);
       await checkDrawer(page, base, device, check);
       await checkSearch(page, base, device, check);

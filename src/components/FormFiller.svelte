@@ -58,9 +58,12 @@
 {/if}
 
 <style>
+  /* The fields flow into as many columns as the pane has room for. */
   .form-filler {
     display: grid;
-    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    align-items: start;
+    gap: var(--space-4) var(--space-6);
     margin: 0;
     padding: 0;
     border: 0;

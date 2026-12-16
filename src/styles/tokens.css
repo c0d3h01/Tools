@@ -413,6 +413,12 @@
   --field-border-focus: var(--color-focus);
   --field-radius: var(--radius-md);
 
+  /* Tool workbench: the options rail beside the files, and the height the
+     files pane and the results keep from 64rem, so a run never changes the
+     page's length. */
+  --rail-width: 23rem;
+  --workbench-height: 60dvh;
+
   --sheet-bg: var(--color-surface);
   --sheet-radius: var(--radius-lg);
   --sheet-shadow: var(--shadow-sheet);

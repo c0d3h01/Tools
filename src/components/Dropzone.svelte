@@ -66,6 +66,7 @@
     isolation: isolate;
     display: grid;
     justify-items: center;
+    align-content: center;
     gap: var(--space-3);
     padding: var(--space-8) var(--space-5);
     text-align: center;
