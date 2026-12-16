@@ -5,7 +5,7 @@ mod common;
 
 use common::*;
 use tools_pdf::{Document, Object};
-use tools_pdf_render::{Family, FontClass, RenderOptions, Renderer};
+use tools_pdf_render::{fallbacks_needed, Error, Family, FontClass, RenderOptions, Renderer};
 
 /// A standard font that is not embedded.
 fn std_font(name: &str) -> String {
@@ -258,4 +258,169 @@ fn invisible_text_needs_no_fallback_but_clipping_text_does() {
     let mut r = Renderer::new(&doc, RenderOptions::default());
     r.render(0).unwrap();
     assert!(r.missing_fallbacks().is_empty());
+}
+
+// ------------------------------------------------------------------ scan
+
+#[test]
+fn scan_finds_fonts_everywhere_text_occurs() {
+    let doc = mixed_doc();
+    let opts = RenderOptions::default();
+    assert_eq!(fallbacks_needed(&doc, None, &opts).unwrap(), mixed_needs(true));
+    assert_eq!(fallbacks_needed(&doc, Some(&[0]), &opts).unwrap(), mixed_needs(true));
+    let off = RenderOptions {
+        annotations: false,
+        ..RenderOptions::default()
+    };
+    assert_eq!(fallbacks_needed(&doc, None, &off).unwrap(), mixed_needs(false));
+    // The renderer's method uses its options.
+    assert_eq!(Renderer::new(&doc, off).fallbacks_needed(None).unwrap(), mixed_needs(false));
+}
+
+#[test]
+fn scan_ignores_the_fallbacks_given() {
+    let doc = mixed_doc();
+    let sans = class(Family::Sans, false, false);
+    let mut r = Renderer::new(&doc, with_fallback(sans, font_data("dejavu-sans-subset.ttf")));
+    assert_eq!(r.fallbacks_needed(None).unwrap(), mixed_needs(true));
+    r.render(0).unwrap();
+    assert!(r.missing_fallbacks().is_empty());
+}
+
+#[test]
+fn scan_reads_only_the_pages_asked_for() {
+    let mut doc = page(
+        50.0,
+        50.0,
+        &format!("<< /Font << /F {} >> >>", std_font("Helvetica")),
+        b"BT /F 9 Tf (a) Tj ET",
+    );
+    add_page(
+        &mut doc,
+        50.0,
+        50.0,
+        &format!("<< /Font << /F {} >> >>", std_font("Courier-Oblique")),
+        b"BT /F 9 Tf (a) Tj ET",
+    );
+    add_page(&mut doc, 50.0, 50.0, "<<>>", b"0 0 10 10 re f");
+    let opts = RenderOptions::default();
+    let sans = class(Family::Sans, false, false);
+    let mono = class(Family::Mono, false, true);
+    assert_eq!(fallbacks_needed(&doc, None, &opts).unwrap(), [sans, mono]);
+    assert_eq!(fallbacks_needed(&doc, Some(&[1]), &opts).unwrap(), [mono]);
+    assert_eq!(fallbacks_needed(&doc, Some(&[2, 0]), &opts).unwrap(), [sans]);
+    assert!(fallbacks_needed(&doc, Some(&[]), &opts).unwrap().is_empty());
+    assert!(fallbacks_needed(&doc, Some(&[3]), &opts).is_err());
+}
+
+#[test]
+fn scan_follows_the_text_state() {
+    let res = format!(
+        "<< /Font << /H {} /T {} /C {} >> /ExtGState << /G << /Font [{} 10] >> >> >>",
+        std_font("Helvetica"),
+        std_font("Times-Roman"),
+        std_font("Courier"),
+        std_font("Symbol"),
+    );
+    let needs = |content: &[u8]| fallbacks_needed(&page(50.0, 50.0, &res, content), None, &RenderOptions::default()).unwrap();
+    // Chosen but not shown, or chosen then restored away.
+    assert!(needs(b"BT /H 9 Tf ET").is_empty());
+    assert!(needs(b"q BT /H 9 Tf ET Q BT (a) Tj ET").is_empty());
+    // Text state outlives BT/ET.
+    assert_eq!(needs(b"BT /T 9 Tf ET BT (a) Tj ET"), [class(Family::Serif, false, false)]);
+    // An empty string or an empty TJ shows nothing.
+    assert!(needs(b"BT /H 9 Tf () Tj [() 50] TJ ET").is_empty());
+    assert_eq!(needs(b"BT /H 9 Tf [() 50 (a)] TJ ET"), [class(Family::Sans, false, false)]);
+    // ' and " show strings too.
+    assert_eq!(needs(b"BT /C 9 Tf (a) ' ET"), [class(Family::Mono, false, false)]);
+    assert_eq!(needs(b"BT /C 9 Tf 1 2 (a) \" ET"), [class(Family::Mono, false, false)]);
+    // Invisible text needs nothing; clipping text does.
+    assert!(needs(b"BT /H 9 Tf 3 Tr (a) Tj ET").is_empty());
+    assert_eq!(needs(b"BT /H 9 Tf 7 Tr (a) Tj ET"), [class(Family::Sans, false, false)]);
+    // A font set by gs.
+    assert_eq!(needs(b"/G gs BT (a) Tj ET"), [class(Family::Symbol, false, false)]);
+    // A font that is missing from the resources.
+    assert!(needs(b"BT /Nope 9 Tf (a) Tj ET").is_empty());
+}
+
+#[test]
+fn scan_passes_the_font_into_forms_and_survives_loops() {
+    let mut doc = Document::new();
+    // A form that shows text in the caller's font and draws itself.
+    let me = doc.add(Object::Null);
+    let looping = Object::Stream(tools_pdf::Stream::new(
+        dict(&format!(
+            "<< /Subtype /Form /BBox [0 0 50 50] /Resources << /XObject << /Me {} >> >> >>",
+            r(me)
+        )),
+        b"BT (a) Tj ET /Me Do".to_vec(),
+    ));
+    doc.set(me, looping);
+    let res = format!("<< /Font << /T {} >> /XObject << /Me {} >> >>", std_font("Times-BoldItalic"), r(me));
+    add_page(&mut doc, 50.0, 50.0, &res, b"BT /T 9 Tf ET /Me Do");
+    let serif = class(Family::Serif, true, true);
+    assert_eq!(fallbacks_needed(&doc, None, &RenderOptions::default()).unwrap(), [serif]);
+    // The renderer agrees.
+    let mut r = Renderer::new(&doc, RenderOptions::default());
+    r.render(0).unwrap();
+    assert_eq!(r.missing_fallbacks(), [serif]);
+}
+
+#[test]
+fn scan_skips_hidden_forms_and_invisible_type3_text() {
+    let mut doc = mixed_doc();
+    // The same page, with everything after the Helvetica line invisible or
+    // hidden.
+    let pr = doc.page_ref(0).unwrap();
+    let page_dict = doc.get(pr).unwrap().as_dict().unwrap().clone();
+    let res = doc.resolve_dict(page_dict.get(b"Resources")).unwrap().clone();
+    let i = doc
+        .add_page_with(
+            tools_pdf::Rect::new(0.0, 0.0, 200.0, 200.0),
+            res,
+            Some(b"/OC /Off BDC /Out Do EMC 3 Tr BT /T3 12 Tf (a) Tj ET"),
+        )
+        .unwrap();
+    assert!(fallbacks_needed(&doc, Some(&[i]), &RenderOptions::default()).unwrap().is_empty());
+    let mut r = Renderer::new(&doc, RenderOptions::default());
+    r.render(i).unwrap();
+    assert!(r.missing_fallbacks().is_empty(), "{:?}", r.warnings());
+}
+
+#[test]
+fn scan_stops_at_the_operation_limit() {
+    let res = format!("<< /Font << /H {} >> >>", std_font("Helvetica"));
+    let content = "0 0 1 1 re f ".repeat(100);
+    let doc = page(50.0, 50.0, &res, content.as_bytes());
+    let opts = RenderOptions {
+        max_operations: 50,
+        ..RenderOptions::default()
+    };
+    assert!(matches!(fallbacks_needed(&doc, None, &opts), Err(Error::TooComplex { limit: 50 })));
+    assert!(fallbacks_needed(&doc, None, &RenderOptions::default()).unwrap().is_empty());
+}
+
+#[test]
+fn scan_agrees_with_rendering_on_fixtures() {
+    for path in [
+        "pdf/tests/data/classic.pdf",
+        "pdf/tests/data/form.pdf",
+        "pdf/tests/data/hybrid.pdf",
+        "pdf-font/tests/data/gen-standard.pdf",
+        "pdf-font/tests/data/gen-truetype.pdf",
+        "pdf-font/tests/data/gen-type1.pdf",
+        "pdf-font/tests/data/gen-cjk.pdf",
+        "pdf-font/tests/data/site-form.pdf",
+        "pdf-font/tests/data/site-sample.pdf",
+    ] {
+        let data = std::fs::read(format!("{}/../{path}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let doc = Document::load(data).unwrap();
+        let mut r = Renderer::new(&doc, RenderOptions::default());
+        let scanned = r.fallbacks_needed(None).unwrap();
+        for i in 0..doc.page_count().unwrap() {
+            r.render(i).unwrap();
+        }
+        println!("{path}: {scanned:?}");
+        assert_eq!(r.missing_fallbacks(), &scanned[..], "{path}");
+    }
 }

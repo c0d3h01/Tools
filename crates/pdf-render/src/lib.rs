@@ -34,7 +34,9 @@
 //!
 //! Fonts that are not embedded draw nothing unless fallback programs are
 //! given in [`RenderOptions::fonts`]; see `DESIGN.md` for what is supported.
-//! [`Renderer::missing_fallbacks`] lists the [`FontClass`]es whose text was
+//! [`fallbacks_needed`] finds the [`FontClass`]es a document's pages need
+//! without drawing them, so a caller can fetch only those programs;
+//! [`Renderer::missing_fallbacks`] lists the classes whose text a render
 //! dropped for want of one, and each such font gets a warning.
 
 mod annot;
@@ -43,6 +45,7 @@ mod error;
 mod function;
 mod image;
 mod render;
+mod scan;
 mod shading;
 mod state;
 mod text;
@@ -52,6 +55,7 @@ use tools_pdf::{Dict, Document, Object};
 use tools_raster::{Canvas, Color, Filter, Matrix};
 
 pub use error::{Error, Result};
+pub use scan::fallbacks_needed;
 pub use tools_pdf_font::{Fallbacks, Family, FontClass, LoadOptions};
 
 use render::{Caches, Frame, Interp};
@@ -188,7 +192,8 @@ impl<'d> Renderer<'d> {
     /// optional content do not, but text used as a clipping path does. Text
     /// in Form XObjects, patterns, soft masks, Type 3 glyphs and annotation
     /// appearances counts like text on the page. Each such font also gets
-    /// one warning.
+    /// one warning. To learn what pages need before drawing them, use
+    /// [`Renderer::fallbacks_needed`].
     pub fn missing_fallbacks(&self) -> &[FontClass] {
         &self.missing
     }
@@ -197,6 +202,13 @@ impl<'d> Renderer<'d> {
     /// apart from the warnings, so [`Renderer::take_warnings`] leaves it.
     pub fn take_missing_fallbacks(&mut self) -> Vec<FontClass> {
         std::mem::take(&mut self.missing)
+    }
+
+    /// The classes of fallback fonts the given pages (all when `None`) would
+    /// need, found without drawing: [`fallbacks_needed`] with this
+    /// renderer's options.
+    pub fn fallbacks_needed(&self, pages: Option<&[usize]>) -> Result<Vec<FontClass>> {
+        fallbacks_needed(self.doc, pages, &self.opts)
     }
 
     /// Draws page `page_index` (0-based).
@@ -285,7 +297,7 @@ impl Geometry {
 }
 
 /// A page's resources, inherited from its ancestors when absent.
-fn page_resources<'a>(doc: &'a Document, page: &'a Dict) -> Option<&'a Dict> {
+pub(crate) fn page_resources<'a>(doc: &'a Document, page: &'a Dict) -> Option<&'a Dict> {
     let mut node = page;
     for _ in 0..64 {
         if let Some(r) = doc.resolve_dict(node.get(b"Resources")) {

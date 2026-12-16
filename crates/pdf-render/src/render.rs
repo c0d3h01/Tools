@@ -25,7 +25,7 @@ use crate::RenderOptions;
 /// soft masks, annotation appearances).
 pub(crate) const MAX_DEPTH: u32 = 28;
 /// Deepest `q` nesting kept per content stream.
-const MAX_SAVES: usize = 4096;
+pub(crate) const MAX_SAVES: usize = 4096;
 /// Most warnings kept per renderer.
 const MAX_WARNINGS: usize = 200;
 /// Most cached glyph outlines.
