@@ -1,0 +1,23 @@
+[package]
+name = "tools-pdf-render"
+description = "Tools: drawing PDF pages to pixels, written from scratch with no outside crates."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+tools-pdf = { path = "../pdf" }
+tools-pdf-font = { path = "../pdf-font" }
+tools-font = { path = "../font" }
+tools-raster = { path = "../raster" }
+tools-jpeg = { path = "../jpeg" }
+tools-tiff = { path = "../tiff" }
+
+[dev-dependencies]
+tools-png = { path = "../png" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"

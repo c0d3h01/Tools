@@ -44,6 +44,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tools-pdf-render"
+version = "0.1.0"
+dependencies = [
+ "tools-font",
+ "tools-jpeg",
+ "tools-pdf",
+ "tools-pdf-font",
+ "tools-png",
+ "tools-raster",
+ "tools-tiff",
+]
+
+[[package]]
 name = "tools-png"
 version = "0.1.0"
 dependencies = [
