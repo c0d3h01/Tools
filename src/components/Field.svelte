@@ -179,9 +179,9 @@
     opacity: 0;
   }
   .choice-card:has(input:checked) {
-    border-color: var(--color-brass);
-    box-shadow: inset 0 0 0 1px var(--color-brass);
-    background: var(--color-brass-tint);
+    border-color: var(--color-accent);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+    background: var(--color-accent-tint);
   }
   .choice-card:has(input:focus-visible) {
     outline: var(--border-thick) solid var(--color-focus);

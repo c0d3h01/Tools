@@ -39,9 +39,9 @@ function contrast(a: string, b: string): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-const TEXT = ["--color-text", "--color-text-soft", "--color-text-muted", "--color-text-subtle", "--color-accent-text", "--color-brass-text", "--color-link", "--color-danger", "--color-success", "--color-warning", "--color-pen"];
+const TEXT = ["--color-text", "--color-text-soft", "--color-text-muted", "--color-text-subtle", "--color-accent-text", "--color-link", "--color-link-hover", "--color-danger", "--color-success", "--color-warning"];
 const SURFACES = ["--color-page", "--color-surface", "--color-sunken"];
-const GROUP_TEXT = ["organize", "optimize", "convert", "edit", "security", "images", "files", "ai"].map((g) => `--group-${g}-text`);
+const GROUPS = ["organize", "optimize", "convert", "edit", "security", "images", "files", "ai"];
 
 describe.each([
   ["light", light],
@@ -51,29 +51,31 @@ describe.each([
     expect(contrast(resolve(theme, text), resolve(theme, surface))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(GROUP_TEXT)("%s on the page is at least 4.5:1", (text) => {
-    expect(contrast(resolve(theme, text), resolve(theme, "--color-page"))).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("accent buttons keep 4.5:1 label contrast", () => {
-    expect(contrast(resolve(theme, "--color-on-accent"), resolve(theme, "--color-accent"))).toBeGreaterThanOrEqual(4.5);
+  // Group inks colour icons on their tint and, in tags, short labels.
+  it.each(GROUPS.flatMap((g) => [...SURFACES, `--group-${g}-tint`].map((s) => [`--group-${g}-text`, s] as const)))("%s on %s is at least 4.5:1", (text, surface) => {
+    expect(contrast(resolve(theme, text), resolve(theme, surface))).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each([
-    ["--color-on-brass", "--color-brass"],
+    ["--color-on-accent", "--color-accent"],
+    ["--color-on-accent", "--color-accent-strong"],
+    ["--color-accent-text", "--color-accent-tint"],
+    ["--color-text", "--color-accent-tint"],
+    ["--color-text", "--color-selection"],
     ["--color-on-chrome", "--color-chrome"],
     ["--color-on-chrome-muted", "--color-chrome"],
     ["--color-on-inverse", "--color-inverse"],
     ["--color-on-danger", "--color-danger"],
-    ["--color-on-band", "--color-band"],
   ])("%s on %s is at least 4.5:1", (fg, bg) => {
     expect(contrast(resolve(theme, fg), resolve(theme, bg))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("control borders and focus rings reach 3:1", () => {
-    for (const s of SURFACES) {
+  it("control borders, focus rings and accent fills reach 3:1", () => {
+    for (const s of [...SURFACES, "--color-accent-tint"]) {
       expect(contrast(resolve(theme, "--color-border"), resolve(theme, s))).toBeGreaterThanOrEqual(3);
       expect(contrast(resolve(theme, "--color-focus"), resolve(theme, s))).toBeGreaterThanOrEqual(3);
+      // Switches, progress bars and the chosen card's edge are the accent itself.
+      expect(contrast(resolve(theme, "--color-accent"), resolve(theme, s))).toBeGreaterThanOrEqual(3);
     }
   });
 });

@@ -312,8 +312,11 @@
     cursor: pointer;
   }
   .drawer__group[aria-selected="true"] {
-    background: var(--color-sunken);
+    background: var(--color-accent-tint);
     color: var(--color-text);
+  }
+  .drawer__group[aria-selected="true"] .drawer__group-name {
+    color: var(--color-accent-text);
   }
   .drawer__group-name {
     font-size: var(--text-sm);
@@ -378,8 +381,8 @@
     width: 2rem;
     height: 2rem;
     border-radius: var(--radius-sm);
-    background: var(--color-sunken);
-    color: var(--color-text-soft);
+    background: var(--_tint, var(--color-sunken));
+    color: var(--_ink, var(--color-text-soft));
   }
   .drawer__text {
     display: grid;
@@ -655,8 +658,16 @@
     color: var(--color-text);
   }
 
-  /* ---- Group colours: one neutral, kept as hooks ----------------------------- */
-  [data-group] { --_ink: var(--color-text-soft); --_fill: var(--color-text-muted); }
+  /* ---- Group colours: an icon ink and the tint behind it -------------------- */
+  [data-group] { --_ink: var(--color-text-soft); --_tint: var(--color-sunken-strong); }
+  [data-group="organize"] { --_ink: var(--group-organize-text); --_tint: var(--group-organize-tint); }
+  [data-group="edit"] { --_ink: var(--group-edit-text); --_tint: var(--group-edit-tint); }
+  [data-group="convert"] { --_ink: var(--group-convert-text); --_tint: var(--group-convert-tint); }
+  [data-group="images"] { --_ink: var(--group-images-text); --_tint: var(--group-images-tint); }
+  [data-group="optimize"] { --_ink: var(--group-optimize-text); --_tint: var(--group-optimize-tint); }
+  [data-group="security"] { --_ink: var(--group-security-text); --_tint: var(--group-security-tint); }
+  [data-group="files"] { --_ink: var(--group-files-text); --_tint: var(--group-files-tint); }
+  [data-group="ai"] { --_ink: var(--group-ai-text); --_tint: var(--group-ai-tint); }
 
   /* ---- Tool index: a filter over a plain grouped list ------------------------ */
   .tool-index {
@@ -677,8 +688,8 @@
     transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
   }
   .tool-filter:focus-within {
-    border-color: var(--color-border);
-    box-shadow: 0 0 0 4px var(--color-sunken-strong);
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus) 22%, transparent);
   }
   .tool-filter__input {
     flex: 1;
@@ -725,7 +736,7 @@
     right: calc(-1 * var(--space-3));
     top: 0;
     border-radius: var(--radius-md);
-    background: var(--color-sunken-strong);
+    background: var(--color-accent-tint);
     opacity: 0;
     pointer-events: none;
     transition: transform var(--motion-move), height var(--duration-base) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
@@ -762,11 +773,7 @@
     transition: transform var(--motion-snappy);
   }
   .tool-row .icon {
-    color: var(--color-text-muted);
-    transition: color var(--duration-fast) var(--ease-out);
-  }
-  .tool-row[data-active] .icon {
-    color: var(--color-text);
+    color: var(--_ink, var(--color-text-muted));
   }
   .tool-row:active {
     transform: scale(0.99);
@@ -856,9 +863,8 @@
     width: 2.75rem;
     height: 2.75rem;
     border-radius: var(--radius-md);
-    color: var(--color-text);
-    background: var(--color-sunken);
-    box-shadow: inset 0 0 0 1px var(--color-divider);
+    color: var(--_ink);
+    background: var(--_tint);
   }
   .tool-head h1 {
     font-size: var(--text-3xl);

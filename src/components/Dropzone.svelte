@@ -91,8 +91,8 @@
   }
   .dropzone--over .dropzone__sheets i:last-child {
     border-style: solid;
-    border-color: var(--color-text);
-    background: var(--color-sunken);
+    border-color: var(--color-accent);
+    background: var(--color-accent-tint);
     transform: scale(1.01);
   }
   .dropzone__badge {
@@ -101,14 +101,13 @@
     width: 2.75rem;
     height: 2.75rem;
     border-radius: var(--radius-md);
-    background: var(--color-sunken);
-    color: var(--color-text);
-    box-shadow: inset 0 0 0 1px var(--color-divider);
-    transition: background-color var(--duration-fast) ease, transform var(--motion-move);
+    background: var(--color-accent-tint);
+    color: var(--color-accent-text);
+    transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--motion-move);
   }
   .dropzone--over .dropzone__badge {
-    background: var(--color-marker);
-    color: var(--color-on-marker);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
     transform: translateY(-3px);
   }
   .dropzone__title {
@@ -150,7 +149,7 @@
   }
   .dropzone--compact.dropzone--over {
     background: var(--color-accent-tint);
-    box-shadow: inset 0 0 0 1px var(--color-edge-hover);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
   }
   .dropzone--compact .dropzone__hint {
     padding-right: var(--space-2);

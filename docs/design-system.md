@@ -2,7 +2,7 @@
 
 ## Context and goals
 
-Tools is quiet and monochrome. It reads like a well-kept text document: one column, black on white (or light grey on near-black), the system's own font, and a list of tools you can move through with the keyboard. Nothing on the page is decoration; the tools are the content.
+Tools is quiet, with one accent. It reads like a well-kept workbench: neutral ink on white (or light grey on near-black), the system's own font, one calm indigo for the thing to do next, and a list of tools you can move through with the keyboard. Every page uses the full width of the screen. Nothing on the page is decoration; the tools are the content.
 
 The system has three goals:
 
@@ -19,16 +19,22 @@ All values live in `src/styles/tokens.css`. `tests/unit/tokens.test.ts` checks t
 | Role | Token | Light | Dark | Use |
 | --- | --- | --- | --- | --- |
 | Page and surface | `--color-page`, `--color-surface` | `#FFFFFF` | `#0A0A0A` / `#111111` | Canvas, fields, panels |
-| Sunken | `--color-surface-sunken` | `#FAFAFA` | one step lighter than the page | Hover highlight, icon tiles, the drop area while dragging |
+| Sunken | `--color-sunken` | `#FAFAFA` | one step lighter than the page | Hover fills, neutral icon tiles, the report box |
 | Text | `--color-text` | `#111111` | `#EDEDED` | Body and headings |
 | Muted text | `--color-text-muted` | `#5E5E5E` | | Taglines, meta, footer |
-| Primary | `--color-accent` | `#111111` | `#EDEDED` | Primary buttons, selection |
-| Text on primary | `--color-on-accent` | `#FFFFFF` | `#0A0A0A` | Labels on the primary fill |
-| Focus | `--color-focus` | `#111111` | `#EDEDED` | 2px outline, 2px offset |
+| Accent | `--color-accent` | `#3E63DD` | `#9EB1FF` | Primary buttons, switches, range and check inputs, progress, the chosen card's edge, the drop area while dragging |
+| Accent hover | `--color-accent-strong` | `#3451C7` | `#B4C3FF` | Primary buttons under the pointer |
+| Text on accent | `--color-on-accent` | `#FFFFFF` | `#0A0A0A` | Labels on the accent fill |
+| Accent text | `--color-accent-text` | `#3451C7` | `#9EB1FF` | Short accent copy: "More options", the current legal page, the current drawer group, link hover (`--color-link-hover`) |
+| Accent tint | `--color-accent-tint` | `#EEF2FE` | `#18213F` | Behind the selected thing: the tool list highlight, the current drawer group, a chosen card, the drop area's icon tile |
+| Focus | `--color-focus` | `#3E63DD` | `#9EB1FF` | 2px outline, 2px offset |
+| Selection | `--color-selection` | `#D9E1FB` | `#26346B` | Selected text, with `--color-text` on top |
 | Lines | `--color-border-subtle`, `--color-border` | hairline / 3:1 | | Dividers and field edges |
-| Success, warning, danger | `--color-success`, `--color-warning`, `--color-danger` | green, amber, red text shades | lighter shades | Status only. They are the only colour in the interface |
+| Success, warning, danger | `--color-success`, `--color-warning`, `--color-danger` | green, amber, red text shades | lighter shades | Status only |
 
-Group colours (`--tab-*`, `--group-*`) are neutral greys. Groups are told apart by their heading and position, not by hue.
+Text, headings, links at rest and lines stay neutral. The accent is the only hue on a page apart from status and the group tiles below.
+
+Each tool group has a soft hue: `--group-<id>-text` colours the icon and `--group-<id>-tint` sits behind it (Organize green, Edit rust, Convert blue, Images violet, Optimize amber, Secure slate, Files & data teal, Read & ask rose). `[data-group]` sets `--_ink` and `--_tint` for anything inside it. Use them only on small icon tiles, list icons, the palette's dots and the AI and Web tags, never on a card, a heading or a background.
 
 ### Typography
 
@@ -88,7 +94,7 @@ Use them as `transition: transform var(--motion-move)`. Colour and opacity keep 
 | First load of the home and tools pages | Intro, drop area and list rise 6px and fade in, 60ms apart | `--duration-slow`; once |
 | FAQ opens | Height animates with `interpolate-size` and the "+" turns 45° | `--duration-base` |
 | Page scrolls | Content fades into the header (scroll edge), scroll-driven | tied to scroll |
-| A file is dragged over the drop area | Border turns solid, background sinks, `scale(1.01)` | `--motion-move` |
+| A file is dragged over the drop area | Border turns solid accent, background tints, `scale(1.01)` | `--motion-move` |
 | The tools sheet is dragged on a phone | Follows the finger 1:1 after 10px; resists past open; on release, closes if the projected resting point is past halfway | A spring built at release that leaves at the finger's speed: damping 0.8 when closing, 1 when snapping back, response 0.3s |
 | A run finishes | The results rise 8px into place and fade in; several downloads follow 40ms apart | `--motion-move`, `--duration-base` |
 | A file is dropped on the home page | The suggestions fade in and the choices rise 4px, 35ms apart | `--motion-move`, `--duration-base` |
@@ -121,7 +127,7 @@ Never put a translucent surface on another one.
 
 - **Anatomy:** a filter field, then one section per group (title and count), then rows. A row is an icon, the tool name, a one-line tagline and an optional `AI` or `Web` tag.
 - **Keyboard:** `/` focuses search; in the filter, ↑ and ↓ move the active row, Enter opens it, Esc clears the filter.
-- **Rule:** rows have no box, border or shadow. The sliding highlight is the only hover state.
+- **Rule:** rows have no box, border or shadow. The sliding accent-tint highlight is the only hover state. Row icons take their group's ink.
 
 ### Tools drawer (`ToolsDrawer.astro`)
 
@@ -132,13 +138,13 @@ Never put a translucent surface on another one.
 
 ### Button
 
-- **Variants:** Primary (ink fill), Default (surface with a hairline), Ghost, Quiet and Danger.
+- **Variants:** Primary (accent fill), Ink (inverse fill), Default (surface with a hairline), Ghost, Quiet and Danger.
 - **States:** hover one step darker on fine pointers only; 2px focus outline; `scale(0.97)` when pressed; disabled uses sunken fill and muted text; loading sets `aria-busy` and keeps the label.
 - **Rule:** labels never wrap. Below 640px, primary actions stretch to the full width.
 
 ### Drop area
 
-- A dashed hairline box with a small icon tile and the line "Nothing is uploaded" close to it. Dragging a file over it makes the border solid.
+- A dashed hairline box with a small accent icon tile and the line "Nothing is uploaded" close to it. Dragging a file over it turns the border solid accent, tints the box and fills the tile.
 
 ### Fields
 
@@ -160,7 +166,7 @@ Never put a translucent surface on another one.
 
 ## Anti-patterns
 
-- Adding a brand colour, gradient, glow or illustration. The interface is monochrome; colour means status.
+- A second accent, a gradient, a glow or an illustration. One accent marks action and selection; status colours mark state; group hues stay on icon tiles.
 - Adding a web font. The system font is the design.
 - Putting tools in cards with borders and shadows. Use rows.
 - Animating keyboard actions, the search palette, or anything that happens many times a minute.

@@ -305,8 +305,8 @@
   /* Hover only where a real pointer hovers; a tap would leave it stuck. */
   @media (hover: hover) and (pointer: fine) {
     .starter:hover {
-      border-color: var(--color-brass);
-      background: var(--color-brass-tint);
+      border-color: var(--color-accent);
+      background: var(--color-accent-tint);
     }
   }
   .starter:active {
@@ -314,7 +314,7 @@
   }
   .starter :global(.icon) {
     margin-top: 0.15em;
-    color: var(--color-brass-text);
+    color: var(--color-accent-text);
   }
   .msg {
     display: grid;

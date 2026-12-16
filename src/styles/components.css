@@ -54,10 +54,9 @@
     --_fg: var(--color-text-subtle);
     --_shadow: var(--shadow-ring);
   }
-  /* Primary buttons: a solid amber fill with ink text and a faint top sheen,
-     like a key cap. Ink buttons are the same key in ink. */
+  /* Primary buttons: a solid accent fill with a faint top sheen, like a
+     key cap. Ink buttons are the same key in ink. */
   .btn--primary,
-  .btn--brass,
   .btn--ink {
     --_bg: var(--color-accent);
     --_fg: var(--color-on-accent);
@@ -70,7 +69,6 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .btn--primary:hover:not(:disabled, [aria-disabled="true"]),
-    .btn--brass:hover:not(:disabled, [aria-disabled="true"]),
     .btn--ink:hover:not(:disabled, [aria-disabled="true"]) {
       --_bg: var(--color-accent-strong);
       --_shadow: var(--shadow-press), 0 0 0 1px var(--color-accent-strong), 0 2px 6px -1px var(--color-shade);
@@ -126,12 +124,12 @@
     min-width: var(--button-height);
     padding: 0;
   }
-  /* Pressed toggles get the marker. */
+  /* Pressed toggles take the accent. */
   .btn.is-active,
   .btn[aria-pressed="true"]:not(.btn--primary) {
-    --_bg: var(--color-marker-soft);
-    --_shadow: 0 0 0 1px color-mix(in srgb, var(--color-marker) 70%, var(--color-text));
-    --_fg: var(--color-text);
+    --_bg: var(--color-accent-tint);
+    --_shadow: 0 0 0 1px var(--color-accent);
+    --_fg: var(--color-accent-text);
   }
   .btn[aria-busy="true"] {
     cursor: progress;
@@ -161,12 +159,11 @@
     white-space: nowrap;
   }
   .tag--accent { color: var(--color-accent-text); background: var(--color-accent-tint); }
-  .tag--brass { color: var(--color-brass-text); background: var(--color-brass-tint); }
   .tag--success { color: var(--color-success); background: var(--color-success-tint); }
   .tag--danger { color: var(--color-danger); background: var(--color-danger-tint); }
   .tag--warning { color: var(--color-warning); background: var(--color-warning-tint); }
-  .tag--ai { color: var(--group-ai-text); background: color-mix(in srgb, var(--group-ai-fill) 12%, var(--color-surface)); }
-  .tag--web { color: var(--group-convert-text); background: color-mix(in srgb, var(--group-convert-fill) 11%, var(--color-surface)); }
+  .tag--ai { color: var(--group-ai-text); background: var(--group-ai-tint); }
+  .tag--web { color: var(--group-convert-text); background: var(--group-convert-tint); }
   .tag__dot {
     width: 0.4375rem;
     height: 0.4375rem;
@@ -451,6 +448,9 @@
   .prose a {
     color: var(--color-link);
     text-underline-offset: 0.18em;
+  }
+  .prose a:hover {
+    color: var(--color-link-hover);
   }
   .prose code {
     padding: 0 var(--space-1);
