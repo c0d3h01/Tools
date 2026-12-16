@@ -75,3 +75,41 @@ test("PNG encodes losslessly or to a palette", async () => {
   assert.ok(small.length <= png.length);
   assert.throws(() => call("tiff.decode", { bytes: new Uint8Array([1, 2, 3]) }), (e) => e.kind === "unsupported");
 });
+
+/** A one-page PDF, 100 × 50 points, with a red square at (10, 10). */
+function redSquarePdf() {
+  const content = "1 0 0 rg 10 10 20 20 re f";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 50] /Contents 4 0 R >>",
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+  ];
+  let out = "%PDF-1.7\n";
+  const offsets = [];
+  objects.forEach((body, i) => {
+    offsets.push(out.length);
+    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const o of offsets) out += `${String(o).padStart(10, "0")} 00000 n \n`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new TextEncoder().encode(out);
+}
+
+test("PDF pages draw to pixels", async () => {
+  await init(await readFile(wasm));
+  const { handle, pages } = call("pdf.open", { bytes: redSquarePdf() });
+  assert.equal(pages, 1);
+  assert.deepEqual(call("pdf.pageSize", { handle, page: 0 }), { width: 100, height: 50 });
+  const img = call("pdf.render", { handle, page: 0, scale: 2 });
+  assert.equal(img.width, 200);
+  assert.equal(img.height, 100);
+  const px = (x, y) => [...img.data.subarray((y * 200 + x) * 4, (y * 200 + x) * 4 + 4)];
+  assert.deepEqual(px(40, 60), [255, 0, 0, 255]);
+  assert.deepEqual(px(150, 20), [255, 255, 255, 255]);
+  assert.equal(call("pdf.close", { handle }), true);
+  assert.throws(() => call("pdf.render", { handle, page: 0 }), (e) => e.kind === "pdf_closed");
+  assert.throws(() => call("pdf.open", { bytes: new Uint8Array([1, 2, 3]) }), (e) => e.kind === "pdf_not_pdf");
+});
