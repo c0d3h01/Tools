@@ -1,10 +1,9 @@
 //! Pixel work on straight (non-premultiplied) RGBA8 buffers: trim detection,
-//! transparency checks, flattening, cropping, resizing, rotating, flipping and
-//! palette reduction for lossy PNG.
+//! transparency checks, flattening, cropping, resizing, rotating and flipping.
+//! Palette reduction for lossy PNG lives in the PNG crate.
 //!
 //! This replaces the canvas steps in the site's `src/engine/tools/photo.ts`
-//! (`drawImage` scaling and rotation, `hasAlpha`, `flatten`, `trimBox` and the
-//! `pngColors` quantisation that UPNG did), so decoders can hand pixels
+//! (`drawImage` scaling and rotation, `hasAlpha`, `flatten` and `trimBox`), so decoders can hand pixels
 //! straight in and encoders can take them straight out.
 //!
 //! Every function here expects `data.len() == width * height * 4`, rows top to
@@ -23,7 +22,6 @@
 //! in sRGB bytes instead, as a browser canvas does, so a flattened JPEG matches
 //! what the site produced before.
 
-use std::collections::HashMap;
 use std::fmt;
 use std::sync::OnceLock;
 
@@ -592,175 +590,6 @@ fn transform_bilinear(img: &Rgba, degrees: f64, flip_h: bool, flip_v: bool, out:
     }
 }
 
-/* ------------------------------------------------- palette reduction */
-
-/// Palette size for Compress's lossy PNG at a given quality, as in the TS:
-/// 0 (keep lossless) at 0.95 and above, then 256, 128 or 64 colours.
-pub fn png_colors_for_quality(quality: f64) -> u16 {
-    if quality >= 0.95 {
-        0
-    } else if quality >= 0.8 {
-        256
-    } else if quality >= 0.6 {
-        128
-    } else {
-        64
-    }
-}
-
-/// An image reduced to a palette: one index per pixel, row by row.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Quantized {
-    pub width: u32,
-    pub height: u32,
-    /// Straight RGBA colours, at most 256.
-    pub palette: Vec<[u8; 4]>,
-    /// One palette index per pixel.
-    pub indices: Vec<u8>,
-}
-
-impl Quantized {
-    /// Expands the indices back to RGBA, to preview or test the result.
-    pub fn to_rgba(&self) -> Rgba {
-        let data = self.indices.iter().flat_map(|&i| self.palette[i as usize]).collect();
-        Rgba {
-            width: self.width,
-            height: self.height,
-            data,
-        }
-    }
-}
-
-/// One median-cut box: a run of the sorted colour list.
-struct ColorBox {
-    lo: usize,
-    hi: usize,
-    pixels: u64,
-    range: [u8; 4],
-}
-
-impl ColorBox {
-    fn new(entries: &[([u8; 4], u32)], lo: usize, hi: usize) -> Self {
-        let mut min = [255u8; 4];
-        let mut max = [0u8; 4];
-        let mut pixels = 0u64;
-        for (c, n) in &entries[lo..hi] {
-            pixels += u64::from(*n);
-            for k in 0..4 {
-                min[k] = min[k].min(c[k]);
-                max[k] = max[k].max(c[k]);
-            }
-        }
-        let mut range = [0u8; 4];
-        for (r, (a, b)) in range.iter_mut().zip(max.iter().zip(&min)) {
-            *r = a - b;
-        }
-        Self { lo, hi, pixels, range }
-    }
-
-    /// Splitting priority: widest channel spread times pixel count.
-    fn priority(&self) -> u64 {
-        if self.hi - self.lo < 2 {
-            return 0;
-        }
-        u64::from(*self.range.iter().max().unwrap_or(&0)) * self.pixels
-    }
-
-    /// The box's colour: the pixel-weighted mean, with colour weighted by
-    /// alpha too, so near-invisible pixels do not tint the entry.
-    fn mean(&self, entries: &[([u8; 4], u32)]) -> [u8; 4] {
-        let mut sum_c = [0f64; 3];
-        let mut sum_a = 0f64;
-        let mut count = 0f64;
-        for (c, n) in &entries[self.lo..self.hi] {
-            let n = f64::from(*n);
-            let wa = f64::from(c[3]) * n;
-            for (s, &v) in sum_c.iter_mut().zip(c) {
-                *s += f64::from(v) * wa;
-            }
-            sum_a += wa;
-            count += n;
-        }
-        let colour = |s: f64| if sum_a > 0.0 { to_byte(s / sum_a) } else { 0 };
-        [colour(sum_c[0]), colour(sum_c[1]), colour(sum_c[2]), to_byte(sum_a / count)]
-    }
-}
-
-/// Reduces the image to at most `max_colors` colours (clamped to 1..=256)
-/// for an indexed PNG, by median cut in RGBA space.
-///
-/// All fully transparent pixels share one entry, whatever their colour bytes.
-/// If the image already has few enough colours it is kept exactly, with the
-/// palette in ascending RGBA order. Otherwise the colour box with the widest
-/// channel spread times pixel count is split at its pixel-weighted median,
-/// until there are `max_colors` boxes; each box's colour is its weighted mean,
-/// and every pixel takes the index of the box its colour fell into. The
-/// result is deterministic and there is no dithering.
-pub fn quantize(img: &Rgba, max_colors: usize) -> Quantized {
-    img.check();
-    let max_colors = max_colors.clamp(1, 256);
-    let key = |p: &[u8]| {
-        if p[3] == 0 {
-            0
-        } else {
-            u32::from_be_bytes([p[0], p[1], p[2], p[3]])
-        }
-    };
-    let mut counts: HashMap<u32, u32> = HashMap::new();
-    for p in img.data.chunks_exact(4) {
-        *counts.entry(key(p)).or_insert(0) += 1;
-    }
-    let mut entries: Vec<([u8; 4], u32)> = counts.into_iter().map(|(k, n)| (k.to_be_bytes(), n)).collect();
-    entries.sort_unstable_by_key(|&(c, _)| u32::from_be_bytes(c));
-
-    let mut boxes = vec![ColorBox::new(&entries, 0, entries.len())];
-    if entries.len() > max_colors {
-        while boxes.len() < max_colors {
-            let Some((i, b)) = boxes.iter().enumerate().max_by_key(|(i, b)| (b.priority(), std::cmp::Reverse(*i))) else {
-                break;
-            };
-            if b.priority() == 0 {
-                break;
-            }
-            let (lo, hi) = (b.lo, b.hi);
-            let ch = (0..4).max_by_key(|&k| (b.range[k], std::cmp::Reverse(k))).unwrap_or(0);
-            let half = b.pixels.div_ceil(2);
-            // Stable, so ties keep the ascending colour order.
-            entries[lo..hi].sort_by_key(|&(c, _)| c[ch]);
-            let mut seen = 0u64;
-            let mut mid = hi - 1;
-            for (j, (_, n)) in entries[lo..hi].iter().enumerate() {
-                seen += u64::from(*n);
-                if seen >= half {
-                    mid = lo + j + 1;
-                    break;
-                }
-            }
-            let mid = mid.clamp(lo + 1, hi - 1);
-            boxes[i] = ColorBox::new(&entries, lo, mid);
-            boxes.push(ColorBox::new(&entries, mid, hi));
-        }
-    } else {
-        boxes = (0..entries.len()).map(|i| ColorBox::new(&entries, i, i + 1)).collect();
-    }
-
-    let mut index_of: HashMap<u32, u8> = HashMap::with_capacity(entries.len());
-    let mut palette = Vec::with_capacity(boxes.len());
-    for (i, b) in boxes.iter().enumerate() {
-        palette.push(b.mean(&entries));
-        for (c, _) in &entries[b.lo..b.hi] {
-            index_of.insert(u32::from_be_bytes(*c), i as u8);
-        }
-    }
-    let indices = img.data.chunks_exact(4).map(|p| index_of[&key(p)]).collect();
-    Quantized {
-        width: img.width,
-        height: img.height,
-        palette,
-        indices,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1125,83 +954,6 @@ mod tests {
         let back = resize(&big, 6, 5);
         for (a, b) in img.data.iter().zip(&back.data) {
             assert!(a.abs_diff(*b) <= 3, "{a} vs {b}");
-        }
-    }
-
-    #[test]
-    fn png_palette_size_follows_quality() {
-        assert_eq!(png_colors_for_quality(0.95), 0);
-        assert_eq!(png_colors_for_quality(0.8), 256);
-        assert_eq!(png_colors_for_quality(0.75), 128);
-        assert_eq!(png_colors_for_quality(0.3), 64);
-    }
-
-    #[test]
-    fn quantize_keeps_few_colours_exactly() {
-        let img = numbered(4, 3);
-        let q = quantize(&img, 256);
-        assert_eq!(q.palette.len(), 12);
-        assert_eq!(q.indices.len(), 12);
-        assert_eq!(q.to_rgba(), img);
-        let mut sorted = q.palette.clone();
-        sorted.sort_unstable();
-        assert_eq!(sorted, q.palette);
-    }
-
-    #[test]
-    fn quantize_merges_all_transparent_pixels() {
-        let img = Rgba::new(3, 1, vec![255, 0, 0, 0, 0, 255, 0, 0, 9, 9, 9, 255]).unwrap();
-        let q = quantize(&img, 256);
-        assert_eq!(q.palette, vec![[0, 0, 0, 0], [9, 9, 9, 255]]);
-        assert_eq!(q.indices, vec![0, 0, 1]);
-    }
-
-    #[test]
-    fn quantize_limits_the_palette_and_stays_close() {
-        let mut img = Rgba::transparent(64, 64);
-        for y in 0..64 {
-            for x in 0..64 {
-                img.set_pixel(x, y, [(x * 4) as u8, (y * 4) as u8, ((x + y) * 2) as u8, 255]);
-            }
-        }
-        for n in [64, 16, 2] {
-            let q = quantize(&img, n);
-            assert_eq!(q.palette.len(), n);
-            assert!(q.indices.iter().all(|&i| (i as usize) < n));
-            let back = q.to_rgba();
-            let err: u64 = img.data.iter().zip(&back.data).map(|(a, b)| u64::from(a.abs_diff(*b))).sum();
-            let mean = err as f64 / img.data.len() as f64;
-            let limit = match n {
-                64 => 6.0,
-                16 => 12.0,
-                _ => 40.0,
-            };
-            assert!(mean < limit, "mean error {mean} with {n} colours");
-            assert!(back.data.chunks_exact(4).all(|p| p[3] == 255));
-        }
-        assert_eq!(quantize(&img, 16), quantize(&img, 16));
-        let one = quantize(&img, 0);
-        assert_eq!(one.palette.len(), 1);
-        assert!(one.indices.iter().all(|&i| i == 0));
-    }
-
-    #[test]
-    fn quantize_keeps_transparency_apart_from_colour() {
-        let mut img = Rgba::transparent(32, 32);
-        for y in 0..16 {
-            for x in 0..32 {
-                img.set_pixel(x, y, [(x * 8) as u8, 100, (y * 16) as u8, 255]);
-            }
-        }
-        let q = quantize(&img, 8);
-        let back = q.to_rgba();
-        for y in 16..32 {
-            for x in 0..32 {
-                assert_eq!(back.pixel(x, y), [0, 0, 0, 0]);
-            }
-        }
-        for y in 0..16 {
-            assert_eq!(back.pixel(0, y)[3], 255);
         }
     }
 }

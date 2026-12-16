@@ -14,5 +14,7 @@ crate-type = ["cdylib", "rlib"]
 tools-crypto = { path = "../crypto" }
 tools-data = { path = "../data" }
 tools-image = { path = "../image" }
+tools-png = { path = "../png" }
 tools-qr = { path = "../qr" }
+tools-tiff = { path = "../tiff" }
 tools-zip = { path = "../zip" }

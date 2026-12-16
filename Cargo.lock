@@ -79,7 +79,9 @@ dependencies = [
  "tools-crypto",
  "tools-data",
  "tools-image",
+ "tools-png",
  "tools-qr",
+ "tools-tiff",
  "tools-zip",
 ]
 
