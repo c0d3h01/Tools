@@ -89,6 +89,7 @@ name = "tools-tiff"
 version = "0.1.0"
 dependencies = [
  "tools-flate",
+ "tools-jpeg",
 ]
 
 [[package]]

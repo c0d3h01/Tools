@@ -217,6 +217,9 @@ pub struct PageInfo {
     pub ink_set: u16,
     /// (offset, byte count) of every strip or tile, plane by plane.
     pub chunks: Vec<(u64, u64)>,
+    /// JPEGTables (tag 347) of a compression 7 page: quantisation and
+    /// Huffman tables shared by all its strips or tiles.
+    pub jpeg_tables: Option<Vec<u8>>,
 }
 
 impl PageInfo {
@@ -461,6 +464,15 @@ pub(crate) fn page_info(r: &Reader<'_>, ifd: &Ifd, limits: &Limits) -> Result<Pa
         chunks.push((off, count));
     }
 
+    let jpeg_tables = match compression {
+        Compression::Jpeg => match f.value(tags::JPEG_TABLES)? {
+            Some(Value::Undefined(b) | Value::Byte(b)) => Some(b),
+            Some(_) => return Err(corrupt("the JPEG tables (tag 347) have the wrong type")),
+            None => None,
+        },
+        _ => None,
+    };
+
     let info = PageInfo {
         width,
         height,
@@ -486,6 +498,7 @@ pub(crate) fn page_info(r: &Reader<'_>, ifd: &Ifd, limits: &Limits) -> Result<Pa
         t4_options,
         ink_set,
         chunks,
+        jpeg_tables,
     };
     // The decoded page must fit the byte limit.
     let bytes = info

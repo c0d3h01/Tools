@@ -3,7 +3,7 @@
 use crate::ccitt::{self, CcittParams};
 use crate::error::{corrupt, unsupported, Error, Result};
 use crate::page::{row_bytes, Compression, ExtraSample, Layout, PageInfo, Photometric, SampleFormat};
-use crate::{lzw, packbits, predictor, Limits};
+use crate::{jpeg, lzw, packbits, predictor, Limits};
 
 /// A decoded page in the crate's canonical layout: chunky (interleaved)
 /// samples, each row padded to a whole byte, multi-byte samples big-endian,
@@ -178,8 +178,10 @@ fn decompress(raw: &[u8], info: &PageInfo, expected: usize, cap: usize, cw: u32,
             }
             ccitt::decode(raw, &params)?.data
         }
+        // Compression 7 is handled by `jpeg::decode_page` before any chunk
+        // is decompressed.
         Compression::OldJpeg | Compression::Jpeg => {
-            return Err(unsupported("JPEG-compressed TIFF images (compression 6 and 7)"));
+            return Err(unsupported("old-style JPEG compression (compression 6)"));
         }
         Compression::Other(c) => {
             let name = match c {
@@ -231,6 +233,9 @@ fn check_supported(info: &PageInfo) -> Result<()> {
 
 /// Decodes a page into a [`RawImage`].
 pub(crate) fn decode_page(data: &[u8], little_endian: bool, info: &PageInfo, limits: &Limits) -> Result<RawImage> {
+    if info.compression == Compression::Jpeg {
+        return jpeg::decode_page(data, info, limits);
+    }
     check_supported(info)?;
     let width = info.width;
     let height = info.height;
@@ -387,7 +392,7 @@ fn expand_ycbcr(dec: &[u8], target: &mut Target<'_>, (sh, sv): (u16, u16), bw: u
 }
 
 /// Interleaves planes into chunky rows.
-fn interleave(buf: &[u8], planes: usize, plane_row: usize, out_row: usize, width: u32, height: u32, bps: u16) -> Vec<u8> {
+pub(crate) fn interleave(buf: &[u8], planes: usize, plane_row: usize, out_row: usize, width: u32, height: u32, bps: u16) -> Vec<u8> {
     let plane_size = plane_row * height as usize;
     let mut out = vec![0u8; out_row * height as usize];
     if bps.is_multiple_of(8) {
