@@ -10,7 +10,7 @@ Tools is a static Astro site with Svelte islands. All document and image work ha
  pages, search, palette ──► ToolRunner.svelte ┘
                                 │
                      src/engine/client.ts
-                       ├── Web Worker (worker.ts): pdf-lib, fflate, qpdf, OffscreenCanvas
+                       ├── Web Worker (worker.ts): Tools core (Rust), pdf-lib, fflate, qpdf, OffscreenCanvas
                        └── main thread: pdf.js, tesseract.js, DOMParser, fetch to /api
 ```
 
@@ -43,6 +43,16 @@ It returns `files` (bundled into a ZIP by `bundle()` when there are several), an
 
 Errors are `ToolError`s with a stable `code` and a message written for the person. `errors.ts` serialises them across the worker boundary.
 
+### Tools core (Rust and WebAssembly)
+
+The tool logic is moving into Tools' own Rust library, built to WebAssembly in the separate `tools-core` repository. Its build is committed here in `vendor/tools-core/` (`tools-core.wasm`, a small JavaScript bridge, its types, `manifest.json` with the source commit and checksum, and the licence). `npm run vendor` copies the `.wasm` to `/vendor/tools-core/`.
+
+`src/engine/core.ts` loads it: a tool awaits `loadCore()` once, then calls `core(op, args)` synchronously. Arguments and answers are plain values, strings, numbers, lists, maps and byte arrays. A failure throws a `CoreError` with a stable `kind` (such as `json_syntax` or `base64_character`) and details; the tool turns it into a `ToolError` with words for the person. Vitest loads the committed build in `tests/unit/setup.ts`.
+
+Today the core does Base64, file sniffing, JSON formatting, CSV and JSON conversion, ICO packing, image sizes, trimming, quarter turns and flips, transparency checks and lossless metadata removal. The browser still decodes, draws and encodes images.
+
+To update it, copy the five files from the `dist` branch of `tools-core` into `vendor/tools-core/` and run the tests; the unit tests check the `.wasm` against its manifest.
+
 ### Shared engine code
 
 | Folder | What it holds |
@@ -61,10 +71,11 @@ Keep helpers pure where possible. Pure code runs in Vitest under Node; anything 
 
 - **Target size.** Compress bisects JPEG/WebP quality between 0.2 and 0.95 for the highest quality that fits, then steps the dimensions down 15% at a time only if needed.
 - **Lossy PNG.** PNG quality maps to a palette size quantised by UPNG, which keeps transparency and sharp edges.
+- **Rotate** turns and mirrors in the Tools core, which moves whole pixels for quarter turns, so nothing is resampled.
 - **Never bigger.** If a re-encode in the same format is larger than the input, the original is returned.
 - **Downscaling** halves in steps before the final draw so detail doesn't alias.
 - **Trim** reads the border colour from the four corners and finds the content box with a tolerance.
-- **Remove photo data** is lossless for JPEG, PNG and WebP (`util/metadata.ts` drops the metadata segments and copies pixel data byte for byte). A rotated JPEG keeps a tiny orientation-only EXIF block so it still displays upright.
+- **Remove photo data** is lossless for JPEG, PNG and WebP (the Tools core drops the metadata segments and copies pixel data byte for byte; `util/metadata.ts` calls it). A rotated JPEG keeps a tiny orientation-only EXIF block so it still displays upright.
 
 ## The server
 
@@ -82,7 +93,7 @@ Keep helpers pure where possible. Pure code runs in Vitest under Node; anything 
 
 ## Assets
 
-`npm run vendor` copies runtime assets from npm packages into `public/vendor` (generated, not committed): the pdf.js worker, CMaps and standard fonts, tesseract core and language data, qpdf WebAssembly and document fonts. Everything is served from Tools' own origin, so the Content Security Policy can stay strict.
+`npm run vendor` copies runtime assets into `public/vendor` (generated, not committed): the Tools core from `vendor/tools-core`, and from npm packages the pdf.js worker, CMaps and standard fonts, tesseract core and language data, qpdf WebAssembly and document fonts. Everything is served from Tools' own origin, so the Content Security Policy can stay strict.
 
 `npm run assets` renders the favicon set, the social image and the product screenshots from the built site.
 

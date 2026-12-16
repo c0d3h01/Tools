@@ -1,0 +1,9 @@
+{
+  "version": "0.1.0",
+  "commit": "418ae084159f7c051e0138aa6b5c20e2d083ec26",
+  "wasm": {
+    "file": "tools-core.wasm",
+    "bytes": 282015,
+    "sha256": "c1124dbcbe325e6898c1ed58dde657dd2691699a1629666c7823f592aac1e36f"
+  }
+}
