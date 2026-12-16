@@ -19,6 +19,13 @@ name = "tools-image"
 version = "0.1.0"
 
 [[package]]
+name = "tools-png"
+version = "0.1.0"
+dependencies = [
+ "tools-flate",
+]
+
+[[package]]
 name = "tools-qr"
 version = "0.1.0"
 
