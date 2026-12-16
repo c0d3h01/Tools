@@ -1,4 +1,3 @@
-import UPNG from "@cantoo/pdf-lib/upng";
 import { core, isCoreError, loadCore } from "../core";
 import { ToolError, invalid, throwIfAborted } from "../errors";
 import { bundle, formatBytes, named, pct, stem, MIME } from "../util/files";
@@ -144,11 +143,11 @@ async function encodeAs(c: OffscreenCanvas, format: OutFormat, quality: number, 
   if (format === "webp") return encode(c, "image/webp", quality);
   const colors = options.pngColors ?? 0;
   if (!colors) return encode(c, "image/png");
-  // Lossy PNG: quantise to a palette (UPNG's median cut), which keeps PNG's
-  // sharp edges and transparency at a fraction of the size.
+  // Lossy PNG: reduce to a palette in Tools' core, which keeps PNG's sharp
+  // edges and transparency at a fraction of the size.
   const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
-  const buf = d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) as ArrayBuffer;
-  return new Uint8Array(UPNG.encode([buf], c.width, c.height, colors));
+  const data = new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
+  return core<Uint8Array>("png.encode", { width: c.width, height: c.height, data, colors });
 }
 
 /** The natural output format for a source: keep JPEG/PNG/WebP, otherwise PNG when transparent, else JPEG. */
