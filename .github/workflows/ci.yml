@@ -19,10 +19,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Rust toolchain with the WebAssembly target
+      # Pinned so CI lints with the same clippy as local runs. Bump on purpose.
+      - name: Rust 1.97.0 with the WebAssembly target
         run: |
-          rustup toolchain install stable --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
-          rustup default stable
+          rustup toolchain install 1.97.0 --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
+          rustup default 1.97.0
       - name: No outside crates
         run: node scripts/check-no-deps.mjs
       - name: Format
