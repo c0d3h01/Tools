@@ -39,6 +39,8 @@ const W_INT8: u8 = 1;
 const W_ADAM: u8 = 4;
 /// Weight matrix mode: the current (double-precision) layout.
 const W_DOUBLE: u8 = 128;
+/// Most unused scales a weight matrix may carry after its rows.
+const MAX_SCALE_PADDING: usize = 64;
 
 /// Layer types, numbered as in the file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -606,12 +608,14 @@ fn read_weights(r: &mut Reader<'_>, training: bool, budget: &mut Budget) -> Resu
     let current = mode & W_DOUBLE != 0;
     let (rows, cols, weights) = if int {
         let (rows, cols, w) = read_i8_array(r, budget)?;
+        // Files written for SIMD padding round the scale list up to a
+        // whole block of outputs; the extra scales are never used.
         let n = r.count(65_535, "weight scales")?;
-        if n != rows {
+        if n < rows || n > rows + MAX_SCALE_PADDING {
             return Err(corrupt("a weight matrix has the wrong number of scales"));
         }
-        let mut scales = Vec::with_capacity(n);
-        for _ in 0..n {
+        let mut scales = Vec::with_capacity(rows);
+        for i in 0..n {
             // Stored as max |weight| / 127; kept divided once more by 127.
             let s = if current {
                 r.f64("weight scales")?
@@ -621,7 +625,9 @@ fn read_weights(r: &mut Reader<'_>, training: bool, budget: &mut Budget) -> Resu
             if !s.is_finite() {
                 return Err(corrupt("a weight scale is not a number"));
             }
-            scales.push((s / 127.0) as f32);
+            if i < rows {
+                scales.push((s / 127.0) as f32);
+            }
         }
         (rows, cols, Weights::Int { w, scales })
     } else if current {

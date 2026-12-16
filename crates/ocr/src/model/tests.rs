@@ -268,6 +268,42 @@ fn reads_training_and_old_weight_layouts() {
 }
 
 #[test]
+fn reads_int_weights_with_padded_scales() {
+    // Real language files round the scale list up to a whole block of
+    // outputs: here 2 rows carry 4 scales, and the last 2 are unused.
+    let header = |b: &mut Bytes| {
+        b.i8(0).str("Softmax").i8(0).i8(1).i32(128).i32(1).i32(2).i32(4).str("out");
+    };
+    let mut b = Bytes::default();
+    header(&mut b);
+    b.u8(128 | 1).i32(2).i32(2).i8(0).i8(1).i8(-2).i8(3).i8(-4);
+    b.u32(4).f64(0.5).f64(0.25).f64(9.0).f64(9.0);
+    let (net, used) = Network::parse(&b.0, false).unwrap();
+    assert_eq!(used, b.0.len());
+    assert_eq!(
+        net.layer,
+        Layer::FullyConnected(WeightMatrix {
+            rows: 2,
+            cols: 2,
+            weights: Weights::Int {
+                w: vec![1, -2, 3, -4],
+                scales: vec![0.5 / 127.0, 0.25 / 127.0]
+            }
+        })
+    );
+    // Fewer scales than rows, or far more, is still damage.
+    for n in [1u32, 2 + 65] {
+        let mut b = Bytes::default();
+        header(&mut b);
+        b.u8(128 | 1).i32(2).i32(2).i8(0).i8(1).i8(-2).i8(3).i8(-4).u32(n);
+        for _ in 0..n {
+            b.f64(0.5);
+        }
+        assert!(Network::parse(&b.0, false).is_err(), "{n} scales");
+    }
+}
+
+#[test]
 fn reads_numbered_layer_types_and_learning_rates() {
     let mut b = Bytes::default();
     // Series by number (9) with per-layer learning rates.
