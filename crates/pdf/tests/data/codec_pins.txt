@@ -1,0 +1,596 @@
+jpeg synthetic rgb 640x480 c3 b8 adobe=false
+jpeg synthetic gray 1x1 c1 b8 adobe=false
+jpeg synthetic cmyk 10x20 c4 b8 adobe=false
+jpeg synthetic cmyk adobe before 10x20 c4 b8 adobe=true
+jpeg synthetic cmyk adobe after 10x20 c4 b8 adobe=true
+jpeg synthetic adobe after comment 10x20 c4 b8 adobe=true
+jpeg synthetic max size 65535x65535 c3 b8 adobe=false
+jpeg synthetic fill bytes 3x4 c3 b8 adobe=false
+jpeg synthetic restart markers 3x4 c3 b8 adobe=false
+jpeg synthetic zero width err
+jpeg synthetic zero height err
+jpeg synthetic two components err
+jpeg synthetic scan first err
+jpeg synthetic end first err
+jpeg synthetic soi only err
+jpeg synthetic empty err
+jpeg synthetic gif err
+jpeg synthetic bad length err
+jpeg pdf/cmyk.jpg 160x90 c4 b8 adobe=true
+jpeg pdf/cmyk.jpg prefixes 94420 34bc6776ceb99622622a4cbedf6f38fb
+jpeg pdf/gray.jpg 120x90 c1 b8 adobe=false
+jpeg pdf/gray.jpg prefixes 36258 58a9345778ef0af75404afb7be57310b
+jpeg pdf/rgb.jpg 140x90 c3 b8 adobe=false
+jpeg pdf/rgb.jpg prefixes 42833 4d5e3e5739e6d63f015d06f35ca1c9a7
+jpeg jpeg/b420.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/b420.jpg prefixes 76833 f6b3460f2e48beedacd0358fd25ee962
+jpeg jpeg/b422.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/b422.jpg prefixes 74358 98e5ed2d16c113e0498ad1201c0b2a50
+jpeg jpeg/b440.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/b440.jpg prefixes 75083 d20e63171a53e12f2e775f83c170ff52
+jpeg jpeg/b444.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/b444.jpg prefixes 118783 d9278b5ce051d6fd143a300a8d6780d1
+jpeg jpeg/cmyk.jpg 100x75 c4 b8 adobe=true
+jpeg jpeg/cmyk.jpg prefixes 215884 00ee60a04cc1bd2deda9605524e46af6
+jpeg jpeg/cmyk_im.jpg 100x75 c4 b8 adobe=true
+jpeg jpeg/cmyk_im.jpg prefixes 208816 a5b6a596c3d9e11e15c97c388b0b23bc
+jpeg jpeg/dpi.jpg 16x8 c3 b8 adobe=false
+jpeg jpeg/dpi.jpg prefixes 12230 5c9bb08682e0a7a6c1128f6eb895feb1
+jpeg jpeg/exif1.jpg 16x8 c3 b8 adobe=false
+jpeg jpeg/exif1.jpg prefixes 12378 640e57a42baca8a0190c5649f28bc39d
+jpeg jpeg/exif2.jpg 16x8 c3 b8 adobe=false
+jpeg jpeg/exif2.jpg prefixes 12378 640e57a42baca8a0190c5649f28bc39d
+jpeg jpeg/exif3.jpg 16x8 c3 b8 adobe=false
+jpeg jpeg/exif3.jpg prefixes 12378 640e57a42baca8a0190c5649f28bc39d
+jpeg jpeg/exif4.jpg 16x8 c3 b8 adobe=false
+jpeg jpeg/exif4.jpg prefixes 12378 640e57a42baca8a0190c5649f28bc39d
+jpeg jpeg/exif5.jpg 16x8 c3 b8 adobe=false
+jpeg jpeg/exif5.jpg prefixes 12378 640e57a42baca8a0190c5649f28bc39d
+jpeg jpeg/exif6.jpg 16x8 c3 b8 adobe=false
+jpeg jpeg/exif6.jpg prefixes 12378 640e57a42baca8a0190c5649f28bc39d
+jpeg jpeg/exif7.jpg 16x8 c3 b8 adobe=false
+jpeg jpeg/exif7.jpg prefixes 12378 640e57a42baca8a0190c5649f28bc39d
+jpeg jpeg/exif8.jpg 16x8 c3 b8 adobe=false
+jpeg jpeg/exif8.jpg prefixes 12378 640e57a42baca8a0190c5649f28bc39d
+jpeg jpeg/gray.jpg 100x75 c1 b8 adobe=false
+jpeg jpeg/gray.jpg prefixes 59883 33d7665feec9a0ac11a1a2139749f04f
+jpeg jpeg/icc.jpg 16x8 c3 b8 adobe=false
+jpeg jpeg/icc.jpg prefixes 292306 47a0d2f0043c65ce2dcaa7bdff5bffcc
+jpeg jpeg/odd1001x3.jpg 1001x3 c3 b8 adobe=false
+jpeg jpeg/odd1001x3.jpg prefixes 75608 809fd8097f33640fbdad51f7f4693c1c
+jpeg jpeg/odd17x9.jpg 17x9 c3 b8 adobe=false
+jpeg jpeg/odd17x9.jpg prefixes 14301 89732fa1c69065e8a88bb2e603d3b260
+jpeg jpeg/odd17x9p.jpg 17x9 c3 b8 adobe=false
+jpeg jpeg/odd17x9p.jpg prefixes 12783 84dafe9450b52d64255591816dee88cc
+jpeg jpeg/odd2x2.jpg 2x2 c3 b8 adobe=false
+jpeg jpeg/odd2x2.jpg prefixes 11158 511a0bc0aaf038574909471107f7d2f0
+jpeg jpeg/odd3x1001.jpg 3x1001 c3 b8 adobe=false
+jpeg jpeg/odd3x1001.jpg prefixes 87733 8ac060c1caf62a6dcaf48801acb5ff15
+jpeg jpeg/opt420.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/opt420.jpg prefixes 54283 eb2fef548aa9a422670589d8e87f636b
+jpeg jpeg/prog420.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/prog420.jpg prefixes 72508 b36d23ed52c983b15e08848b70d0efbe
+jpeg jpeg/prog444.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/prog444.jpg prefixes 110708 8ac705f26103b740e3b45f9c5c5a3948
+jpeg jpeg/prog_gray.jpg 100x75 c1 b8 adobe=false
+jpeg jpeg/prog_gray.jpg prefixes 50508 3634afedc5b709537c58a5ea2db0d2cc
+jpeg jpeg/prog_im.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/prog_im.jpg prefixes 70658 4c2cadea6105899d62ac406d143c9f17
+jpeg jpeg/prog_q20.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/prog_q20.jpg prefixes 30233 66cb48b180be12ffe3b3c2bc05aa8b83
+jpeg jpeg/prog_rst.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/prog_rst.jpg prefixes 94558 cd4538a5b14a68f17684bd84df55331c
+jpeg jpeg/q100.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/q100.jpg prefixes 430633 6ec6051a32e40a5c25b029e787beea40
+jpeg jpeg/q20.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/q20.jpg prefixes 32433 39030d83df09c63280b445c14143c042
+jpeg jpeg/qt16.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/qt16.jpg prefixes 21795 a160d163227f34d91d0b702d48afb536
+jpeg jpeg/qt16w.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/qt16w.jpg prefixes 119295 f99a49a83237649ff02e187abf3d4ade
+jpeg jpeg/rst420.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/rst420.jpg prefixes 79333 b69a52e12d03481e602e469ebfb9bdff
+jpeg jpeg/rst_damaged.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/rst_damaged.jpg prefixes 79333 b69a52e12d03481e602e469ebfb9bdff
+jpeg jpeg/rst_rows.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/rst_rows.jpg prefixes 97008 6b28bc6e442c7799d2f3d766afa6de57
+jpeg jpeg/s31.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/s31.jpg prefixes 72058 dbf4a1f401598f7c01ff15c678f87c99
+jpeg jpeg/s32.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/s32.jpg prefixes 66058 8596acd587b1b2fafd044eeb648d69ad
+jpeg jpeg/s411.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/s411.jpg prefixes 70058 3c4a0b85c1854e71e319e166299db0f9
+jpeg jpeg/s_mixed.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/s_mixed.jpg prefixes 75558 60ca5102a7f29a9fb37cbce896c4ed47
+jpeg jpeg/tiny1x1.jpg 1x1 c3 b8 adobe=false
+jpeg jpeg/tiny1x1.jpg prefixes 10762 a974ef48d31fd222fb0b50d4cae369cc
+jpeg jpeg/trunc420.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/trunc420.jpg prefixes 44608 f3fe454cf30fc42841242958521a9b2c
+jpeg jpeg/trunc_prog.jpg 100x75 c3 b8 adobe=false
+jpeg jpeg/trunc_prog.jpg prefixes 34383 582a45095ad80fd2ed51ed7478195ab1
+jpeg jpeg/ycck.jpg 100x75 c4 b8 adobe=true
+jpeg jpeg/ycck.jpg prefixes 162172 389518fea29b9c2740c40093fdea3888
+lzw iso early=true ok 10 78f4e6ab61493a091570a93efa5257c6
+lzw iso early=false ok 10 78f4e6ab61493a091570a93efa5257c6
+lzw 0x2 early=true enc 3 40fbb5cc2798dce8a7a4c6333e270924 dec ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=true other ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=true drop1 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=true drop2 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=true cut1/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=true cut2/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=true cut3/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=true cut7/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=true max0 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=true max0 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=true max1 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=true max1000 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=false enc 3 40fbb5cc2798dce8a7a4c6333e270924 dec ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=false other ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=false drop1 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=false drop2 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=false cut1/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=false cut2/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=false cut3/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=false cut7/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=false max0 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=false max0 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=false max1 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 0x2 early=false max1000 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 1x256 early=true enc 4 032597ac7807189398968ccbd883a5b7 dec ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=true other ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=true drop1 ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=true drop2 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 1x256 early=true cut1/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 1x256 early=true cut2/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 1x256 early=true cut3/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 1x256 early=true cut7/8 ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=true max0 ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=true max1 ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=true max2 ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=true max1000 ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=false enc 4 032597ac7807189398968ccbd883a5b7 dec ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=false other ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=false drop1 ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=false drop2 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 1x256 early=false cut1/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 1x256 early=false cut2/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 1x256 early=false cut3/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 1x256 early=false cut7/8 ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=false max0 ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=false max1 ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=false max2 ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 1x256 early=false max1000 ok 1 993d50d5b4b1b89a205197da88b29c60
+lzw 2x256 early=true enc 5 661e1246dbda4ea8f6a1fc49fb8b3212 dec ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=true other ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=true drop1 ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=true drop2 ok 1 dee3079ea4bb6e9fb2664e902482ab40
+lzw 2x256 early=true cut1/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 2x256 early=true cut2/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 2x256 early=true cut3/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 2x256 early=true cut7/8 ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=true max1 err a decompressed stream is larger than allowed
+lzw 2x256 early=true max2 ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=true max3 ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=true max1000 ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=true flip ok 2 261510f0a924074e8353ad1b83ed214b
+lzw 2x256 early=false enc 5 661e1246dbda4ea8f6a1fc49fb8b3212 dec ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=false other ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=false drop1 ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=false drop2 ok 1 dee3079ea4bb6e9fb2664e902482ab40
+lzw 2x256 early=false cut1/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 2x256 early=false cut2/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 2x256 early=false cut3/8 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw 2x256 early=false cut7/8 ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=false max1 err a decompressed stream is larger than allowed
+lzw 2x256 early=false max2 ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=false max3 ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=false max1000 ok 2 e40ac4652eb20988b35d83a0b6954a3a
+lzw 2x256 early=false flip ok 2 261510f0a924074e8353ad1b83ed214b
+lzw 100x3 early=true enc 53 bd86cc0555513f2167d2f943cbe55661 dec ok 100 b37a893c7e2a131a053e079786adfc5f
+lzw 100x3 early=true other ok 100 b37a893c7e2a131a053e079786adfc5f
+lzw 100x3 early=true drop1 ok 100 b37a893c7e2a131a053e079786adfc5f
+lzw 100x3 early=true drop2 ok 98 40e99fe3135447d2ef7b54d347c9e877
+lzw 100x3 early=true cut1/8 ok 7 480b69027803f418e98b68d76e6156ad
+lzw 100x3 early=true cut2/8 ok 15 019d3eef9d3fc4f5b8e4d96ddbc9fad0
+lzw 100x3 early=true cut3/8 ok 23 5c5b75ce8a8334d3bd9760a652f7cb80
+lzw 100x3 early=true cut7/8 ok 84 f1bed1192396a9e06d3f4606e34cb2fb
+lzw 100x3 early=true max99 err a decompressed stream is larger than allowed
+lzw 100x3 early=true max100 ok 100 b37a893c7e2a131a053e079786adfc5f
+lzw 100x3 early=true max101 ok 100 b37a893c7e2a131a053e079786adfc5f
+lzw 100x3 early=true max1000 ok 100 b37a893c7e2a131a053e079786adfc5f
+lzw 100x3 early=true flip ok 38 2a1520c2751f9b857766153bc9c26dbb
+lzw 100x3 early=false enc 53 bd86cc0555513f2167d2f943cbe55661 dec ok 100 b37a893c7e2a131a053e079786adfc5f
+lzw 100x3 early=false other ok 100 b37a893c7e2a131a053e079786adfc5f
+lzw 100x3 early=false drop1 ok 100 b37a893c7e2a131a053e079786adfc5f
+lzw 100x3 early=false drop2 ok 98 40e99fe3135447d2ef7b54d347c9e877
+lzw 100x3 early=false cut1/8 ok 7 480b69027803f418e98b68d76e6156ad
+lzw 100x3 early=false cut2/8 ok 15 019d3eef9d3fc4f5b8e4d96ddbc9fad0
+lzw 100x3 early=false cut3/8 ok 23 5c5b75ce8a8334d3bd9760a652f7cb80
+lzw 100x3 early=false cut7/8 ok 84 f1bed1192396a9e06d3f4606e34cb2fb
+lzw 100x3 early=false max99 err a decompressed stream is larger than allowed
+lzw 100x3 early=false max100 ok 100 b37a893c7e2a131a053e079786adfc5f
+lzw 100x3 early=false max101 ok 100 b37a893c7e2a131a053e079786adfc5f
+lzw 100x3 early=false max1000 ok 100 b37a893c7e2a131a053e079786adfc5f
+lzw 100x3 early=false flip ok 38 2a1520c2751f9b857766153bc9c26dbb
+lzw 5000x4 early=true enc 1609 aba41f823696fcac95cb0bdd74fc36f9 dec ok 5000 90034d1781357e2298e1707ac35ed0ed
+lzw 5000x4 early=true other ok 729 da33688bbe45e63776f61c4cdc4fa561
+lzw 5000x4 early=true drop1 ok 5000 90034d1781357e2298e1707ac35ed0ed
+lzw 5000x4 early=true drop2 ok 4998 a0745d5a31f18b8fcce5d4c14741ed43
+lzw 5000x4 early=true cut1/8 ok 468 9ac5959478fe37875dd0576a3dcb38bc
+lzw 5000x4 early=true cut2/8 ok 1061 6dac62e50f11e7ef81d3a191578f4e7a
+lzw 5000x4 early=true cut3/8 ok 1678 ca517900b03c74104fd62becfbf345bf
+lzw 5000x4 early=true cut7/8 ok 4327 98d058f2c5935860d34da358931ea6f4
+lzw 5000x4 early=true max4999 err a decompressed stream is larger than allowed
+lzw 5000x4 early=true max5000 ok 5000 90034d1781357e2298e1707ac35ed0ed
+lzw 5000x4 early=true max5001 ok 5000 90034d1781357e2298e1707ac35ed0ed
+lzw 5000x4 early=true max1000 err a decompressed stream is larger than allowed
+lzw 5000x4 early=true flip ok 4995 de66c0c77c39aa0c867f288ec7145384
+lzw 5000x4 early=false enc 1609 e9fa1ab5d45ee31603207062c65de996 dec ok 5000 90034d1781357e2298e1707ac35ed0ed
+lzw 5000x4 early=false other ok 723 5dbaca754bb4256bc76941adcf65bfca
+lzw 5000x4 early=false drop1 ok 5000 90034d1781357e2298e1707ac35ed0ed
+lzw 5000x4 early=false drop2 ok 4998 a0745d5a31f18b8fcce5d4c14741ed43
+lzw 5000x4 early=false cut1/8 ok 468 9ac5959478fe37875dd0576a3dcb38bc
+lzw 5000x4 early=false cut2/8 ok 1061 6dac62e50f11e7ef81d3a191578f4e7a
+lzw 5000x4 early=false cut3/8 ok 1682 fc09564f37ac316d18d8e0d3802bd2de
+lzw 5000x4 early=false cut7/8 ok 4327 98d058f2c5935860d34da358931ea6f4
+lzw 5000x4 early=false max4999 err a decompressed stream is larger than allowed
+lzw 5000x4 early=false max5000 ok 5000 90034d1781357e2298e1707ac35ed0ed
+lzw 5000x4 early=false max5001 ok 5000 90034d1781357e2298e1707ac35ed0ed
+lzw 5000x4 early=false max1000 err a decompressed stream is larger than allowed
+lzw 5000x4 early=false flip ok 5000 61255f00f8af3a89e4eacc5d0b594d2f
+lzw 5000x256 early=true enc 6561 e1558fba6ed4cfb1380f33392191ef7f dec ok 5000 a485fd5c2914231f60291a41da2ecfab
+lzw 5000x256 early=true other ok 260 af853721ecc1d535e2207f6e33c17993
+lzw 5000x256 early=true drop1 ok 5000 a485fd5c2914231f60291a41da2ecfab
+lzw 5000x256 early=true drop2 ok 4999 c382680bcf8c2f6337fe16750665690f
+lzw 5000x256 early=true cut1/8 ok 689 da3433732433bad31cf1563b8fb283e1
+lzw 5000x256 early=true cut2/8 ok 1314 bf7549b053200cd9c632f48f712ceebe
+lzw 5000x256 early=true cut3/8 ok 1929 e113ff4b4bd298f15a9581494fd87ed8
+lzw 5000x256 early=true cut7/8 ok 4350 ded6dc284de523c6abec2562ac8042c2
+lzw 5000x256 early=true max4999 err a decompressed stream is larger than allowed
+lzw 5000x256 early=true max5000 ok 5000 a485fd5c2914231f60291a41da2ecfab
+lzw 5000x256 early=true max5001 ok 5000 a485fd5c2914231f60291a41da2ecfab
+lzw 5000x256 early=true max1000 err a decompressed stream is larger than allowed
+lzw 5000x256 early=true flip ok 5000 c5da2bd79eb3aa829bd09c885c755e6a
+lzw 5000x256 early=false enc 6561 35003607b87ffdc408016e1d271676d2 dec ok 5000 a485fd5c2914231f60291a41da2ecfab
+lzw 5000x256 early=false other ok 290 6a5538e1ff9ef92e20a86180e21229e6
+lzw 5000x256 early=false drop1 ok 5000 a485fd5c2914231f60291a41da2ecfab
+lzw 5000x256 early=false drop2 ok 5000 a485fd5c2914231f60291a41da2ecfab
+lzw 5000x256 early=false cut1/8 ok 689 da3433732433bad31cf1563b8fb283e1
+lzw 5000x256 early=false cut2/8 ok 1314 bf7549b053200cd9c632f48f712ceebe
+lzw 5000x256 early=false cut3/8 ok 1929 e113ff4b4bd298f15a9581494fd87ed8
+lzw 5000x256 early=false cut7/8 ok 4350 ded6dc284de523c6abec2562ac8042c2
+lzw 5000x256 early=false max4999 err a decompressed stream is larger than allowed
+lzw 5000x256 early=false max5000 ok 5000 a485fd5c2914231f60291a41da2ecfab
+lzw 5000x256 early=false max5001 ok 5000 a485fd5c2914231f60291a41da2ecfab
+lzw 5000x256 early=false max1000 err a decompressed stream is larger than allowed
+lzw 5000x256 early=false flip ok 5000 220af2d17e6ec82cc960393dde0e8933
+lzw 70000x5 early=true enc 24332 7fb6c988d0243ff0d28736a667726609 dec ok 70000 aec25b1b1ce215e9019898c930846813
+lzw 70000x5 early=true other ok 629 02f37e7e73530ff5cfb160f73fb48a05
+lzw 70000x5 early=true drop1 ok 70000 aec25b1b1ce215e9019898c930846813
+lzw 70000x5 early=true drop2 ok 70000 aec25b1b1ce215e9019898c930846813
+lzw 70000x5 early=true cut1/8 ok 8456 978778e5123703455a26c4f0f2eeaa66
+lzw 70000x5 early=true cut2/8 ok 17268 328b7127641a4fbe4a2099384ced8394
+lzw 70000x5 early=true cut3/8 ok 26068 f75067cc869a73c600111cf7b1f23bab
+lzw 70000x5 early=true cut7/8 ok 61447 07ffd6d055cb90c54ebcb9abdab7004a
+lzw 70000x5 early=true max69999 err a decompressed stream is larger than allowed
+lzw 70000x5 early=true max70000 ok 70000 aec25b1b1ce215e9019898c930846813
+lzw 70000x5 early=true max70001 ok 70000 aec25b1b1ce215e9019898c930846813
+lzw 70000x5 early=true max1000 err a decompressed stream is larger than allowed
+lzw 70000x5 early=true flip ok 70003 0aafcb3932052db1f4060009ffe15c08
+lzw 70000x5 early=false enc 24330 4bcce8f44f014c8eab4a86f09bdad181 dec ok 70000 aec25b1b1ce215e9019898c930846813
+lzw 70000x5 early=false other ok 624 164ac9236f530bc1dc61094dbf4c4c3f
+lzw 70000x5 early=false drop1 ok 70000 aec25b1b1ce215e9019898c930846813
+lzw 70000x5 early=false drop2 ok 70000 aec25b1b1ce215e9019898c930846813
+lzw 70000x5 early=false cut1/8 ok 8460 38e5d8e7e17b375f418c54b6e69714db
+lzw 70000x5 early=false cut2/8 ok 17268 328b7127641a4fbe4a2099384ced8394
+lzw 70000x5 early=false cut3/8 ok 26068 f75067cc869a73c600111cf7b1f23bab
+lzw 70000x5 early=false cut7/8 ok 61442 b8c09affe4218fdde31d955a71fcab42
+lzw 70000x5 early=false max69999 err a decompressed stream is larger than allowed
+lzw 70000x5 early=false max70000 ok 70000 aec25b1b1ce215e9019898c930846813
+lzw 70000x5 early=false max70001 ok 70000 aec25b1b1ce215e9019898c930846813
+lzw 70000x5 early=false max1000 err a decompressed stream is larger than allowed
+lzw 70000x5 early=false flip ok 70003 0aafcb3932052db1f4060009ffe15c08
+lzw 300000x2 early=true enc 46079 30904cd1213e797aed5eb32aa0d581c9 dec ok 300000 3aed648d0285726675372a690a8f9038
+lzw 300000x2 early=true other ok 1376 1c9bdc740a4b9539711add7d7986dcdc
+lzw 300000x2 early=true drop1 ok 300000 3aed648d0285726675372a690a8f9038
+lzw 300000x2 early=true drop2 ok 299999 509ce992aa44999e9437f51b640dc300
+lzw 300000x2 early=true cut1/8 ok 37017 14c95cdf7fc1a374079792d29298663a
+lzw 300000x2 early=true cut2/8 ok 74432 9ce0429f70c12395d30feee30dc84652
+lzw 300000x2 early=true cut3/8 ok 111942 8e229d156458e2dcb6945df42dd851d7
+lzw 300000x2 early=true cut7/8 ok 262373 100ea3b20b97d7f02e1da4d4fb4bdcfd
+lzw 300000x2 early=true max299999 err a decompressed stream is larger than allowed
+lzw 300000x2 early=true max300000 ok 300000 3aed648d0285726675372a690a8f9038
+lzw 300000x2 early=true max300001 ok 300000 3aed648d0285726675372a690a8f9038
+lzw 300000x2 early=true max1000 err a decompressed stream is larger than allowed
+lzw 300000x2 early=true flip ok 149483 b9c229ae4a4bad5eda8d7ee0bf5a6c05
+lzw 300000x2 early=false enc 46076 dcc59bd9436b39456295e322287d4537 dec ok 300000 3aed648d0285726675372a690a8f9038
+lzw 300000x2 early=false other ok 1375 a666d787c3cd29e84801b25d1f249da1
+lzw 300000x2 early=false drop1 ok 300000 3aed648d0285726675372a690a8f9038
+lzw 300000x2 early=false drop2 ok 300000 3aed648d0285726675372a690a8f9038
+lzw 300000x2 early=false cut1/8 ok 37017 14c95cdf7fc1a374079792d29298663a
+lzw 300000x2 early=false cut2/8 ok 74440 1e44188ba662cb20e8dca31a5037abed
+lzw 300000x2 early=false cut3/8 ok 111942 8e229d156458e2dcb6945df42dd851d7
+lzw 300000x2 early=false cut7/8 ok 262373 100ea3b20b97d7f02e1da4d4fb4bdcfd
+lzw 300000x2 early=false max299999 err a decompressed stream is larger than allowed
+lzw 300000x2 early=false max300000 ok 300000 3aed648d0285726675372a690a8f9038
+lzw 300000x2 early=false max300001 ok 300000 3aed648d0285726675372a690a8f9038
+lzw 300000x2 early=false max1000 err a decompressed stream is larger than allowed
+lzw 300000x2 early=false flip ok 299997 8f12ce38f3f2d110a0bb0eeebd6c2d15
+lzw runs early=true enc 530 77563f1d696a5beb4c997fc1bb4d8be2 dec ok 100000 ef95216c7e395f001a4c7e393604d828
+lzw runs early=true other ok 32386 7afb150ec1d53e49738e8de6226512d8
+lzw runs early=true drop1 ok 100000 ef95216c7e395f001a4c7e393604d828
+lzw runs early=true drop2 ok 99681 f57019eb792bde6a54b746f9dde5504d
+lzw runs early=true cut1/8 ok 1653 bc809c96a39e8c326ec3d095650829f6
+lzw runs early=true cut2/8 ok 6786 d83f6c5eac513df566148291f9984607
+lzw runs early=true cut3/8 ok 15400 b757bcd262a50c78777136ec4ca8c8b8
+lzw runs early=true cut7/8 ok 77815 b125c4eba11557fd2e7fe88d35c03292
+lzw runs early=true max99999 err a decompressed stream is larger than allowed
+lzw runs early=true max100000 ok 100000 ef95216c7e395f001a4c7e393604d828
+lzw runs early=true max100001 ok 100000 ef95216c7e395f001a4c7e393604d828
+lzw runs early=true max1000 err a decompressed stream is larger than allowed
+lzw runs early=true flip ok 27495 aff1db0581cc9e38f8c7566a3071cb68
+lzw runs early=false enc 530 5add64858f229f418854743253782f99 dec ok 100000 ef95216c7e395f001a4c7e393604d828
+lzw runs early=false other ok 32385 4ce90c99d1040af7d85cb8a4244440a2
+lzw runs early=false drop1 ok 100000 ef95216c7e395f001a4c7e393604d828
+lzw runs early=false drop2 ok 100000 ef95216c7e395f001a4c7e393604d828
+lzw runs early=false cut1/8 ok 1653 bc809c96a39e8c326ec3d095650829f6
+lzw runs early=false cut2/8 ok 6786 d83f6c5eac513df566148291f9984607
+lzw runs early=false cut3/8 ok 15400 b757bcd262a50c78777136ec4ca8c8b8
+lzw runs early=false cut7/8 ok 78210 235ab31da2d230fe8f8a254c617177b4
+lzw runs early=false max99999 err a decompressed stream is larger than allowed
+lzw runs early=false max100000 ok 100000 ef95216c7e395f001a4c7e393604d828
+lzw runs early=false max100001 ok 100000 ef95216c7e395f001a4c7e393604d828
+lzw runs early=false max1000 err a decompressed stream is larger than allowed
+lzw runs early=false flip ok 27495 aff1db0581cc9e38f8c7566a3071cb68
+lzw garbage early=true folded 8290 8baffdcd4e9f8c608435d8039e8ed7e3
+lzw garbage early=false folded 8290 8baffdcd4e9f8c608435d8039e8ed7e3
+lzw odd empty early=true ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw odd empty early=false ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw odd one byte early=true ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw odd one byte early=false ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw odd clear clear early=true ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw odd clear clear early=false ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw odd clear end early=true ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw odd clear end early=false ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw odd clear 258 early=true ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw odd clear 258 early=false ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+lzw odd literal then 259 early=true ok 1 0404e85f8dcedb17a7ba313818d51fab
+lzw odd literal then 259 early=false ok 1 0404e85f8dcedb17a7ba313818d51fab
+lzw odd literal zeros early=true ok 3 9976d80cb1f5cc0e3572311e2e383d34
+lzw odd literal zeros early=false ok 3 9976d80cb1f5cc0e3572311e2e383d34
+lzw odd literals early=true ok 4 53f79f2c9f089a1301f990adb70dc48c
+lzw odd literals early=false ok 4 53f79f2c9f089a1301f990adb70dc48c
+lzw filter early=1 ok 240 341d59f1e53a7607eef152f1a922731e
+lzw filter noparms early=1 ok 280 6d016d9725433e057a85bc4b44deab5f
+lzw filter small early=1 err a decompressed stream is larger than allowed
+lzw filter early=0 ok 240 341d59f1e53a7607eef152f1a922731e
+lzw filter noparms early=0 ok 280 6d016d9725433e057a85bc4b44deab5f
+lzw filter small early=0 err a decompressed stream is larger than allowed
+lzw filter default ok 240 341d59f1e53a7607eef152f1a922731e
+pred p=2 colors=1 bpc=1 folded 411 cbb7b0cec101f9a1bd7773758d0aea8a
+pred p=2 colors=1 bpc=2 folded 507 2c0bd1192e9700f1d2d1bb22aba2bd20
+pred p=2 colors=1 bpc=4 folded 511 1bbf216b29203c40f5b54a98cbd45cf3
+pred p=2 colors=1 bpc=8 folded 607 c32efb8f0b4b0206e241f1204405ace9
+pred p=2 colors=1 bpc=16 folded 656 d4c26b23c59cba582b909d9bc3376277
+pred p=2 colors=3 bpc=1 folded 509 4673f90d8ee030f1e6591ebb87db5945
+pred p=2 colors=3 bpc=2 folded 559 52524d3e6e3ef8cc94ea4082df4bcf45
+pred p=2 colors=3 bpc=4 folded 656 9c1f8819c1f855ba4cadf23c4ff17faa
+pred p=2 colors=3 bpc=8 folded 662 6bd7015db9d2deed5a2dbdec5570f929
+pred p=2 colors=3 bpc=16 folded 717 7418151013b86cf5bd9f66a81b94e5c4
+pred p=2 colors=4 bpc=1 folded 511 12534c0d6ace617521ca9f783a92687f
+pred p=2 colors=4 bpc=2 folded 607 8ca52defa67a2007aafd1a177f5308ee
+pred p=2 colors=4 bpc=4 folded 656 5a49b3c8ac87d4f1af14c971de3225cd
+pred p=2 colors=4 bpc=8 folded 666 ef125532a1f78aa31ddbeda47445dfb8
+pred p=2 colors=4 bpc=16 folded 717 a39e549adf58dbee1f1431b77a2cc701
+pred p=10 colors=1 bpc=1 folded 552 8f783c0e3de3c199f1293c712f016efb
+pred p=10 colors=1 bpc=2 folded 554 21a15301c0714c74d2b7a92bd1887b5c
+pred p=10 colors=1 bpc=4 folded 606 731e5f656b4b2823937213e650062ac5
+pred p=10 colors=1 bpc=8 folded 654 f6e878a174a39c59a7b0e3286d4cd96e
+pred p=10 colors=1 bpc=16 folded 657 399a97ef215904e4d75a94ce37963c93
+pred p=10 colors=3 bpc=1 folded 556 fcc08992e1bb1d570f6602ebcc48eec1
+pred p=10 colors=3 bpc=2 folded 654 c70230e023b59e79b6f39a040f96c2d5
+pred p=10 colors=3 bpc=4 folded 656 98a5d8c19c92b8cfa964e67c6379f6de
+pred p=10 colors=3 bpc=8 folded 662 e99732c2e78b6f7176ea4572a1e6bda7
+pred p=10 colors=3 bpc=16 folded 717 db6ed76df7283c6175ec230e445ae18b
+pred p=10 colors=4 bpc=1 folded 606 51a9f48dc058b38fc351adef4fa740b8
+pred p=10 colors=4 bpc=2 folded 654 a550e3e15b1b8c35b81efb5f6b5c91bf
+pred p=10 colors=4 bpc=4 folded 657 1b5c50745b711deed31b679c54ba0dc0
+pred p=10 colors=4 bpc=8 folded 714 e2044a2af9b3138b51387fc7abd39511
+pred p=10 colors=4 bpc=16 folded 717 e61b1d44d9c6abaa85285e53bf1ec0d5
+pred p=11 colors=1 bpc=1 folded 552 e1f854af116316ba747d912c9a514bb1
+pred p=11 colors=1 bpc=2 folded 554 474e86d05c0ee4860b1f11632e0961ff
+pred p=11 colors=1 bpc=4 folded 606 3600a1e294f23d0a6cc3bceb433041d4
+pred p=11 colors=1 bpc=8 folded 654 4320ed1c38b4decc26170c7b3549f5b9
+pred p=11 colors=1 bpc=16 folded 657 69390aa6089be3cb677c8d8c39a90fbf
+pred p=11 colors=3 bpc=1 folded 556 ae208dc77dfd6d837c1c5a3fa7da132e
+pred p=11 colors=3 bpc=2 folded 654 766c6ec7a208bb92b42e0596f8e69ecd
+pred p=11 colors=3 bpc=4 folded 656 e050e806de79b796db5c599e326b8be1
+pred p=11 colors=3 bpc=8 folded 662 c1b197e64229d0bbfe55ad2cca569c8a
+pred p=11 colors=3 bpc=16 folded 717 c64bf2c2d18ea96b48d04fa2aaf21bbe
+pred p=11 colors=4 bpc=1 folded 606 ecd2ea85917c921056c591e3a346fd2d
+pred p=11 colors=4 bpc=2 folded 654 717492e74455a209e005d7467f9c126d
+pred p=11 colors=4 bpc=4 folded 657 fced4254085ed0f33b180fe7215c45d1
+pred p=11 colors=4 bpc=8 folded 714 1c003065d4d2ddfe03eda53e1ddde43f
+pred p=11 colors=4 bpc=16 folded 717 c3aed1dd39dbb02d82bad7e8dd5fabc7
+pred p=12 colors=1 bpc=1 folded 552 3c322124b0e01b9babbe38c5d167b599
+pred p=12 colors=1 bpc=2 folded 554 bc4a2a310fccb69694d3f6172e6b7923
+pred p=12 colors=1 bpc=4 folded 606 559c6aa3b2afe7aaa76c3008b6c2384d
+pred p=12 colors=1 bpc=8 folded 654 6ab9163421c20fbe861153fa40ef25f1
+pred p=12 colors=1 bpc=16 folded 657 fc362e84e15431926477a8cdbfa2cd31
+pred p=12 colors=3 bpc=1 folded 556 790e0005a7c31f32948e2857a85a91f0
+pred p=12 colors=3 bpc=2 folded 654 56d0e4e49d32c826bda95ee6bd9f48c6
+pred p=12 colors=3 bpc=4 folded 656 6362ca689f891ac61cc132268acc6d84
+pred p=12 colors=3 bpc=8 folded 662 ec1fb105ca17c252ebb935e3325064c3
+pred p=12 colors=3 bpc=16 folded 717 853a6f89691c6d16e0ecf7a92129e4e2
+pred p=12 colors=4 bpc=1 folded 606 f092e5087779c727c4cd37068e369165
+pred p=12 colors=4 bpc=2 folded 654 f7633c36268e39e64909372f60a2e6b8
+pred p=12 colors=4 bpc=4 folded 657 1bf49c563f60d35dfeb9afa6e1bd4006
+pred p=12 colors=4 bpc=8 folded 714 e5b8ed14bbd7e73f6adfa811eb62c971
+pred p=12 colors=4 bpc=16 folded 717 cd0a181133d9480d8fb3ba2989308cbd
+pred p=13 colors=1 bpc=1 folded 552 e179ca461f3b791943061d773d7e632b
+pred p=13 colors=1 bpc=2 folded 554 d2f6b41662aa6eff61917c49c600c980
+pred p=13 colors=1 bpc=4 folded 606 937e96e0225e56bc00fd9c23a2dff66b
+pred p=13 colors=1 bpc=8 folded 654 5179a6b50f43a9f5d079ca19d48de1f5
+pred p=13 colors=1 bpc=16 folded 657 f46325ec0935a3247cb4565326ad82b3
+pred p=13 colors=3 bpc=1 folded 556 e0c97e7746be76b806d4f9315bde620c
+pred p=13 colors=3 bpc=2 folded 654 55cfe6aefc5353ec84f1cd3bf8c2d4cc
+pred p=13 colors=3 bpc=4 folded 656 5577631f48324adc24aaa62cfee95109
+pred p=13 colors=3 bpc=8 folded 662 3f897ac37e2cbb182c2cd45f51ec712f
+pred p=13 colors=3 bpc=16 folded 717 d6df9ca2905e3cfb9ec288d1b8ec3662
+pred p=13 colors=4 bpc=1 folded 606 fd75d88b907ad493b826bf75e1942d3c
+pred p=13 colors=4 bpc=2 folded 654 033411690591ba0711652d3917ca152e
+pred p=13 colors=4 bpc=4 folded 657 d6fe465baafb04c14e494f177bfc0aea
+pred p=13 colors=4 bpc=8 folded 714 5796f565de0281fc16c635a73b874e4f
+pred p=13 colors=4 bpc=16 folded 717 a9747250b2e0db03fb2ca0bd8118045c
+pred p=14 colors=1 bpc=1 folded 552 283cdfe11950d28f6da4c805924dae4b
+pred p=14 colors=1 bpc=2 folded 554 d44d89a8593a1cf1f2fccc953d63ce6f
+pred p=14 colors=1 bpc=4 folded 606 6cbbe2fa2645ccb63b8531f88a0d8125
+pred p=14 colors=1 bpc=8 folded 654 5b68b30b81e6ffde88c5d164ca7e583d
+pred p=14 colors=1 bpc=16 folded 657 683b9baf072dfa7b298c60b0ed2b9516
+pred p=14 colors=3 bpc=1 folded 556 bb31a8b668ac29950616d7f79893060a
+pred p=14 colors=3 bpc=2 folded 654 71b62f153bbdcad884a183dedb88b72c
+pred p=14 colors=3 bpc=4 folded 656 ec9b74bb572eb567478ff953b1f93982
+pred p=14 colors=3 bpc=8 folded 662 0832887088d35ce3e41946db127549ea
+pred p=14 colors=3 bpc=16 folded 717 ebf10227a07e6b1c7da5704c3cfe0844
+pred p=14 colors=4 bpc=1 folded 606 13224347b6ce717c71220fda52d78c19
+pred p=14 colors=4 bpc=2 folded 654 a2d88e1c63708a9a69dbb815c09695ac
+pred p=14 colors=4 bpc=4 folded 657 9b8ad1873d918eef06ab28c56acda25b
+pred p=14 colors=4 bpc=8 folded 714 8d4cb36a61bcb47bb2213beb999f8f74
+pred p=14 colors=4 bpc=16 folded 717 5b6593630619b8a7ee11b13dcafd271a
+pred p=15 colors=1 bpc=1 folded 552 038dfb125a5b59d606ff2f9545ca1925
+pred p=15 colors=1 bpc=2 folded 554 ae5c3baf2639f709874bb38528a3dae3
+pred p=15 colors=1 bpc=4 folded 606 897c25ac6cfe8581c2d88c9fcbbe454c
+pred p=15 colors=1 bpc=8 folded 654 5142ec73d302b57022badc704da45878
+pred p=15 colors=1 bpc=16 folded 657 11e159c47e1757611f53c747e0a86f47
+pred p=15 colors=3 bpc=1 folded 556 e99e3022d743212431d33cd6e6c37082
+pred p=15 colors=3 bpc=2 folded 654 daeb4266f64156278d3d5a69fae18473
+pred p=15 colors=3 bpc=4 folded 656 61d321e4339cd62b37e4301152b14f71
+pred p=15 colors=3 bpc=8 folded 662 b96ccb737f34ca0528c890fa402bd445
+pred p=15 colors=3 bpc=16 folded 717 31011a19d891efe9e378941f73440afe
+pred p=15 colors=4 bpc=1 folded 606 b914cc006212ed6c0e0f37f51ce15703
+pred p=15 colors=4 bpc=2 folded 654 9607422d1eaba856cdf062b2c024a4cd
+pred p=15 colors=4 bpc=4 folded 657 97c75380e31f0a1f1a492916b4d802fb
+pred p=15 colors=4 bpc=8 folded 714 d9f050d003d9f77b113e69a9827c3c00
+pred p=15 colors=4 bpc=16 folded 717 641852d882bd84e012009d390176690b
+pred up 112 2a73d37bbccbf5b60d727abec7c67e32
+pred png_up row=1 210 355e30ac2f5c6e2b0e48fdae97adab11
+pred png_up row=2 158 20c6fc0dc9ac8ebee1a08db6e6e836b8
+pred png_up row=7 120 93aed6e5deb615f62c189c57e23ac3ff
+pred png_up row=15 112 2a73d37bbccbf5b60d727abec7c67e32
+pred png_up row=16 112 615766a6ec1ee42e6dba80454ae9f58d
+pred png_up row=200 106 77ea880f8ff49e77e53625523534a836
+pred png_up empty 0 f52a15e9a9b5e89b046f7d15e686fe8c
+pred flate_png_up 1 8 7 ok 62 8165790ec4f2e7c2564a019faf34f4d5
+pred flate_png_up 3 8 5 ok 94 6a7a21d8f89488ee448dc57a2f3a61e8
+pred flate_png_up 1 16 3 ok 101 210484559bb5d9e529d127b7940f46c2
+pred flate_png_up 1 1 11 ok 83 3160d28cff52e8bfb9d052e47caa336f
+pred params p=0 colors=1 bpc=8 columns=3 ok 8 408d114e693b475d2458325b19293b30
+pred params p=1 colors=1 bpc=8 columns=3 ok 8 408d114e693b475d2458325b19293b30
+pred params p=2 colors=1 bpc=7 columns=3 err a stream could not be decoded: predictor with 7 bits per component
+pred params p=2 colors=0 bpc=8 columns=3 err a stream could not be decoded: predictor with no colours or columns
+pred params p=12 colors=1 bpc=7 columns=3 err a stream could not be decoded: predictor with 7 bits per component
+pred params p=12 colors=0 bpc=8 columns=3 err a stream could not be decoded: predictor with no colours or columns
+pred params p=12 colors=1 bpc=8 columns=0 err a stream could not be decoded: predictor with no colours or columns
+pred params p=12 colors=257 bpc=8 columns=3 err a stream could not be decoded: predictor with no colours or columns
+pred params p=12 colors=200 bpc=16 columns=9223372036854775807 err a predictor row is larger than allowed
+pred params p=2 colors=1 bpc=32 columns=3 err a stream could not be decoded: predictor with 32 bits per component
+pred params p=3 colors=1 bpc=8 columns=3 err a stream could not be decoded: unknown predictor 3
+pred params p=5 colors=1 bpc=8 columns=3 err a stream could not be decoded: unknown predictor 5
+pred params p=9 colors=1 bpc=8 columns=3 err a stream could not be decoded: unknown predictor 9
+pred params p=16 colors=1 bpc=8 columns=3 err a stream could not be decoded: unknown predictor 16
+pred params p=-1 colors=1 bpc=8 columns=3 err a stream could not be decoded: unknown predictor -1
+pred flate p=15 colors=3 bpc=8 columns=9 ok 156 67fb56b9c88a803ce8a5ef4abdaae977
+pred flate p=2 colors=3 bpc=8 columns=9 ok 162 4d57e3d271d0d623cf08717fdca30324
+pred flate p=12 colors=1 bpc=16 columns=9 ok 153 dcf7579663cac5c5d1aa686acbc6c568
+pred flate p=2 colors=1 bpc=1 columns=9 ok 162 92853b4ea1483bfeac4eac62a79b548e
+pred flate p=2 colors=3 bpc=16 columns=3 ok 162 cff5ce4f69c02b489e89c1d5334ae7e8
+pred flate negative err a stream could not be decoded: negative /Colors
+rl garbage max=1048576 folded 13069 311b77113ead160f1617b2242ccd7dd6
+rl garbage max=100 folded 15539 b410f0a77f4c1a3368c3426e342d38c9
+rl fixed0 max1048576 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed0 max0 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed0 max1 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed0 max3 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed0 max4 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed0 max254 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed0 max255 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed0 max256 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed0 max257 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed0 max258 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed1 max1048576 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed1 max0 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed1 max1 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed1 max3 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed1 max4 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed1 max254 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed1 max255 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed1 max256 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed1 max257 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed1 max258 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed2 max1048576 ok 6 efc976bae943584f56f1853e722712f6
+rl fixed2 max0 err a decompressed stream is larger than allowed
+rl fixed2 max1 err a decompressed stream is larger than allowed
+rl fixed2 max3 err a decompressed stream is larger than allowed
+rl fixed2 max4 err a decompressed stream is larger than allowed
+rl fixed2 max254 ok 6 efc976bae943584f56f1853e722712f6
+rl fixed2 max255 ok 6 efc976bae943584f56f1853e722712f6
+rl fixed2 max256 ok 6 efc976bae943584f56f1853e722712f6
+rl fixed2 max257 ok 6 efc976bae943584f56f1853e722712f6
+rl fixed2 max258 ok 6 efc976bae943584f56f1853e722712f6
+rl fixed3 max1048576 ok 1 8097ca68b9cc797b677e39a96a805e41
+rl fixed3 max0 err a decompressed stream is larger than allowed
+rl fixed3 max1 ok 1 8097ca68b9cc797b677e39a96a805e41
+rl fixed3 max3 ok 1 8097ca68b9cc797b677e39a96a805e41
+rl fixed3 max4 ok 1 8097ca68b9cc797b677e39a96a805e41
+rl fixed3 max254 ok 1 8097ca68b9cc797b677e39a96a805e41
+rl fixed3 max255 ok 1 8097ca68b9cc797b677e39a96a805e41
+rl fixed3 max256 ok 1 8097ca68b9cc797b677e39a96a805e41
+rl fixed3 max257 ok 1 8097ca68b9cc797b677e39a96a805e41
+rl fixed3 max258 ok 1 8097ca68b9cc797b677e39a96a805e41
+rl fixed4 max1048576 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed4 max0 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed4 max1 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed4 max3 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed4 max4 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed4 max254 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed4 max255 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed4 max256 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed4 max257 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed4 max258 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed5 max1048576 ok 384 abb2d916e502b8ce0fbd6055cea47195
+rl fixed5 max0 err a decompressed stream is larger than allowed
+rl fixed5 max1 err a decompressed stream is larger than allowed
+rl fixed5 max3 err a decompressed stream is larger than allowed
+rl fixed5 max4 err a decompressed stream is larger than allowed
+rl fixed5 max254 err a decompressed stream is larger than allowed
+rl fixed5 max255 err a decompressed stream is larger than allowed
+rl fixed5 max256 err a decompressed stream is larger than allowed
+rl fixed5 max257 err a decompressed stream is larger than allowed
+rl fixed5 max258 err a decompressed stream is larger than allowed
+rl fixed6 max1048576 ok 3 2018a11aa042edceb2699747e79d87c6
+rl fixed6 max0 err a decompressed stream is larger than allowed
+rl fixed6 max1 err a decompressed stream is larger than allowed
+rl fixed6 max3 ok 3 2018a11aa042edceb2699747e79d87c6
+rl fixed6 max4 ok 3 2018a11aa042edceb2699747e79d87c6
+rl fixed6 max254 ok 3 2018a11aa042edceb2699747e79d87c6
+rl fixed6 max255 ok 3 2018a11aa042edceb2699747e79d87c6
+rl fixed6 max256 ok 3 2018a11aa042edceb2699747e79d87c6
+rl fixed6 max257 ok 3 2018a11aa042edceb2699747e79d87c6
+rl fixed6 max258 ok 3 2018a11aa042edceb2699747e79d87c6
+rl fixed7 max1048576 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed7 max0 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed7 max1 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed7 max3 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed7 max4 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed7 max254 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed7 max255 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed7 max256 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed7 max257 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl fixed7 max258 ok 0 f52a15e9a9b5e89b046f7d15e686fe8c
+rl encode 5184 1853a3e6b66ae5ef70feaf4d5ee805a9
+rl roundtrip max4999 err a decompressed stream is larger than allowed
+rl filter max4999 err a decompressed stream is larger than allowed
+rl roundtrip max5000 ok 5000 7b5843c0cd2a9bc7f7c1d8c61c8bbe53
+rl filter max5000 ok 5000 7b5843c0cd2a9bc7f7c1d8c61c8bbe53
+rl roundtrip max5001 ok 5000 7b5843c0cd2a9bc7f7c1d8c61c8bbe53
+rl filter max5001 ok 5000 7b5843c0cd2a9bc7f7c1d8c61c8bbe53
