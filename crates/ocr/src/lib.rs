@@ -13,6 +13,7 @@
 
 mod error;
 pub mod model;
+pub mod net;
 
 pub use error::{Error, Result};
 pub use model::Model;

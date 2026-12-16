@@ -147,6 +147,47 @@ scale is `max |weight| / 127` for its row, so the real weight is
 `w * scale`; the engine keeps `scale / 127` so that, with inputs quantised
 as `round(x * 127)`, an output is `(sum(w * x_q) + bias * 127) * scale / 127`.
 
+## Network inference (`net`)
+
+A [`Tensor`] is a `width x height` grid of `depth` features, int8 or float,
+stored timestep-major (`t = y * width + x`). A line image becomes a
+`W x H x 1` tensor: the line's black and white levels are the 25th
+percentile of the middle row's local minima and the 75th percentile of its
+local maxima (interpolated as the format's training code does), each pixel
+maps to `(p - black) / ((white - black) / 2) - 1`, and in int mode that is
+scaled by 128, rounded and clipped to ±127.
+
+Layers, as the format defines them:
+
+- `Convolve` stacks the neighbourhood, x outer and y inner, zeros outside.
+- `Maxpool`/`Reconfig` reduce by whole rectangles (`W / x`, `H / y`,
+  rounding down; the remainder is dropped).
+- Fully connected: `out = act(W x + b)`. In int mode the product is
+  `(sum(w_i8 * x_i8) + b_i8 * 127) * scale / 127` in 32-bit integers, and
+  every output except a softmax is quantised back to int8 as
+  `round(127 x)` clipped to ±127.
+- LSTM, per timestep along x (rows restart with zero state): the gate input
+  is `[x, softmax feedback, previous output, (row-above output)]`,
+  quantised in int mode; cell input `tanh`, gates logistic;
+  `c = c * f (+ c_above * f_y when f_y > f, 2-D only) + tanh_in * i`,
+  clipped to ±100; `h = tanh(c) * o`. `SummLSTM` keeps only each row's last
+  output; softmax LSTMs run their output layer on `h` and feed the result
+  (or its arg-max in binary) back.
+- `RTLReversed`/`TTBReversed`/`XYTranspose` reverse or transpose the input,
+  run the inner layer and undo it on the output; parallel layers concatenate
+  their outputs in order.
+- tanh and logistic use 4096-entry tables (256 per unit) with linear
+  interpolation and saturate past 16, as the format's own engine does;
+  softmax clips exponents at -86.
+
+Speed: the inner loop is an int8 dot product with sixteen 32-bit lanes,
+which compilers vectorise. On one core of the development machine (x86-64,
+baseline SSE2) a network the size of the largest shipped ones
+(`Ct3,3,16 Mp3,3 Lfys64 Lfx96 Lrx96 Lfx512 O1c111`) takes about 150 ms for a
+1200-pixel-wide line (400 timesteps) with `opt-level = 3`, and about three
+times as long at `opt-level = "s"`, which is why the workspace builds this
+crate at level 3. 80% of the time is the 512-cell LSTM.
+
 ## Limits on hostile input
 
 Every count and size is checked before allocating: at most 1000 container
@@ -168,5 +209,12 @@ float networks shaped like the real ones (convolution, pooling, a summarising
 LSTM over y, forward and reversed LSTMs, softmax), inline and separate
 character sets and recoders, gzip, the older weight layout, training data,
 numbered layer types and learning rates, a big-endian container, and
-malformed input. The remaining parts add their own tests and an ignored
-end-to-end test that reads real files from `TOOLS_OCR_TESSDATA`.
+malformed input.
+
+The forward pass is checked against plainly written reference arithmetic
+in the tests (exact `tanh`/logistic in f64): a softmax layer by hand, an
+int8 tanh layer, float and int8 LSTMs, a summarising LSTM over y, reversed
+and bidirectional LSTMs, a 2-D LSTM, softmax-feedback LSTMs (full and
+binary), convolution, pooling and stacking by hand, the input levels, and a
+whole synthetic model in int and float form agreeing within 0.05. An
+ignored test times a network of the shipped size.

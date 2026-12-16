@@ -18,3 +18,8 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# The recognition network's inner loops only vectorise at full optimisation
+# (about three times faster than at "s").
+[profile.release.package.tools-ocr]
+opt-level = 3
