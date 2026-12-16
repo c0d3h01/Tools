@@ -1,18 +1,17 @@
 # Tools
 
-Free, open-source PDF and image tools that run in your browser. Merge, split, compress, convert, watermark, redact, OCR and ask questions of your documents, and shrink, resize, crop or clean your photos, without uploading anything.
+Free, open-source PDF and image tools that run in your browser. Merge, split, compress, convert, watermark, redact and OCR your documents, and shrink, resize, crop or clean your photos, without uploading anything.
 
 **Use it at https://tools.harshalsawant.com.** No account, no ads, no tracking.
 
 ## Your files stay on your device
 
-49 of the 53 tools run entirely in your browser tab. The file is read into the tab's memory, processed there and handed back as a download. Nothing is sent anywhere.
+49 of the 50 tools run entirely in your browser tab. The file is read into the tab's memory, processed there and handed back as a download. Nothing is sent anywhere.
 
-Four tools need a service, and only send what they must:
+One tool needs a service, and only sends what it must:
 
 | Tool | What is sent | Where |
 | --- | --- | --- |
-| Summarise, Translate, Ask a PDF | Extracted text only, never the file. Ask a PDF sends just the passages that match your question. | Cloudflare Workers AI |
 | HTML to PDF from a web address, or in high-fidelity mode | The address or the HTML | Cloudflare Browser Run |
 
 OCR language data is served from this site, so OCR also stays on the device.
@@ -30,7 +29,6 @@ The full details are in the [privacy policy](https://tools.harshalsawant.com/pri
 | Optimise | Compress, repair, OCR, PDF/A, flatten |
 | Security | Protect with AES-256, unlock, redact, compare |
 | Files & data | Checksums (SHA-256, SHA-1, SHA-512, MD5, CRC32) with verify and compare, make or open a ZIP, Base64 encode and decode, format and validate JSON, CSV to JSON, JSON to CSV, QR codes |
-| AI | Summarise, translate, ask a PDF |
 
 ## Contributing
 
@@ -44,7 +42,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md). How the code fits together is in 
 
 ## Run your own copy
 
-Tools is a static Astro site with a small Cloudflare Worker for the AI and web-capture tools. You need Node 22.
+Tools is a static Astro site with a small Cloudflare Worker for web capture. You need Node 22.
 
 ```sh
 npm install

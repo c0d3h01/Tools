@@ -15,7 +15,6 @@ Pick the group a person would look in first, not the one that matches the code:
 | Optimize | Making a PDF smaller, sturdier or searchable |
 | Secure | Locking, unlocking, redacting, comparing |
 | Files & data | Any file: checksums, archives, encodings, data formats, QR codes |
-| Read & ask | Understanding the content, with AI |
 
 If a tool fits two, choose the one whose name a non-technical person would say out loud ("I need to make this photo smaller" → Images).
 
@@ -78,7 +77,7 @@ Rules:
 - Throw `invalid("...")` or `new ToolError(code, "...")` with a sentence that tells the person what to do.
 - Use `bundle(outputs, zipName)` when there can be several files.
 - Name outputs with `named(input, "suffix", ext)` so downloads read well.
-- Never send file contents anywhere. If a tool must, set `runtime: "ai"` or `"cloud"` and update `src/pages/privacy.md` and the README table.
+- Never send file contents anywhere. If a tool must, set `runtime: "cloud"` and update `src/pages/privacy.md` and the README table.
 
 ## 4. Test it
 

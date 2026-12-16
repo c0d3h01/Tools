@@ -119,7 +119,7 @@ Never put a translucent surface on another one.
 
 ### Tool list (`ToolIndex.astro`)
 
-- **Anatomy:** a filter field, then one section per group (title and count), then rows. A row is an icon, the tool name, a one-line tagline and an optional `AI` or `Web` tag.
+- **Anatomy:** a filter field, then one section per group (title and count), then rows. A row is an icon, the tool name, a one-line tagline and an optional `Web` tag.
 - **Keyboard:** `/` focuses search; in the filter, ↑ and ↓ move the active row, Enter opens it, Esc clears the filter.
 - **Rule:** rows have no box, border or shadow. The sliding highlight is the only hover state.
 

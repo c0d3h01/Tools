@@ -83,11 +83,10 @@ Keep helpers pure where possible. Pure code runs in Vitest under Node; anything 
 
 `worker/index.ts` is the Cloudflare Worker. It serves the static build and handles:
 
-- `/api/ai/summarize`, `/api/ai/translate`, `/api/ai/chat`: Workers AI. Only extracted text is sent, never the file.
 - `/api/render/pdf`: HTML to PDF through Browser Run, for web addresses and high-fidelity mode.
 - `/api/health`.
 
-`worker/guard.ts` checks the request origin, applies per-client rate limits and caps request sizes. The site works without the Worker: AI tools fall back to on-device summaries or report that the service is unavailable.
+`worker/guard.ts` checks the request origin, applies per-client rate limits and caps request sizes. The site works without the Worker: HTML to PDF still typesets uploaded HTML on the device and reports that web capture is unavailable.
 
 ## Styling
 
