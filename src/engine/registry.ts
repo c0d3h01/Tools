@@ -1,7 +1,7 @@
 import type { ToolRun } from "./types";
 
 /*
- * Where each tool runs. "worker" tools use only pdf-lib, fflate, qpdf and
+ * Where each tool runs. "worker" tools use only Tools' Rust core, pdf-lib, qpdf and
  * OffscreenCanvas, so they run in a dedicated Web Worker and never block
  * the page. "main" tools need pdf.js rendering, tesseract.js, DOMParser or
  * the network, so they run on the main thread (pdf.js and tesseract still

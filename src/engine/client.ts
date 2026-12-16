@@ -1,3 +1,4 @@
+import { loadCore } from "./core";
 import { ToolError, deserializeError } from "./errors";
 import { MAIN_TOOLS, WORKER_TOOLS } from "./registry";
 import type { InputFile, Progress, ToolOptions, ToolResult } from "./types";
@@ -64,7 +65,7 @@ export async function runTool(tool: string, files: InputFile[], options: ToolOpt
   }
   const load = MAIN_TOOLS[tool] ?? WORKER_TOOLS[tool];
   if (!load) throw new ToolError("unsupported", `Unknown tool “${tool}”.`);
-  const fn = await load();
+  const [fn] = await Promise.all([load(), loadCore()]);
   const controller = new AbortController();
   run.signal?.addEventListener("abort", () => controller.abort(), { once: true });
   try {

@@ -10,7 +10,7 @@ Tools is a static Astro site with Svelte islands. All document and image work ha
  pages, search, palette ──► ToolRunner.svelte ┘
                                 │
                      src/engine/client.ts
-                       ├── Web Worker (worker.ts): Tools core (Rust), pdf-lib, fflate, qpdf, OffscreenCanvas
+                       ├── Web Worker (worker.ts): Tools core (Rust), pdf-lib, qpdf, OffscreenCanvas
                        └── main thread: pdf.js, tesseract.js, DOMParser, fetch to /api
 ```
 
@@ -47,9 +47,9 @@ Errors are `ToolError`s with a stable `code` and a message written for the perso
 
 The tool logic is moving into Tools' own Rust library, built to WebAssembly in the separate `tools-core` repository. Its build is committed here in `vendor/tools-core/` (`tools-core.wasm`, a small JavaScript bridge, its types, `manifest.json` with the source commit and checksum, and the licence). `npm run vendor` copies the `.wasm` to `/vendor/tools-core/`.
 
-`src/engine/core.ts` loads it: a tool awaits `loadCore()` once, then calls `core(op, args)` synchronously. Arguments and answers are plain values, strings, numbers, lists, maps and byte arrays. A failure throws a `CoreError` with a stable `kind` (such as `json_syntax` or `base64_character`) and details; the tool turns it into a `ToolError` with words for the person. Vitest loads the committed build in `tests/unit/setup.ts`.
+`src/engine/core.ts` loads it. The worker and the main-thread runner await `loadCore()` before every tool, so engine code (such as `bundle()`) can call `core(op, args)` synchronously. Arguments and answers are plain values, strings, numbers, lists, maps and byte arrays. A failure throws a `CoreError` with a stable `kind` (such as `json_syntax` or `base64_character`) and details; the tool turns it into a `ToolError` with words for the person. Vitest loads the committed build in `tests/unit/setup.ts`.
 
-Today the core does Base64, file sniffing, JSON formatting, CSV and JSON conversion, ICO packing, image sizes, trimming, quarter turns and flips, transparency checks and lossless metadata removal. The browser still decodes, draws and encodes images.
+Today the core does Base64, file sniffing, JSON formatting, CSV and JSON conversion, ICO packing, ZIP building and unpacking (`util/zip.ts`, used by `bundle()`, the ZIP tools and the Office readers and writers), image sizes, trimming, quarter turns and flips, transparency checks and lossless metadata removal. The browser still decodes, draws and encodes images.
 
 To update it, copy the five files from the `dist` branch of `tools-core` into `vendor/tools-core/` and run the tests; the unit tests check the `.wasm` against its manifest.
 

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { zipSync } from "fflate";
 import { encode as encodeQr } from "uqr";
 import { crc32, digestHex, md5, parseExpected } from "~/engine/util/hash";
 import { buildIco, contrastRatio, fromBase64, sniffFile, toBase64 } from "~/engine/util/data";
@@ -7,6 +6,7 @@ import { csvCell } from "~/engine/util/files";
 import { CoreError } from "~/engine/core";
 import { base64, csvToJson, formatJson, hashFile, jsonToCsv, qrSvg, unzipFile, zipFiles } from "~/engine/tools/data";
 import type { InputFile, ToolContext } from "~/engine/types";
+import { zipOf } from "./helpers";
 
 const ctx: ToolContext = { progress: () => {}, signal: new AbortController().signal, assets: {} };
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -169,7 +169,7 @@ describe("ZIP", () => {
     expect(z.files[0]!.name).toBe("bundle.zip");
     const u = await unzipFile([f("bundle.zip", z.files[0]!.bytes, "application/zip")], {}, ctx);
     expect(u.files.map((x) => x.name).sort()).toEqual(["a-2.txt", "a.txt", "photo.jpg"]);
-    const nested = zipSync({ "docs/readme.md": enc("# Hi"), "__MACOSX/._readme.md": enc("x"), "docs/": new Uint8Array() });
+    const nested = zipOf({ "docs/readme.md": "# Hi", "__MACOSX/._readme.md": "x", "docs/.DS_Store": "x" });
     const n = await unzipFile([f("n.zip", nested)], {}, ctx);
     expect(n.files.map((x) => x.name)).toEqual(["readme.md"]);
     await expect(unzipFile([f("x.zip", enc("not a zip"))], {}, ctx)).rejects.toThrow(/not a ZIP/);

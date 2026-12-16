@@ -11,7 +11,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { strToU8, zipSync } from "fflate";
+import { call as core, init as initCore } from "../../vendor/tools-core/tools-core.js";
 import { createCanvas } from "@napi-rs/canvas";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
@@ -23,8 +23,15 @@ const only = process.argv.slice(2);
 
 /* ------------------------------------------------------------- fixtures */
 
+/** Builds a ZIP with Tools' own Rust core, deflating every entry. */
+function zipText(files) {
+  const entries = Object.entries(files).map(([name, text]) => ({ name, bytes: new TextEncoder().encode(text), level: 6 }));
+  return core("zip.build", { entries });
+}
+
 async function fixtures() {
   await mkdir(out, { recursive: true });
+  await initCore(await readFile(join(root, "vendor", "tools-core", "tools-core.wasm")));
   const csv = join(out, "sample.csv");
   await writeFile(csv, "Item,Qty,Price\nPaper,10,4.50\nInk,2,19.99\nStaples,100,0.02\n");
   const html = join(out, "sample.html");
@@ -33,12 +40,12 @@ async function fixtures() {
   const sheet = `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Region</t></is></c><c r="B1" t="inlineStr"><is><t>Sales</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>North</t></is></c><c r="B2"><v>1200.5</v></c></row></sheetData></worksheet>`;
   await writeFile(
     xlsx,
-    zipSync({
-      "[Content_Types].xml": strToU8(`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`),
-      "_rels/.rels": strToU8(`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
-      "xl/workbook.xml": strToU8(`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sales" sheetId="1" r:id="rId1"/></sheets></workbook>`),
-      "xl/_rels/workbook.xml.rels": strToU8(`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`),
-      "xl/worksheets/sheet1.xml": strToU8(sheet),
+    zipText({
+      "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`,
+      "_rels/.rels": `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+      "xl/workbook.xml": `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sales" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      "xl/_rels/workbook.xml.rels": `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
+      "xl/worksheets/sheet1.xml": sheet,
     }),
   );
   // An image-only page, like a scan, so OCR has something to recognise.
@@ -89,7 +96,7 @@ async function fixtures() {
   const json = join(out, "records.json");
   await writeFile(json, JSON.stringify([{ name: "Ada", address: { city: "London" } }, { name: "Grace", address: { city: "New York" } }]));
   const zip = join(out, "bundle.zip");
-  await writeFile(zip, zipSync({ "notes/readme.txt": strToU8("Hello from a ZIP"), "data.json": strToU8('{"ok":true}') }));
+  await writeFile(zip, zipText({ "notes/readme.txt": "Hello from a ZIP", "data.json": '{"ok":true}' }));
   const b64 = join(out, "hello-base64.txt");
   await writeFile(b64, Buffer.from("%PDF-1.4 not really a pdf").toString("base64"));
   return { scan, photo, csv, html, xlsx, jpg, json, zip, b64 };

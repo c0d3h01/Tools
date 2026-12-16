@@ -1,4 +1,5 @@
 import { CoreError, call, init, ready, type CoreValue } from "../../vendor/tools-core/tools-core.js";
+import { ToolError } from "./errors";
 
 /*
  * Tools' own core, written in Rust and compiled to WebAssembly (the
@@ -24,7 +25,10 @@ export function setCoreSource(fn: () => Source) {
 
 /** Loads the core once. Every tool that uses it awaits this first. */
 export function loadCore(): Promise<void> {
-  return ready() ? Promise.resolve() : init(source());
+  if (ready()) return Promise.resolve();
+  return init(source()).catch(() => {
+    throw new ToolError("network", "Tools couldn't load its engine. Check your connection, then reload the page and try again.");
+  });
 }
 
 /** Runs one core operation. Errors come back as `CoreError`s with a stable `kind`. */

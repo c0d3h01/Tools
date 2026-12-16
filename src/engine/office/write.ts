@@ -1,5 +1,5 @@
-import { strToU8, zipSync } from "fflate";
 import { escapeXml } from "../util/xml";
+import { zipBytes } from "../util/zip";
 import { columnName } from "./xlsx";
 
 /*
@@ -12,9 +12,8 @@ const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships
 const PKG_REL = "http://schemas.openxmlformats.org/package/2006/relationships";
 
 function zip(files: Record<string, string | Uint8Array>): Uint8Array {
-  const entries: Record<string, [Uint8Array, { level: 0 | 6 }]> = {};
-  for (const [k, v] of Object.entries(files)) entries[k] = [typeof v === "string" ? strToU8(v) : v, { level: typeof v === "string" ? 6 : 0 }];
-  return zipSync(entries);
+  const utf8 = new TextEncoder();
+  return zipBytes(Object.entries(files).map(([name, v]) => (typeof v === "string" ? { name, bytes: utf8.encode(v), level: 6 } : { name, bytes: v, level: 0 })));
 }
 
 function rels(list: { id: string; type: string; target: string }[]) {
