@@ -7,9 +7,11 @@ describe("Tools core", () => {
   it("is the build its manifest describes", () => {
     const dir = new URL("../../vendor/tools-core/", import.meta.url);
     const manifest = JSON.parse(readFileSync(new URL("manifest.json", dir), "utf8"));
-    const wasm = readFileSync(new URL(manifest.wasm.file, dir));
-    expect(wasm.length).toBe(manifest.wasm.bytes);
-    expect(createHash("sha256").update(wasm).digest("hex")).toBe(manifest.wasm.sha256);
+    for (const entry of [manifest.wasm, manifest.pdf]) {
+      const wasm = readFileSync(new URL(entry.file, dir));
+      expect(wasm.length).toBe(entry.bytes);
+      expect(createHash("sha256").update(wasm).digest("hex")).toBe(entry.sha256);
+    }
     expect(core("version")).toBe(manifest.version);
   });
 

@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
-  "commit": "0df866bc6fdf3684c50913e8e1a8d3f62e49c664",
+  "commit": "6f89873fd54220c965de3d8676930a9ad9380d96",
   "wasm": {
     "file": "tools-core.wasm",
     "bytes": 631908,
@@ -8,7 +8,7 @@
   },
   "pdf": {
     "file": "tools-core-pdf.wasm",
-    "bytes": 884862,
-    "sha256": "233fbb2c5e38882eed3da2e85257117053945e71244a4fe705171e338c2edf11"
+    "bytes": 905597,
+    "sha256": "f313863d98710c3ac8f7826c3ed5b7448239186567ea75937cb7bc9c90dcc2a4"
   }
 }
