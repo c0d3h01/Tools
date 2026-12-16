@@ -74,7 +74,9 @@ version = "0.1.0"
 dependencies = [
  "tools-data",
  "tools-image",
+ "tools-png",
  "tools-qr",
+ "tools-tiff",
  "tools-zip",
 ]
 

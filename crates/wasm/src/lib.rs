@@ -4,6 +4,7 @@
 
 pub mod abi;
 pub mod ops;
+mod ops_codec;
 mod ops_image;
 mod ops_qr;
 mod ops_zip;

@@ -13,5 +13,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 tools-data = { path = "../data" }
 tools-image = { path = "../image" }
+tools-png = { path = "../png" }
 tools-qr = { path = "../qr" }
+tools-tiff = { path = "../tiff" }
 tools-zip = { path = "../zip" }

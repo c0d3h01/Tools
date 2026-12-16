@@ -143,20 +143,6 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
                 bg,
             )))
         }
-        "image.quantize" => {
-            let colours = num(args, "colors").unwrap_or(256.0).clamp(1.0, 256.0) as usize;
-            let q = pixels::quantize(&image(args)?, colours);
-            Ok(Value::map([
-                ("palette", Value::Bytes(q.palette.concat())),
-                ("indices", Value::Bytes(q.indices)),
-                ("width", Value::Num(q.width.into())),
-                ("height", Value::Num(q.height.into())),
-            ]))
-        }
-        "image.pngColors" => Ok(Value::Num(
-            pixels::png_colors_for_quality(num(args, "quality").unwrap_or(0.8)).into(),
-        )),
-
         "image.stripMetadata" => {
             let bytes = args
                 .get("bytes")

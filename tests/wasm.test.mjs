@@ -54,3 +54,13 @@ test("QR codes encode with a quiet zone", async () => {
   assert.equal(qr.modules[2 * qr.size + 2], 1);
   assert.throws(() => call("qr.encode", { text: "a".repeat(3000), ecc: "H" }), (e) => e.kind === "qr_too_long");
 });
+
+test("PNG encodes losslessly or to a palette", async () => {
+  await init(await readFile(wasm));
+  const data = new Uint8Array(8 * 8 * 4).map((_, i) => (i % 4 === 3 ? 255 : (i * 7) & 255));
+  const png = call("png.encode", { width: 8, height: 8, data });
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  const small = call("png.encode", { width: 8, height: 8, data, colors: 2 });
+  assert.ok(small.length <= png.length);
+  assert.throws(() => call("tiff.decode", { bytes: new Uint8Array([1, 2, 3]) }), (e) => e.kind === "unsupported");
+});

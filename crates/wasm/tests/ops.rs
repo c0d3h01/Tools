@@ -195,3 +195,67 @@ fn encodes_qr_codes() {
         "bad_request"
     );
 }
+
+fn rgba_args(width: u32, height: u32, data: &[u8]) -> Vec<(&'static str, Value)> {
+    vec![
+        ("width", Value::Num(width.into())),
+        ("height", Value::Num(height.into())),
+        ("data", Value::Bytes(data.to_vec())),
+    ]
+}
+
+#[test]
+fn encodes_png_and_decodes_tiff() {
+    // A 16×16 gradient with a transparent bottom half.
+    let (w, h) = (16u32, 16u32);
+    let mut px = Vec::new();
+    for y in 0..h {
+        for x in 0..w {
+            px.extend_from_slice(&[(x * 16) as u8, (y * 16) as u8, 128, if y < 8 { 255 } else { 0 }]);
+        }
+    }
+    let decode = |png: &[u8]| {
+        let d = tools_png::decode(png, &tools_png::DecodeOptions::default()).unwrap();
+        d.pixels.as_u8().unwrap().to_vec()
+    };
+
+    let lossless = ok("png.encode", Value::map(rgba_args(w, h, &px)));
+    let back = decode(lossless.as_bytes().unwrap());
+    // Fully transparent pixels may lose their colour; visible ones must match.
+    for (a, b) in px.chunks_exact(4).zip(back.chunks_exact(4)) {
+        assert_eq!(a[3], b[3]);
+        if a[3] == 255 {
+            assert_eq!(a, b);
+        }
+    }
+
+    let mut args = rgba_args(w, h, &px);
+    args.push(("colors", Value::Num(4.0)));
+    let lossy = ok("png.encode", Value::map(args));
+    let back = decode(lossy.as_bytes().unwrap());
+    let mut colours: Vec<&[u8]> = back.chunks_exact(4).collect();
+    colours.sort_unstable();
+    colours.dedup();
+    assert!(colours.len() <= 4, "{} colours", colours.len());
+    assert!(back.chunks_exact(4).skip(8 * 16).all(|p| p[3] == 0));
+
+    assert_eq!(err_kind("png.encode", Value::map(rgba_args(2, 2, &[0; 3]))), "bad_request");
+
+    let tiff = tools_tiff::write_tiff(
+        &[tools_tiff::PageToWrite {
+            width: w,
+            height: h,
+            pixels: tools_tiff::PixelData::Rgba8(&px),
+            resolution: None,
+        }],
+        &tools_tiff::WriteOptions::default(),
+    )
+    .unwrap();
+    let img = ok("tiff.decode", Value::map([("bytes", Value::Bytes(tiff))]));
+    assert_eq!(img.get("width"), Some(&Value::Num(16.0)));
+    assert_eq!(img.get("data").and_then(Value::as_bytes), Some(px.as_slice()));
+    assert_eq!(
+        err_kind("tiff.decode", Value::map([("bytes", Value::Bytes(b"II*\0junk".to_vec()))])),
+        "unsupported"
+    );
+}
