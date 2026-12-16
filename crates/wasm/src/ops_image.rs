@@ -182,6 +182,17 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
                 ),
             ]))
         }
+        "image.readExif" => {
+            let bytes = args
+                .get("bytes")
+                .and_then(Value::as_bytes)
+                .ok_or_else(|| bad("`bytes` must be bytes."))?;
+            let e = metadata::read_exif(bytes);
+            Ok(Value::map([
+                ("orientation", Value::Num(e.orientation.into())),
+                ("gps", Value::Bool(e.gps)),
+            ]))
+        }
         "image.orientationSegment" => Ok(Value::Bytes(metadata::orientation_segment(
             num(args, "orientation").unwrap_or(1.0) as u16
         ))),

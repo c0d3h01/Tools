@@ -103,4 +103,12 @@ fn image_operations() {
         err_kind("image.stripMetadata", Value::map([("bytes", Value::Bytes(b"GIF89a".to_vec()))])),
         "unsupported"
     );
+
+    // Little-endian TIFF, one entry: orientation 6.
+    let tiff = vec![
+        0x49, 0x49, 0x2a, 0, 8, 0, 0, 0, 1, 0, 0x12, 0x01, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0,
+    ];
+    let v = ok("image.readExif", Value::map([("bytes", Value::Bytes(tiff))]));
+    assert_eq!(v.get("orientation"), Some(&Value::Num(6.0)));
+    assert_eq!(v.get("gps"), Some(&Value::Bool(false)));
 }
