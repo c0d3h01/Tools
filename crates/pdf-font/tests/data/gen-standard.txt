@@ -1,0 +1,6 @@
+Helvetica plain text
+Helvetica bold text
+Times italic text
+Courier fixed text
+
+
