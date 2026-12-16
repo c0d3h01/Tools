@@ -7,6 +7,10 @@ name = "tools-data"
 version = "0.1.0"
 
 [[package]]
+name = "tools-image"
+version = "0.1.0"
+
+[[package]]
 name = "tools-wasm"
 version = "0.1.0"
 dependencies = [
