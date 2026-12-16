@@ -19,6 +19,10 @@ name = "tools-image"
 version = "0.1.0"
 
 [[package]]
+name = "tools-jpeg"
+version = "0.1.0"
+
+[[package]]
 name = "tools-png"
 version = "0.1.0"
 dependencies = [
