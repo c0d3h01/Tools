@@ -72,6 +72,7 @@ dependencies = [
 name = "tools-wasm"
 version = "0.1.0"
 dependencies = [
+ "tools-crypto",
  "tools-data",
  "tools-image",
  "tools-qr",

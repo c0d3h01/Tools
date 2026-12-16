@@ -168,6 +168,33 @@ fn builds_and_extracts_zip_archives() {
 }
 
 #[test]
+fn computes_checksums() {
+    let hex = |algo: &str, data: &[u8]| {
+        ok(
+            "hash.digest",
+            Value::map([("algo", Value::str(algo)), ("bytes", Value::Bytes(data.to_vec()))]),
+        )
+        .as_str()
+        .unwrap()
+        .to_string()
+    };
+    assert_eq!(hex("crc32", b"123456789"), "cbf43926");
+    assert_eq!(hex("md5", b""), "d41d8cd98f00b204e9800998ecf8427e");
+    assert_eq!(hex("SHA-1", b"abc"), "a9993e364706816aba3e25717850c26c9cd0d89d");
+    assert_eq!(
+        hex("sha256", b"abc"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
+    assert_eq!(
+        err_kind(
+            "hash.digest",
+            Value::map([("algo", Value::str("sha3")), ("bytes", Value::Bytes(vec![]))])
+        ),
+        "bad_request"
+    );
+}
+
+#[test]
 fn encodes_qr_codes() {
     let v = ok(
         "qr.encode",
