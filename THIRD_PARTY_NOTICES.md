@@ -13,6 +13,12 @@ packages and embedded into PDFs that contain non-Latin text: Noto Sans, Noto
 Sans Devanagari, Noto Sans Arabic, Noto Sans SC, Noto Sans JP and Noto Sans KR.
 Copyright 2022 The Noto Project Authors (https://github.com/notofonts).
 
+Liberation Sans, Liberation Serif and Liberation Mono 2.1.5 are committed in
+`vendor/fonts/liberation/` (licence text alongside) and copied to
+`public/vendor/fonts/liberation/`. Tools draws PDF pages with them when a PDF
+uses a font it doesn't embed. Digitized data copyright (c) 2010 Google
+Corporation; copyright (c) 2012 Red Hat, Inc. (https://github.com/liberationfonts).
+
 ## Engine libraries (run in the browser)
 
 | Component | Version | License | Source |

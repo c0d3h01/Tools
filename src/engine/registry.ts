@@ -3,9 +3,10 @@ import type { ToolRun } from "./types";
 /*
  * Where each tool runs. "worker" tools use only Tools' Rust core, pdf-lib, qpdf and
  * OffscreenCanvas, so they run in a dedicated Web Worker and never block
- * the page. "main" tools need pdf.js rendering, tesseract.js, DOMParser or
- * the network, so they run on the main thread (pdf.js and tesseract still
- * do their heavy lifting in their own workers).
+ * the page; that includes tools that only draw PDF pages, which the core
+ * does. "main" tools need pdf.js text, tesseract.js, DOMParser or the
+ * network, so they run on the main thread (pdf.js and tesseract still do
+ * their heavy lifting in their own workers).
  */
 
 type Loader = () => Promise<ToolRun>;
@@ -49,15 +50,15 @@ export const WORKER_TOOLS: Record<string, Loader> = {
   "csv-to-json": () => import("./tools/data").then((m) => m.csvToJson),
   "json-to-csv": () => import("./tools/data").then((m) => m.jsonToCsv),
   "qr-code": () => import("./tools/data").then((m) => m.qrCode),
+  pdfa: () => import("./tools/raster").then((m) => m.pdfa),
+  flatten: () => import("./tools/raster").then((m) => m.flatten),
+  "pdf-to-jpg": () => import("./tools/convert").then((m) => m.pdfToJpg),
 };
 
 export const MAIN_TOOLS: Record<string, Loader> = {
   ocr: () => import("./tools/recognize").then((m) => m.ocr),
   redact: () => import("./tools/recognize").then((m) => m.redact),
   compare: () => import("./tools/recognize").then((m) => m.compare),
-  pdfa: () => import("./tools/raster").then((m) => m.pdfa),
-  flatten: () => import("./tools/raster").then((m) => m.flatten),
-  "pdf-to-jpg": () => import("./tools/convert").then((m) => m.pdfToJpg),
   "pdf-to-word": () => import("./tools/convert").then((m) => m.pdfToWord),
   "pdf-to-powerpoint": () => import("./tools/convert").then((m) => m.pdfToPowerpoint),
   "pdf-to-excel": () => import("./tools/convert").then((m) => m.pdfToExcel),

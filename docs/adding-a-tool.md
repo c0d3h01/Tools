@@ -71,7 +71,7 @@ export const grayscalePdf: ToolRun = async ([f], options, ctx) => {
 };
 ```
 
-Then register it in `src/engine/registry.ts`: `WORKER_TOOLS` if it only needs Tools' Rust core, pdf-lib, qpdf or OffscreenCanvas; `MAIN_TOOLS` if it needs pdf.js rendering, tesseract, `DOMParser` or the network.
+Then register it in `src/engine/registry.ts`: `WORKER_TOOLS` if it only needs Tools' Rust core, pdf-lib, qpdf or OffscreenCanvas; `MAIN_TOOLS` if it needs pdf.js text, tesseract, `DOMParser` or the network. Drawing PDF pages (`pdf/draw.ts`) works in the worker.
 
 Rules:
 
