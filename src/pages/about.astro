@@ -7,8 +7,7 @@ const deviceCount = TOOLS.filter((t) => t.runtime === "device").length;
 const stack = [
   ["Engine", "PDF.js, pdf-lib, qpdf compiled to WebAssembly, Tesseract OCR"],
   ["Interface", "Astro and Svelte, in your system's own font"],
-  ["Hosting", "Cloudflare: static files, plus one Worker for AI and web capture"],
-  ["AI", "Cloudflare Workers AI, running an open-weight model"],
+  ["Hosting", "Cloudflare: static files, plus one Worker for web capture"],
 ];
 ---
 <Base column title="About Tools" description="Why Tools exists, how it works, and who builds it.">
@@ -21,7 +20,7 @@ const stack = [
     <section aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
       <p>When you open a tool, your browser downloads Tools' engine, the same way it downloads any web page. When you choose a file, it's read into the tab's memory and processed there. The result is handed back to you as a download.</p>
-      <p>{deviceCount} of the {TOOLS.length} tools work this way from start to finish. The rest are clearly labelled. AI tools send the document's extracted text, never the file, to Cloudflare Workers AI. Web capture sends a public web address so Cloudflare can render that page.</p>
+      <p>{deviceCount} of the {TOOLS.length} tools work this way from start to finish. The rest are clearly labelled. Web capture sends a public web address so Cloudflare can render that page.</p>
       <p><a href="/privacy/">Read the privacy policy</a> or <a href="/security/">how we approach security</a>.</p>
     </section>
 

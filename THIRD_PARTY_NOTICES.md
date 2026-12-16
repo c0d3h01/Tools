@@ -43,10 +43,6 @@ project.
 | --- | --- | --- |
 | Hono | MIT | https://github.com/honojs/hono |
 
-Workers AI models are provided by Cloudflare under their own model licenses;
-the default (`AI_MODEL` in `wrangler.jsonc`) is Meta Llama 3.3, under the Llama
-3.3 Community License.
-
 ## Icons
 
 The interface icons in `src/components/icons.ts` are original to Tools and

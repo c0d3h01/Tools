@@ -14,7 +14,6 @@ export const GROUPS: Group[] = [
   { id: "optimize", name: "Optimize", label: "Make files better", blurb: "Smaller files, repaired files, searchable scans." },
   { id: "security", name: "Secure", label: "Keep things private", blurb: "Lock, unlock, black out and compare." },
   { id: "files", name: "Files & data", label: "Work with any file", blurb: "Checksums, ZIP, Base64, JSON, CSV and QR codes." },
-  { id: "ai", name: "Read & ask", label: "Understand the content", blurb: "Summaries, translation and answers with page citations." },
 ];
 
 export const GROUP_MAP = Object.fromEntries(GROUPS.map((g) => [g.id, g])) as Record<GroupId, Group>;
@@ -88,26 +87,7 @@ const DOC_PAPER: Option<string>[] = [
   { value: "a5", label: "A5" },
 ];
 
-const LANGUAGES: Option<string>[] = [
-  { value: "auto", label: "Detect automatically" },
-  { value: "en", label: "English" },
-  { value: "es", label: "Spanish" },
-  { value: "fr", label: "French" },
-  { value: "de", label: "German" },
-  { value: "pt", label: "Portuguese" },
-  { value: "it", label: "Italian" },
-  { value: "nl", label: "Dutch" },
-  { value: "hi", label: "Hindi" },
-  { value: "mr", label: "Marathi" },
-  { value: "ja", label: "Japanese" },
-  { value: "ko", label: "Korean" },
-  { value: "zh", label: "Chinese" },
-  { value: "ar", label: "Arabic" },
-  { value: "ru", label: "Russian" },
-  { value: "tr", label: "Turkish" },
-];
-
-/** Tesseract language codes, mirrored from LANGUAGES. */
+/** Languages OCR can read, by the code of their language file. */
 const OCR_LANGUAGES: Option<string>[] = [
   { value: "eng", label: "English" },
   { value: "spa", label: "Spanish" },
@@ -127,8 +107,6 @@ const OCR_LANGUAGES: Option<string>[] = [
   { value: "eng+hin", label: "English + Hindi" },
   { value: "eng+mar", label: "English + Marathi" },
 ];
-
-const TARGET_LANGUAGES = LANGUAGES.filter((l) => l.value !== "auto");
 
 function tool(config: Omit<Tool, "multiple" | "minFiles" | "maxFiles" | "allowNoInput" | "fields" | "keywords" | "outputs" | "runtime"> & Partial<Tool>): Tool {
   return {
@@ -393,7 +371,7 @@ export const TOOLS: Tool[] = [
     group: "optimize",
     icon: "ocr",
     tagline: "Turn scans into searchable text.",
-    description: "Recognise text on every page and lay an invisible, selectable text layer over the original. Search, copy and ask questions afterwards.",
+    description: "Recognise text on every page and lay an invisible, selectable text layer over the original. Search and copy the text afterwards.",
     how: "Tesseract runs as WebAssembly on this device. Language data is served by this site, downloaded once and cached by your browser; no third-party service is involved.",
     accept: PDF_ACCEPT,
     popular: true,
@@ -1563,97 +1541,6 @@ export const TOOLS: Tool[] = [
     ],
     tips: ["For Wi-Fi, type WIFI:S:NetworkName;T:WPA;P:password;; and phones offer to join the network."],
     outputs: ["PNG", "SVG"],
-  }),
-
-  /* ------------------------------------------------------------------ AI */
-  tool({
-    id: "summarize",
-    name: "AI Summarizer",
-    short: "Summarize",
-    group: "ai",
-    icon: "summarize",
-    tagline: "The gist, with the detail left in.",
-    description: "Produce a short, medium or long summary in paragraphs or bullets. Works offline with extractive ranking; uses Workers AI for fluent synthesis when available.",
-    how: "Text is extracted on this device. Only the text, never the file, is sent to Cloudflare Workers AI.",
-    accept: PDF_ACCEPT,
-    runtime: "ai",
-    popular: true,
-    keywords: ["summary", "tldr", "key points", "abstract", "notes"],
-    fields: [
-      {
-        key: "length",
-        label: "Length",
-        type: "segment",
-        default: "medium",
-        options: [
-          { value: "short", label: "Short" },
-          { value: "medium", label: "Medium" },
-          { value: "long", label: "Long" },
-        ],
-      },
-      {
-        key: "style",
-        label: "Style",
-        type: "segment",
-        default: "paragraphs",
-        options: [
-          { value: "paragraphs", label: "Paragraphs" },
-          { value: "bullets", label: "Bullets" },
-        ],
-      },
-      { key: "language", label: "Summary language", type: "select", default: "auto", options: LANGUAGES, width: "half" },
-      {
-        key: "engine",
-        label: "Engine",
-        type: "select",
-        default: "ai",
-        options: [
-          { value: "ai", label: "Workers AI (sends text)" },
-          { value: "local", label: "On this device (extractive)" },
-        ],
-        width: "half",
-      },
-      pages("Summarise only part of the document, if you like."),
-      password,
-    ],
-    outputs: ["Summary shown on the page", "Summary as PDF and TXT"],
-  }),
-  tool({
-    id: "translate",
-    name: "Translate PDF",
-    short: "Translate",
-    group: "ai",
-    icon: "translate",
-    tagline: "A readable translation, not a screenshot.",
-    description: "Translate the document paragraph by paragraph and rebuild it as a clean, selectable PDF plus a text file, with the right fonts for the target script.",
-    how: "Paragraphs are extracted locally and sent in small batches to Workers AI. The PDF is typeset on this device.",
-    accept: PDF_ACCEPT,
-    runtime: "ai",
-    keywords: ["language", "spanish", "french", "hindi", "marathi", "localize"],
-    fields: [
-      { key: "target", label: "Translate into", type: "select", default: "es", options: TARGET_LANGUAGES, width: "half", required: true },
-      { key: "source", label: "Source language", type: "select", default: "auto", options: LANGUAGES, width: "half" },
-      pages(),
-      password,
-    ],
-    outputs: ["Translated PDF", "Translated TXT"],
-  }),
-  tool({
-    id: "ask-pdf",
-    name: "Ask a PDF",
-    short: "Ask PDF",
-    group: "ai",
-    icon: "chat",
-    tagline: "Ask the document a direct question.",
-    description: "Get answers grounded in the document with page citations. The best-matching passages are found on this device; only those are sent to the model.",
-    how: "It indexes the text locally with BM25, then sends the top passages and your question to Workers AI.",
-    accept: PDF_ACCEPT,
-    runtime: "ai",
-    special: "chat",
-    popular: true,
-    keywords: ["question", "answer", "chat", "rag", "search"],
-    fields: [password],
-    outputs: ["Answers with page citations", "Transcript download"],
   }),
 ];
 

@@ -1,11 +1,10 @@
 import { Hono } from "hono";
 import { version } from "../package.json";
-import { LIMITS, chatMessages, chatStream, summarize, translate } from "./ai";
 import { type AppEnv, GuardError, fail, num, oneOf, originGuard, publicURL, rateLimit, readJSON, str } from "./guard";
 
 // Tools' only server code. Static pages and every PDF operation are
-// handled by the browser; this Worker exists for the three things a browser
-// cannot do alone: run a language model, and render a remote web page.
+// handled by the browser; this Worker exists for the one thing a browser
+// cannot do alone: render a remote web page.
 
 const app = new Hono<AppEnv>().basePath("/api");
 
@@ -24,69 +23,10 @@ app.get("/health", (c) =>
     service: "tools",
     version,
     features: {
-      ai: Boolean(c.env.AI),
       urlCapture: Boolean(c.env.BROWSER),
     },
   }),
 );
-
-app.post("/ai/summarize", rateLimit((e) => e.AI_LIMITER, "ai"), async (c) => {
-  const body = (await readJSON(c.req.raw, 256 * 1024)) as Record<string, unknown>;
-  const text = str(body.text, LIMITS.summaryChars).trim();
-  if (text.length < 40) return fail(c, 400, "too_short", "There is not enough text to summarise.");
-  const summary = await summarize(c.env, {
-    text,
-    length: oneOf(body.length, ["short", "medium", "long"] as const, "medium"),
-    style: oneOf(body.style, ["paragraphs", "bullets"] as const, "paragraphs"),
-    language: str(body.language, 8, "auto"),
-  });
-  if (!summary) return fail(c, 502, "empty", "The model returned an empty summary. Try again.");
-  return c.json({ summary });
-});
-
-app.post("/ai/chat", rateLimit((e) => e.AI_LIMITER, "ai"), async (c) => {
-  const body = (await readJSON(c.req.raw, 128 * 1024)) as Record<string, unknown>;
-  const question = str(body.question, LIMITS.questionChars).trim();
-  if (!question) return fail(c, 400, "question", "Ask a question.");
-  const passages = (Array.isArray(body.passages) ? body.passages : [])
-    .slice(0, LIMITS.passages)
-    .map((p) => {
-      const r = (p ?? {}) as Record<string, unknown>;
-      return { page: Math.trunc(num(r.page, 1, 100_000, 1)), text: str(r.text, LIMITS.passageChars) };
-    })
-    .filter((p) => p.text.trim());
-  if (!passages.length) return fail(c, 400, "passages", "No document excerpts were sent with the question.");
-  const history = (Array.isArray(body.history) ? body.history : [])
-    .slice(-LIMITS.historyTurns)
-    .map((m) => {
-      const r = (m ?? {}) as Record<string, unknown>;
-      return { role: oneOf(r.role, ["user", "assistant"] as const, "user"), content: str(r.content, LIMITS.historyChars) };
-    });
-  const stream = await chatStream(c.env, chatMessages({ question, passages, history }));
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-store",
-      ...(c.res.headers.get("Access-Control-Allow-Origin")
-        ? { "Access-Control-Allow-Origin": c.res.headers.get("Access-Control-Allow-Origin")!, Vary: "Origin" }
-        : {}),
-    },
-  });
-});
-
-app.post("/ai/translate", rateLimit((e) => e.AI_LIMITER, "ai"), async (c) => {
-  const body = (await readJSON(c.req.raw, 96 * 1024)) as Record<string, unknown>;
-  const segments = (Array.isArray(body.segments) ? body.segments : [])
-    .slice(0, LIMITS.segments)
-    .map((s) => str(s, LIMITS.segmentChars));
-  const total = segments.reduce((n, s) => n + s.length, 0);
-  if (!segments.length) return fail(c, 400, "segments", "Nothing to translate.");
-  if (total > LIMITS.batchChars) return fail(c, 413, "too_large", "Send at most 8,000 characters per request.");
-  const target = str(body.target, 8);
-  if (!target) return fail(c, 400, "target", "Choose a target language.");
-  const translations = await translate(c.env, { segments, source: str(body.source, 8, "auto"), target });
-  return c.json({ translations });
-});
 
 app.post("/render/pdf", rateLimit((e) => e.RENDER_LIMITER, "render"), async (c) => {
   const body = (await readJSON(c.req.raw, 4 * 1024 * 1024)) as Record<string, unknown>;

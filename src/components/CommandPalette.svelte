@@ -43,7 +43,6 @@
   ];
   const RUNTIME: Record<string, string> = {
     device: "Runs on your device",
-    ai: "Sends extracted text to Workers AI",
     cloud: "Captures a public web page",
   };
 
@@ -285,7 +284,7 @@
                       <span class="palette__tagline">{item.tagline}</span>
                     </span>
                     {#if item.tool && item.tool.runtime !== "device"}
-                      <span class="palette__badge">{item.tool.runtime === "ai" ? "AI" : "Web"}</span>
+                      <span class="palette__badge">Web</span>
                     {/if}
                     <Icon name="arrow" size={16} class="palette__go" />
                   </a>

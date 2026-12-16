@@ -165,7 +165,6 @@
   .tag--success { color: var(--color-success); background: var(--color-success-tint); }
   .tag--danger { color: var(--color-danger); background: var(--color-danger-tint); }
   .tag--warning { color: var(--color-warning); background: var(--color-warning-tint); }
-  .tag--ai { color: var(--group-ai-text); background: color-mix(in srgb, var(--group-ai-fill) 12%, var(--color-surface)); }
   .tag--web { color: var(--group-convert-text); background: color-mix(in srgb, var(--group-convert-fill) 11%, var(--color-surface)); }
   .tag__dot {
     width: 0.4375rem;

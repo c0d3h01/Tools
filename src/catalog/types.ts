@@ -1,4 +1,4 @@
-export type GroupId = "organize" | "optimize" | "convert" | "edit" | "security" | "images" | "files" | "ai";
+export type GroupId = "organize" | "optimize" | "convert" | "edit" | "security" | "images" | "files";
 
 export interface Group {
   id: GroupId;
@@ -45,10 +45,9 @@ export type Field =
 /**
  * Where a tool's work happens.
  *  - device: entirely in the browser; the file never leaves the device.
- *  - ai:     the browser extracts text and sends excerpts to Workers AI.
  *  - cloud:  a web page is rendered by Cloudflare Browser Run.
  */
-export type Runtime = "device" | "ai" | "cloud";
+export type Runtime = "device" | "cloud";
 
 export interface Tool {
   id: string;
@@ -69,7 +68,7 @@ export interface Tool {
   runtime: Runtime;
   popular?: boolean;
   /** A dedicated interactive panel replaces or augments the generic form. */
-  special?: "metadata" | "fill-form" | "chat";
+  special?: "metadata" | "fill-form";
   tips?: string[];
   notes?: string;
   /** Short sentence describing how the browser does the work. */

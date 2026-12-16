@@ -42,7 +42,7 @@ const { autofocus = false } = Astro.props;
                 <Icon name={t.icon} size={18} />
                 <span class="tool-row__name">{t.name}</span>
                 <span class="tool-row__tagline">{t.tagline}</span>
-                {t.runtime !== "device" && <span class="tool-row__tag" title={t.runtime === "ai" ? "Sends extracted text to Workers AI" : "Uses Cloudflare Browser Run for web pages"}>{t.runtime === "ai" ? "AI" : "Web"}</span>}
+                {t.runtime !== "device" && <span class="tool-row__tag" title="Uses Cloudflare Browser Run for web pages">Web</span>}
               </a>
             </li>
           ))}
