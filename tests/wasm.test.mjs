@@ -1,11 +1,12 @@
 // Loads the built module and calls through it, as the site does.
-// Build it first: cargo build --release --target wasm32-unknown-unknown -p tools-wasm
+// Build them first: node scripts/build-wasm.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { CoreError, call, init } from "../js/tools-core.js";
+import { CoreError, call, createCore, init } from "../js/tools-core.js";
 
-const wasm = new URL("../target/wasm32-unknown-unknown/release/tools_wasm.wasm", import.meta.url);
+const wasm = new URL("../target/modules/tools-core.wasm", import.meta.url);
+const pdfWasm = new URL("../target/modules/tools-core-pdf.wasm", import.meta.url);
 
 test("loads and answers", async () => {
   await init(await readFile(wasm));
@@ -99,17 +100,27 @@ function redSquarePdf() {
 }
 
 test("PDF pages draw to pixels", async () => {
-  await init(await readFile(wasm));
-  const { handle, pages } = call("pdf.open", { bytes: redSquarePdf() });
+  const pdf = createCore();
+  await pdf.init(await readFile(pdfWasm));
+  const { handle, pages } = pdf.call("pdf.open", { bytes: redSquarePdf() });
   assert.equal(pages, 1);
-  assert.deepEqual(call("pdf.pageSize", { handle, page: 0 }), { width: 100, height: 50 });
-  const img = call("pdf.render", { handle, page: 0, scale: 2 });
+  assert.deepEqual(pdf.call("pdf.pageSize", { handle, page: 0 }), { width: 100, height: 50 });
+  const img = pdf.call("pdf.render", { handle, page: 0, scale: 2 });
   assert.equal(img.width, 200);
   assert.equal(img.height, 100);
   const px = (x, y) => [...img.data.subarray((y * 200 + x) * 4, (y * 200 + x) * 4 + 4)];
   assert.deepEqual(px(40, 60), [255, 0, 0, 255]);
   assert.deepEqual(px(150, 20), [255, 255, 255, 255]);
-  assert.equal(call("pdf.close", { handle }), true);
-  assert.throws(() => call("pdf.render", { handle, page: 0 }), (e) => e.kind === "pdf_closed");
-  assert.throws(() => call("pdf.open", { bytes: new Uint8Array([1, 2, 3]) }), (e) => e.kind === "pdf_not_pdf");
+  assert.equal(pdf.call("pdf.close", { handle }), true);
+  assert.throws(() => pdf.call("pdf.render", { handle, page: 0 }), (e) => e.kind === "pdf_closed");
+  assert.throws(() => pdf.call("pdf.open", { bytes: new Uint8Array([1, 2, 3]) }), (e) => e.kind === "pdf_not_pdf");
+});
+
+test("each module holds only its own operations", async () => {
+  await init(await readFile(wasm));
+  const pdf = createCore();
+  await pdf.init(await readFile(pdfWasm));
+  assert.throws(() => call("pdf.open", { bytes: new Uint8Array() }), (e) => e.kind === "unknown_operation");
+  assert.throws(() => pdf.call("zip.extract", { bytes: new Uint8Array() }), (e) => e.kind === "unknown_operation");
+  assert.equal(pdf.call("version"), call("version"));
 });
