@@ -36,6 +36,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tools-pdf-font"
+version = "0.1.0"
+dependencies = [
+ "tools-font",
+ "tools-pdf",
+]
+
+[[package]]
 name = "tools-png"
 version = "0.1.0"
 dependencies = [
