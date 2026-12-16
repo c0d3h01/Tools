@@ -9,7 +9,7 @@
 //! The writer produces single or multipage files from RGBA, RGB, gray or
 //! bilevel pixels. The [`ccitt`] module is public so a PDF reader can use it
 //! for the `CCITTFaxDecode` filter; [`lzw`] and [`packbits`] serve
-//! `LZWDecode` and `RunLengthDecode`.
+//! `LZWDecode` and `RunLengthDecode`, and [`predictor`] the TIFF predictor.
 //!
 //! ```
 //! use tools_tiff::{write_tiff, Decoder, PageToWrite, PixelData, WriteCompression, WriteOptions};
@@ -33,7 +33,7 @@ mod ifd;
 pub mod lzw;
 pub mod packbits;
 mod page;
-mod predictor;
+pub mod predictor;
 pub mod tags;
 mod write;
 

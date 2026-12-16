@@ -109,6 +109,7 @@ pub fn write_tiff(&[PageToWrite], &WriteOptions) -> Result<Vec<u8>>
 pub mod ccitt { CcittParams, Bilevel, decode(&[u8], &CcittParams), encode_g4(&Bilevel) }
 pub mod lzw   { decode(data, early_change, max_out), decode_tiff(data, max_out), encode(data) }
 pub mod packbits { decode(data, max_out), decode_with(data, max_out, eod_128), encode(data), encode_into }
+pub mod predictor { undo_horizontal_rows(buf, row_bytes, width, samples, bits) }  // also 1/2/4-bit, for PDF /Predictor 2
 pub mod tags  { tag number constants }
 ```
 
