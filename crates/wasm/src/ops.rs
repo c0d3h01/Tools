@@ -49,6 +49,8 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
         _ if op.starts_with("hash.") => crate::ops_hash::call(op, args),
         #[cfg(feature = "basic")]
         _ if op.starts_with("image.") => crate::ops_image::call(op, args),
+        #[cfg(feature = "ocr")]
+        _ if op.starts_with("ocr.") => crate::ops_ocr::call(op, args),
         #[cfg(feature = "pdf")]
         _ if op.starts_with("pdf.") => crate::ops_pdf::call(op, args),
         #[cfg(feature = "basic")]

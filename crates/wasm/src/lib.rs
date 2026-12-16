@@ -2,9 +2,10 @@
 //! that talks to JavaScript; `ops` maps each operation name to the crate that
 //! does the work.
 //!
-//! It is built twice (see `scripts/build-wasm.mjs`): the `basic` feature gives
-//! the module every tool loads, and the `pdf` feature a separate module that
-//! draws PDF pages, so tools that don't need it never download it.
+//! It is built three times (see `scripts/build-wasm.mjs`): the `basic` feature
+//! gives the module every tool loads, the `pdf` feature a separate module that
+//! draws PDF pages and the `ocr` feature one that recognises text, so tools
+//! that don't need those never download them.
 
 pub mod abi;
 pub mod ops;
@@ -16,6 +17,8 @@ mod ops_data;
 mod ops_hash;
 #[cfg(feature = "basic")]
 mod ops_image;
+#[cfg(feature = "ocr")]
+mod ops_ocr;
 #[cfg(feature = "pdf")]
 mod ops_pdf;
 #[cfg(feature = "basic")]

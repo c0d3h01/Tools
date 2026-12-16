@@ -2,11 +2,13 @@
 // Build them first: node scripts/build-wasm.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { test } from "node:test";
 import { CoreError, call, createCore, init } from "../js/tools-core.js";
 
 const wasm = new URL("../target/modules/tools-core.wasm", import.meta.url);
 const pdfWasm = new URL("../target/modules/tools-core-pdf.wasm", import.meta.url);
+const ocrWasm = new URL("../target/modules/tools-core-ocr.wasm", import.meta.url);
 
 test("loads and answers", async () => {
   await init(await readFile(wasm));
@@ -123,4 +125,66 @@ test("each module holds only its own operations", async () => {
   assert.throws(() => call("pdf.open", { bytes: new Uint8Array() }), (e) => e.kind === "unknown_operation");
   assert.throws(() => pdf.call("zip.extract", { bytes: new Uint8Array() }), (e) => e.kind === "unknown_operation");
   assert.equal(pdf.call("version"), call("version"));
+  const ocr = createCore();
+  await ocr.init(await readFile(ocrWasm));
+  assert.throws(() => call("ocr.load", { bytes: new Uint8Array() }), (e) => e.kind === "unknown_operation");
+  assert.throws(() => ocr.call("pdf.open", { bytes: new Uint8Array() }), (e) => e.kind === "unknown_operation");
+  assert.equal(ocr.call("version"), call("version"));
+});
+
+test("OCR refuses a file that is not a language file", async () => {
+  const ocr = createCore();
+  await ocr.init(await readFile(ocrWasm));
+  assert.throws(() => ocr.call("ocr.load", { bytes: new TextEncoder().encode("not a language file") }), (e) => e.kind === "ocr_bad_language");
+  const page = { handle: 12345, width: 1, height: 1, data: new Uint8Array(4) };
+  assert.throws(() => ocr.call("ocr.recognize", page), (e) => e.kind === "ocr_closed");
+});
+
+/** Characters to insert, delete or change to turn `a` into `b`. */
+function editDistance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+
+/** Reads a binary PGM (P5) into RGBA, as a canvas would hold it. */
+function readPgm(bytes) {
+  const header = new TextDecoder().decode(bytes.subarray(0, 32)).match(/^P5\s+(\d+)\s+(\d+)\s+255\s/);
+  const [, w, h] = header.map(Number);
+  const grey = bytes.subarray(header[0].length);
+  const data = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) data.set([grey[i], grey[i], grey[i], 255], i * 4);
+  return { width: w, height: h, data };
+}
+
+// The language files are several megabytes, so they are not in the
+// repository. CI fetches English into TOOLS_OCR_TESSDATA; without it this
+// test is skipped.
+const tessdata = process.env.TOOLS_OCR_TESSDATA;
+test("OCR reads a page with the English language file", { skip: !tessdata && "set TOOLS_OCR_TESSDATA" }, async () => {
+  const ocr = createCore();
+  await ocr.init(await readFile(ocrWasm));
+  let started = performance.now();
+  const { handle } = ocr.call("ocr.load", { bytes: await readFile(join(tessdata, "eng.traineddata.gz")) });
+  const loaded = performance.now() - started;
+  const image = readPgm(await readFile(new URL("data/ocr-sample.pgm", import.meta.url)));
+  started = performance.now();
+  const page = ocr.call("ocr.recognize", { handle, ...image });
+  console.log(`OCR in WebAssembly: language file ${loaded.toFixed(0)} ms, page ${(performance.now() - started).toFixed(0)} ms`);
+  const expected = "Tools reads text on the device.\nThe quick brown fox jumps over 13 lazy dogs.";
+  const errors = editDistance(page.text.trim(), expected);
+  assert.ok(errors <= 1, `${errors} character errors in ${JSON.stringify(page.text)}`);
+  const lines = page.blocks.flatMap((b) => b.paragraphs.flatMap((p) => p.lines));
+  assert.equal(lines.length, 2);
+  const first = lines[0].words[0];
+  assert.equal(first.text, "Tools");
+  assert.ok(first.bbox.x0 >= 15 && first.bbox.x0 <= 25 && first.bbox.y0 >= 15 && first.bbox.y1 <= 60, JSON.stringify(first.bbox));
+  assert.ok(first.confidence > 80, `confidence ${first.confidence}`);
+  assert.ok(lines[0].baseline.y0 > first.bbox.y0 && lines[0].baseline.y0 <= first.bbox.y1 + 1);
+  assert.equal(ocr.call("ocr.close", { handle }), true);
+  assert.throws(() => ocr.call("ocr.recognize", { handle, ...image }), (e) => e.kind === "ocr_closed");
 });
