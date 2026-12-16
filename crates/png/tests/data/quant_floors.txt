@@ -1,0 +1,13 @@
+# image colours pillow_psnr ours_psnr_no_dither ours_psnr_dither_0.5 (dB, RGBA)
+icon.png 256 36.86 47.10 47.04
+icon.png 64 36.65 37.43 37.31
+icon.png 16 25.86 30.44 30.25
+photo.png 256 41.28 44.53 44.39
+photo.png 64 37.40 40.58 40.48
+photo.png 16 32.84 35.50 35.31
+sample-image.png 256 49.03 50.99 50.43
+sample-image.png 64 42.63 44.98 44.63
+sample-image.png 16 34.38 38.34 38.04
+screenshot.png 256 45.77 51.23 51.13
+screenshot.png 64 35.09 43.53 43.38
+screenshot.png 16 23.50 33.17 33.02
