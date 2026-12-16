@@ -166,3 +166,32 @@ fn builds_and_extracts_zip_archives() {
     let dup = Value::map([("entries", Value::List(vec![zip_entry("x", b"1", 6.0), zip_entry("x", b"2", 6.0)]))]);
     assert_eq!(err_kind("zip.build", dup), "zip_name");
 }
+
+#[test]
+fn encodes_qr_codes() {
+    let v = ok(
+        "qr.encode",
+        Value::map([
+            ("text", Value::str("HELLO WORLD")),
+            ("ecc", Value::str("M")),
+            ("margin", Value::Num(4.0)),
+        ]),
+    );
+    assert_eq!(v.get("version"), Some(&Value::Num(1.0)));
+    assert_eq!(v.get("size"), Some(&Value::Num(29.0)));
+    let modules = v.get("modules").and_then(Value::as_bytes).unwrap();
+    assert_eq!(modules.len(), 29 * 29);
+    // Quiet zone is light; the finder pattern's corner starts after it.
+    assert_eq!(modules[0], 0);
+    assert_eq!(modules[4 * 29 + 4], 1);
+
+    let long = "a".repeat(3000);
+    assert_eq!(
+        err_kind("qr.encode", Value::map([("text", Value::str(&long)), ("ecc", Value::str("H"))])),
+        "qr_too_long"
+    );
+    assert_eq!(
+        err_kind("qr.encode", Value::map([("text", Value::str("x")), ("ecc", Value::str("Z"))])),
+        "bad_request"
+    );
+}

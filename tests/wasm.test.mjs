@@ -44,3 +44,13 @@ test("ZIP archives round-trip", async () => {
   assert.deepEqual(files[0].bytes, text);
   assert.throws(() => call("zip.extract", { bytes: new Uint8Array([1, 2, 3]) }), (e) => e.kind === "zip_not_zip");
 });
+
+test("QR codes encode with a quiet zone", async () => {
+  await init(await readFile(wasm));
+  const qr = call("qr.encode", { text: "https://example.com", ecc: "M", margin: 2 });
+  assert.equal(qr.modules.length, qr.size * qr.size);
+  assert.equal(qr.size, 17 + 4 * qr.version + 4);
+  assert.equal(qr.modules[0], 0);
+  assert.equal(qr.modules[2 * qr.size + 2], 1);
+  assert.throws(() => call("qr.encode", { text: "a".repeat(3000), ecc: "H" }), (e) => e.kind === "qr_too_long");
+});
