@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use tools_pdf::content::{self, Operation};
 use tools_pdf::{Dict, Document, ObjRef, Object, Stream};
-use tools_pdf_font::PdfFont;
+use tools_pdf_font::{Family, FontClass, PdfFont};
 use tools_raster::{
     AxialGradient, BlendMode, Canvas, Clip, Color, Dash, FillRule, GroupOptions, IRect, LineCap, LineJoin, Mask, MaskKind, Matrix, Paint,
     Path, Point, RadialGradient, Shader, StrokeOptions,
@@ -189,6 +189,11 @@ pub(crate) struct Interp<'a> {
     pub opts: &'a RenderOptions,
     pub cache: &'a mut Caches,
     pub warnings: &'a mut Vec<String>,
+    /// Classes of fonts whose text was dropped for lack of a fallback,
+    /// sorted.
+    pub missing: &'a mut Vec<FontClass>,
+    /// Fonts already reported as missing a fallback on this page.
+    reported: HashSet<usize>,
     pub canvas: Canvas,
     pub ops: usize,
     pub depth: u32,
@@ -206,12 +211,21 @@ pub(crate) struct Interp<'a> {
 }
 
 impl<'a> Interp<'a> {
-    pub fn new(doc: &'a Document, opts: &'a RenderOptions, cache: &'a mut Caches, warnings: &'a mut Vec<String>, canvas: Canvas) -> Self {
+    pub fn new(
+        doc: &'a Document,
+        opts: &'a RenderOptions,
+        cache: &'a mut Caches,
+        warnings: &'a mut Vec<String>,
+        missing: &'a mut Vec<FontClass>,
+        canvas: Canvas,
+    ) -> Self {
         Interp {
             doc,
             opts,
             cache,
             warnings,
+            missing,
+            reported: HashSet::new(),
             canvas,
             ops: 0,
             depth: 0,
@@ -233,6 +247,31 @@ impl<'a> Interp<'a> {
         if self.warnings.len() < MAX_WARNINGS && !self.warnings.contains(&msg) {
             self.warnings.push(msg);
         }
+    }
+
+    /// Records that text in `font` was not drawn because the font is not
+    /// embedded and has no usable fallback: its class goes in the report
+    /// and one warning names the font.
+    pub fn missing_fallback(&mut self, font: &Rc<PdfFont>) {
+        if !self.reported.insert(Rc::as_ptr(font) as usize) {
+            return;
+        }
+        let class = font.class();
+        if let Err(i) = self.missing.binary_search(&class) {
+            self.missing.insert(i, class);
+        }
+        let name = font.base_font();
+        let what = if name.is_empty() {
+            "a font without a name".to_string()
+        } else {
+            format!("the font {name}")
+        };
+        let why = if self.opts.fonts.fallbacks.get(class).is_some() {
+            "its fallback font could not be read".to_string()
+        } else {
+            format!("no fallback was given for {}", class_words(class))
+        };
+        self.warn(format!("Text in {what} was not drawn because the font isn't embedded and {why}."));
     }
 
     /// Counts one unit of work; fails past the limit.
@@ -989,6 +1028,25 @@ impl<'a> Interp<'a> {
         self.cache.fonts.insert(key, loaded.clone());
         loaded
     }
+}
+
+/// A font class in words, such as "sans-serif regular" or "serif bold
+/// italic".
+pub(crate) fn class_words(c: FontClass) -> String {
+    let family = match c.family {
+        Family::Serif => "serif",
+        Family::Sans => "sans-serif",
+        Family::Mono => "monospace",
+        Family::Symbol => "symbol",
+        Family::Dingbats => "dingbats",
+    };
+    let style = match (c.bold, c.italic) {
+        (false, false) => "regular",
+        (true, false) => "bold",
+        (false, true) => "italic",
+        (true, true) => "bold italic",
+    };
+    format!("{family} {style}")
 }
 
 fn cap(v: f64) -> LineCap {

@@ -34,6 +34,8 @@
 //!
 //! Fonts that are not embedded draw nothing unless fallback programs are
 //! given in [`RenderOptions::fonts`]; see `DESIGN.md` for what is supported.
+//! [`Renderer::missing_fallbacks`] lists the [`FontClass`]es whose text was
+//! dropped for want of one, and each such font gets a warning.
 
 mod annot;
 mod color;
@@ -138,6 +140,7 @@ pub struct Renderer<'d> {
     opts: RenderOptions,
     cache: Caches,
     warnings: Vec<String>,
+    missing: Vec<FontClass>,
 }
 
 impl<'d> Renderer<'d> {
@@ -148,6 +151,7 @@ impl<'d> Renderer<'d> {
             opts,
             cache: Caches::default(),
             warnings: Vec::new(),
+            missing: Vec::new(),
         }
     }
 
@@ -173,6 +177,28 @@ impl<'d> Renderer<'d> {
         std::mem::take(&mut self.warnings)
     }
 
+    /// The classes of fonts whose text was not drawn so far because the
+    /// font is not embedded and no fallback program could stand in for it:
+    /// none was given in [`RenderOptions::fonts`] (any fallback that
+    /// [`Fallbacks::get`] picks counts), or the one given could not be read.
+    /// Sorted, without repeats.
+    ///
+    /// Only text that would have marked the page counts: invisible text
+    /// (render mode 3, such as the text layer of a scan) and text hidden by
+    /// optional content do not, but text used as a clipping path does. Text
+    /// in Form XObjects, patterns, soft masks, Type 3 glyphs and annotation
+    /// appearances counts like text on the page. Each such font also gets
+    /// one warning.
+    pub fn missing_fallbacks(&self) -> &[FontClass] {
+        &self.missing
+    }
+
+    /// Returns [`Renderer::missing_fallbacks`] and clears it. It is kept
+    /// apart from the warnings, so [`Renderer::take_warnings`] leaves it.
+    pub fn take_missing_fallbacks(&mut self) -> Vec<FontClass> {
+        std::mem::take(&mut self.missing)
+    }
+
     /// Draws page `page_index` (0-based).
     pub fn render(&mut self, page_index: usize) -> Result<RgbaImage> {
         let doc = self.doc;
@@ -189,7 +215,7 @@ impl<'d> Renderer<'d> {
             }
         };
         let resources = page_resources(doc, page);
-        let mut interp = Interp::new(doc, &self.opts, &mut self.cache, &mut self.warnings, canvas);
+        let mut interp = Interp::new(doc, &self.opts, &mut self.cache, &mut self.warnings, &mut self.missing, canvas);
         let clip = interp.canvas.full_clip();
         let mut gs = interp.new_state(g.ctm, clip);
         let base = gs.clone();
