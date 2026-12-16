@@ -12,6 +12,12 @@
 //!   being straight-alpha RGBA rows from the top, as a canvas's ImageData
 //!   wants. `scale` is pixels per point (1 = 72 dpi); `background` is
 //!   `[r, g, b, a]` (opaque white by default).
+//!   `missingFonts` lists the fallback classes (as in `pdf.fontsNeeded`) whose
+//!   text was not drawn because no program was set for them.
+//! - `pdf.fontsNeeded` takes `{ handle, pages?, annotations? }` and returns the
+//!   fallback fonts those pages (all when `pages` is absent) need, found
+//!   without drawing: a list of `{ family, bold, italic }`. Fetch those
+//!   programs and pass them to `pdf.fonts` before rendering.
 //! - `pdf.close` takes `{ handle }` and frees the document.
 //! - `pdf.fonts` takes `{ fonts: [{ family, bold?, italic?, bytes }] }` and
 //!   sets the programs used for fonts a PDF names but does not embed;
@@ -24,7 +30,7 @@ use std::collections::BTreeMap;
 use crate::ops::CoreError;
 use crate::value::Value;
 use tools_pdf::{Document, Error as PdfError, LoadOptions};
-use tools_pdf_render::{Error as RenderError, Fallbacks, Family, FontClass, RenderOptions, Renderer};
+use tools_pdf_render::{fallbacks_needed, Error as RenderError, Fallbacks, Family, FontClass, RenderOptions, Renderer};
 
 type Result<T> = std::result::Result<T, CoreError>;
 
@@ -182,12 +188,67 @@ fn render(args: &Value) -> Result<Value> {
         let mut r = Renderer::new(doc, opts);
         let image = r.render(page).map_err(|e| render_error(&e))?;
         let warnings = r.take_warnings().into_iter().map(Value::Str).collect();
+        let missing = r.take_missing_fallbacks().into_iter().map(class_value).collect();
         Ok(Value::map([
             ("width", Value::Num(image.width as f64)),
             ("height", Value::Num(image.height as f64)),
             ("data", Value::Bytes(image.data)),
             ("warnings", Value::List(warnings)),
+            ("missingFonts", Value::List(missing)),
         ]))
+    })
+}
+
+fn family_name(f: Family) -> &'static str {
+    match f {
+        Family::Serif => "serif",
+        Family::Sans => "sans",
+        Family::Mono => "mono",
+        Family::Symbol => "symbol",
+        Family::Dingbats => "dingbats",
+    }
+}
+
+fn class_value(c: FontClass) -> Value {
+    Value::map([
+        ("family", Value::str(family_name(c.family))),
+        ("bold", c.bold.into()),
+        ("italic", c.italic.into()),
+    ])
+}
+
+fn fonts_needed(args: &Value) -> Result<Value> {
+    let handle = whole(args, "handle")? as u32;
+    let pages: Option<Vec<usize>> = match args.get("pages") {
+        None => None,
+        Some(v) => {
+            let list = v.as_list().ok_or_else(|| bad("`pages` must be a list of page numbers."))?;
+            let mut out = Vec::with_capacity(list.len());
+            for p in list {
+                let n = p.as_f64().filter(|n| *n >= 0.0 && n.fract() == 0.0);
+                out.push(n.ok_or_else(|| bad("`pages` must hold whole numbers."))? as usize);
+            }
+            Some(out)
+        }
+    };
+    let opts = RenderOptions {
+        annotations: args.get("annotations").and_then(Value::as_bool).unwrap_or(true),
+        ..RenderOptions::default()
+    };
+    STATE.with(|s| {
+        let s = s.borrow();
+        let doc = s
+            .docs
+            .get(&handle)
+            .ok_or_else(|| CoreError::new("pdf_closed", "That document is not open."))?;
+        if let Some(pages) = &pages {
+            let count = doc.page_count().map_err(|e| pdf_error(&e))?;
+            if pages.iter().any(|p| *p >= count) {
+                return Err(CoreError::new("pdf_no_page", &format!("The document has {count} pages.")).with("pages", count.into()));
+            }
+        }
+        let classes = fallbacks_needed(doc, pages.as_deref(), &opts).map_err(|e| render_error(&e))?;
+        Ok(Value::List(classes.into_iter().map(class_value).collect()))
     })
 }
 
@@ -233,6 +294,7 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
         "pdf.open" => open(args),
         "pdf.pageSize" => page_size(args),
         "pdf.render" => render(args),
+        "pdf.fontsNeeded" => fonts_needed(args),
         "pdf.close" => close(args),
         "pdf.fonts" => fonts(args),
         _ => Err(CoreError::new("unknown_operation", &format!("No operation named `{op}`."))),
@@ -313,6 +375,46 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(err.kind, "pdf_too_large");
+        call("pdf.close", &Value::map([("handle", Value::Num(h))])).unwrap();
+    }
+
+    fn helvetica_pdf() -> Vec<u8> {
+        let mut doc = Document::new();
+        let font = doc.add(tools_pdf::Object::Dict(Dict::from_pairs([
+            ("Type", tools_pdf::Object::name("Font")),
+            ("Subtype", tools_pdf::Object::name("Type1")),
+            ("BaseFont", tools_pdf::Object::name("Helvetica-Bold")),
+        ])));
+        let fonts = Dict::from_pairs([("F1", tools_pdf::Object::Ref(font))]);
+        let resources = Dict::from_pairs([("Font", tools_pdf::Object::Dict(fonts))]);
+        doc.add_page_with(
+            Rect::new(0.0, 0.0, 200.0, 50.0),
+            resources,
+            Some(b"BT /F1 24 Tf 10 15 Td (Hi) Tj ET"),
+        )
+        .unwrap();
+        doc.save(&tools_pdf::SaveOptions::default()).unwrap()
+    }
+
+    #[test]
+    fn names_the_fallback_fonts_a_page_needs() {
+        let opened = call("pdf.open", &Value::map([("bytes", Value::Bytes(helvetica_pdf()))])).unwrap();
+        let h = handle_of(&opened);
+        let needed = call("pdf.fontsNeeded", &Value::map([("handle", Value::Num(h))])).unwrap();
+        let bold_sans = Value::map([
+            ("family", Value::str("sans")),
+            ("bold", Value::Bool(true)),
+            ("italic", Value::Bool(false)),
+        ]);
+        assert_eq!(needed, Value::List(vec![bold_sans.clone()]));
+        let img = call("pdf.render", &Value::map([("handle", Value::Num(h)), ("page", Value::Num(0.0))])).unwrap();
+        assert_eq!(img.get("missingFonts"), Some(&Value::List(vec![bold_sans])));
+        let err = call(
+            "pdf.fontsNeeded",
+            &Value::map([("handle", Value::Num(h)), ("pages", Value::List(vec![Value::Num(5.0)]))]),
+        )
+        .unwrap_err();
+        assert_eq!(err.kind, "pdf_no_page");
         call("pdf.close", &Value::map([("handle", Value::Num(h))])).unwrap();
     }
 
