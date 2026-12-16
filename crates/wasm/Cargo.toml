@@ -1,0 +1,14 @@
+[package]
+name = "tools-wasm"
+description = "The WebAssembly module the Tools site loads: one entry point over every crate here."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+tools-data = { path = "../data" }

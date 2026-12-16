@@ -1,0 +1,7 @@
+//! The WebAssembly module that the Tools site loads. `abi` is the only part
+//! that talks to JavaScript; `ops` maps each operation name to the crate that
+//! does the work.
+
+pub mod abi;
+pub mod ops;
+pub mod value;
