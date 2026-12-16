@@ -18,7 +18,7 @@ Tools is an open-source project maintained by Harshal Sawant and contributors. T
 
 ## What happens to your documents
 
-When you open a tool, your browser downloads Tools' program code (for example pdf.js, pdf-lib, qpdf and Tesseract) from this website. When you choose a file, it is read into your browser's memory and processed by that code on your device. The result is created on your device and offered as a download. **Your document is not transmitted to Tools or to anyone else.**
+When you open a tool, your browser downloads Tools' program code (for example pdf.js, pdf-lib, qpdf and Tools' own OCR engine) from this website. When you choose a file, it is read into your browser's memory and processed by that code on your device. The result is created on your device and offered as a download. **Your document is not transmitted to Tools or to anyone else.**
 
 - **Passwords** you type to open or protect a PDF are used inside the tab and never sent anywhere.
 - **Files passed between tools** (for example from one tool's result to the next tool) are stored temporarily in your browser's own storage on your device. They are deleted when the next page reads them, and anything older than ten minutes is ignored and deleted.
@@ -32,7 +32,7 @@ HTML files you choose are converted on your device. If you enter a web address, 
 
 ### OCR language data
 
-The first time you use OCR in a language, your browser downloads the language data file from the jsDelivr content delivery network. Your scans are not sent; jsDelivr receives an ordinary request for a public file, including your IP address, under [its own privacy policy](https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net).
+The first time you use OCR in a language, your browser downloads the language data file from this website, like any other part of the site. Your scans are not sent anywhere.
 
 ### Hosting and security logs
 
@@ -55,7 +55,6 @@ We do not make decisions about you based solely on automated processing.
 | Recipient | What | Why |
 | --- | --- | --- |
 | Cloudflare, Inc. | Request data; addresses or HTML for web capture | Hosting, security and page rendering |
-| jsDelivr | Requests for OCR language files | Delivering public files |
 
 We do not sell personal information, share it for cross-context behavioural advertising, or give it to data brokers.
 

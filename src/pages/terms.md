@@ -45,7 +45,7 @@ You can support the project through [GitHub Sponsors](https://github.com/sponsor
 
 ## 8. Third-party services
 
-Some features rely on services run by others, such as Cloudflare and jsDelivr. Your use of those services may also be subject to their terms. We are not responsible for third-party services or websites that the Service links to.
+Some features rely on services run by others, such as Cloudflare. Your use of those services may also be subject to their terms. We are not responsible for third-party services or websites that the Service links to.
 
 ## 9. Disclaimer
 

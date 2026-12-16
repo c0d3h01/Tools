@@ -14,7 +14,7 @@ You need Node 22.
 
 ```sh
 npm ci
-npm run vendor     # copies pdf.js, tesseract, qpdf and fonts into public/vendor
+npm run vendor     # copies the Tools core, pdf.js, OCR language data, qpdf and fonts into public/vendor
 npm run dev        # http://localhost:4321
 ```
 
