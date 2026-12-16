@@ -272,3 +272,112 @@ pub fn check_against_dump(font: &Font, dump: &Dump, tol: f32) -> usize {
     }
     dump.glyphs.len()
 }
+
+/// One line of `shaping-expected.txt`: a font, options, text and the
+/// expected glyphs.
+pub struct ShapingCase {
+    pub font: String,
+    pub options: String,
+    pub text: String,
+    /// `(glyph, cluster, x_advance, y_advance, x_offset, y_offset)` for each glyph.
+    pub expected: Vec<[i64; 6]>,
+}
+
+/// Turns `\u{XXXX}` escapes into characters.
+pub fn unescape(s: &str) -> String {
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(i) = rest.find("\\u{") {
+        out.push_str(&rest[..i]);
+        let after = &rest[i + 3..];
+        let end = after.find('}').expect("closing brace");
+        let cp = u32::from_str_radix(&after[..end], 16).expect("hex code point");
+        out.push(char::from_u32(cp).expect("valid character"));
+        rest = &after[end + 1..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Reads the shaping cases; lines starting with `#` are comments.
+pub fn parse_shaping_cases(text: &str) -> Vec<ShapingCase> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let cols: Vec<&str> = line.split('\t').collect();
+        let expected = cols
+            .get(3)
+            .map(|r| {
+                r.split(' ')
+                    .filter(|g| !g.is_empty())
+                    .map(|g| {
+                        let v: Vec<i64> = g.split(',').map(|n| n.parse().expect("number")).collect();
+                        [v[0], v[1], v[2], v[3], v[4], v[5]]
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        out.push(ShapingCase {
+            font: cols[0].to_string(),
+            options: cols[1].to_string(),
+            text: unescape(cols[2]),
+            expected,
+        });
+    }
+    out
+}
+
+/// Shaping options written as `dir=rtl,script=deva,lang=mr,feat=-liga`.
+pub struct ParsedOptions {
+    pub direction: Option<tools_font::Direction>,
+    pub script: Option<tools_font::Tag>,
+    pub language: Option<tools_font::Tag>,
+    pub features: Vec<(tools_font::Tag, bool)>,
+}
+
+fn tag_of(s: &str) -> tools_font::Tag {
+    let mut b = [b' '; 4];
+    for (d, s) in b.iter_mut().zip(s.bytes()) {
+        *d = s;
+    }
+    tools_font::Tag(b)
+}
+
+pub fn parse_options(s: &str) -> ParsedOptions {
+    let mut p = ParsedOptions {
+        direction: None,
+        script: None,
+        language: None,
+        features: Vec::new(),
+    };
+    for opt in s.split(',').filter(|o| !o.is_empty() && *o != "-") {
+        let (k, v) = opt.split_once('=').expect("key=value");
+        match k {
+            "dir" => {
+                p.direction = Some(if v == "rtl" {
+                    tools_font::Direction::Rtl
+                } else {
+                    tools_font::Direction::Ltr
+                })
+            }
+            "script" => p.script = Some(tag_of(v)),
+            "lang" => p.language = Some(tag_of(v)),
+            "feat" => p.features.push((tag_of(v.trim_start_matches(['+', '-'])), !v.starts_with('-'))),
+            _ => panic!("unknown option {k}"),
+        }
+    }
+    p
+}
+
+impl ParsedOptions {
+    pub fn options(&self) -> tools_font::ShapeOptions<'_> {
+        tools_font::ShapeOptions {
+            script: self.script,
+            language: self.language,
+            direction: self.direction,
+            features: &self.features,
+        }
+    }
+}

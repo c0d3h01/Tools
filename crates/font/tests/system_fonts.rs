@@ -13,8 +13,6 @@ const FONTS: &[(&str, u32, &str)] = &[
     ("truetype/dejavu/DejaVuSerif-Bold.ttf", 0, "DejaVuSerif-Bold.ttf"),
     ("truetype/liberation/LiberationSans-Regular.ttf", 0, "LiberationSans-Regular.ttf"),
     ("truetype/liberation/LiberationSerif-Italic.ttf", 0, "LiberationSerif-Italic.ttf"),
-    ("truetype/freefont/FreeSans.ttf", 0, "FreeSans.ttf"),
-    ("truetype/freefont/FreeSerif.ttf", 0, "FreeSerif.ttf"),
     ("truetype/crosextra/Carlito-Regular.ttf", 0, "Carlito-Regular.ttf"),
     ("truetype/libreoffice/opens___.ttf", 0, "opens___.ttf"),
     ("opentype/inter/Inter-Regular.otf", 0, "Inter-Regular.otf"),
