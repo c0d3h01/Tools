@@ -334,7 +334,7 @@
 <style>
   /* ---- Frame and motion ------------------------------------------------- */
   .palette {
-    width: min(var(--shell), calc(100vw - 2 * var(--gutter)));
+    width: min(68rem, calc(100vw - 2 * var(--gutter)));
     max-width: none;
     max-height: min(42rem, calc(100dvh - 2 * var(--topbar-gap) - var(--space-6)));
     margin: var(--topbar-gap) auto auto;

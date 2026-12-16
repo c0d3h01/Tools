@@ -3,8 +3,8 @@ import ToolIndex from "~/components/ToolIndex.astro";
 import { TOOLS } from "~/catalog/tools";
 import Base from "~/layouts/Base.astro";
 ---
-<Base column title="All tools" description={`All ${TOOLS.length} Tools tools for PDFs and images: organize, edit, convert, compress, secure and ask questions, in your browser.`}>
-  <div class="page page--column tools-page">
+<Base title="All tools" description={`All ${TOOLS.length} Tools tools for PDFs and images: organize, edit, convert, compress, secure and ask questions, in your browser.`}>
+  <div class="page tools-page">
     <header class="tools-page__head">
       <h1 class="page-title">All {TOOLS.length} tools</h1>
       <p class="lede">Everything runs on this device. Tools marked Web capture public pages with Cloudflare Browser Run.</p>

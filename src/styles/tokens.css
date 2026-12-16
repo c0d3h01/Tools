@@ -294,10 +294,12 @@
   --size-icon-md: 1.25rem;
   --size-icon-lg: 1.5rem;
 
-  /* App shell */
-  --shell: 68rem;             /* content max width inside the workspace */
-  --shell-narrow: 42rem;
+  /* App shell. Header, page and footer share one container: the full width
+     less the gutters, centred only past --shell. Reading width is set on
+     text blocks with --measure, never on the page. */
+  --shell: 120rem;
   --gutter: clamp(1rem, 0.4rem + 2.4vw, 2.5rem);
+  --measure: 70ch;
   /* The header floats: a gap above a rounded bar. --topbar-h is the whole
      strip, which is what sticky bars and scroll offsets clear. */
   --topbar-gap: 0.5rem;
@@ -405,8 +407,8 @@
   /* Breakpoints (documentation only: CSS cannot read custom properties in
      media queries). Use exactly these widths:
        sm 40rem / 640px   phone → tablet
-       lg 64rem / 1024px  tablet → desktop: the header shows its full navigation
-       xl 72rem / 1152px  side columns (tool details) */
+       lg 64rem / 1024px  tablet → desktop: full navigation, the tool
+                          workbench splits into files and options */
 
   /* ---------- 3. Component tokens ---------------------------------------- */
 
