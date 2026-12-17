@@ -4,7 +4,9 @@ import { FontBook } from "../fonts";
 import { Flow, heading, para, type Block } from "../layout/flow";
 import { inDisplaySpace } from "../pdf/geometry";
 import { encryptionNote, openPdf, savePdf } from "../pdf/open";
-import { canvasBytes, openPdfjs, pageText, renderPage, type PageText } from "../pdf/pdfjs";
+import { canvasBytes, openDrawing, type PdfDrawing } from "../pdf/draw";
+import { openReader, type TextReader } from "../pdf/ocr";
+import { openPdfjs, pageText, type PageText } from "../pdf/pdfjs";
 import { paperSize } from "../pdf/paper";
 import { pagePlainText } from "../text/structure";
 import { file, named, textFile } from "../util/files";
@@ -15,7 +17,7 @@ import type { ToolRun } from "../types";
 
 /* ------------------------------------------------------------------ OCR */
 
-interface OcrWord {
+interface PlacedWord {
   text: string;
   x0: number;
   y0: number;
@@ -24,27 +26,8 @@ interface OcrWord {
   baseline: number;
 }
 
-type TesseractWorker = {
-  recognize(image: unknown, options?: object, output?: object): Promise<{ data: { text: string; blocks: { paragraphs: { lines: { baseline: { y0: number; y1: number }; words: { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } }[] }[] }[] }[] | null } }>;
-  terminate(): Promise<unknown>;
-};
-
-const workerFactory: (lang: string, logger: (p: number) => void) => Promise<TesseractWorker> = async (lang, logger) => {
-  const { createWorker } = await import("tesseract.js");
-  return (await createWorker(lang, 1, {
-    workerPath: "/vendor/tesseract/worker.min.js",
-    corePath: "/vendor/tesseract/core",
-    // Language models are served from this site (see scripts/vendor.mjs), never a CDN.
-    langPath: "/vendor/tesseract/lang",
-    workerBlobURL: false,
-    logger: (m) => {
-      if (m.status === "recognizing text") logger(m.progress);
-    },
-  })) as unknown as TesseractWorker;
-};
-
 /** Writes recognised words as invisible text positioned over the page image. */
-async function addInvisibleText(page: PDFPage, fonts: FontBook, words: OcrWord[], scale: number) {
+async function addInvisibleText(page: PDFPage, fonts: FontBook, words: PlacedWord[], scale: number) {
   await inDisplaySpace(page, async ({ height }) => {
     for (const w of words) {
       const text = w.text.trim();
@@ -84,14 +67,11 @@ export const ocr: ToolRun = async ([f], options, ctx) => {
   const texts: string[] = [];
   let skipped = 0;
   let recognised = 0;
-  let worker: TesseractWorker | null = null;
-  let current = 0;
+  let reader: TextReader | null = null;
+  let drawing: PdfDrawing | null = null;
   try {
-    ctx.progress({ label: "Loading OCR engine and language data" });
-    worker = await workerFactory(lang, (p) => ctx.progress({ value: (current + p) / pages.length, label: `Recognising page ${pages[current]! + 1}` }));
     for (const [n, i] of pages.entries()) {
       throwIfAborted(ctx.signal);
-      current = n;
       const page = await pdf.getPage(i + 1);
       const existing = await pageText(page);
       if (options.skipText !== false && existing.runs.reduce((s, r) => s + r.text.trim().length, 0) > 20) {
@@ -100,24 +80,32 @@ export const ocr: ToolRun = async ([f], options, ctx) => {
         page.cleanup();
         continue;
       }
-      const { canvas, scale } = await renderPage(page, dpi, { annotations: false });
       page.cleanup();
-      const { data } = await worker.recognize(canvas, {}, { blocks: true, text: true });
-      const words: OcrWord[] = [];
-      for (const block of data.blocks ?? [])
-        for (const p of block.paragraphs)
-          for (const line of p.lines)
-            for (const w of line.words) {
-              const b = w.bbox;
-              const base = line.baseline ? line.baseline.y0 + ((line.baseline.y1 - line.baseline.y0) * ((b.x0 + b.x1) / 2 - b.x0)) / Math.max(1, b.x1 - b.x0) : b.y1;
-              words.push({ text: w.text, ...b, baseline: Math.min(b.y1, Math.max(b.y0, base)) });
-            }
-      await addInvisibleText(doc.getPage(i), fonts, words, scale);
-      texts.push(data.text.trim());
+      if (!reader) {
+        ctx.progress({ value: n / pages.length, label: "Loading OCR engine and language data" });
+        reader = await openReader(lang, ctx.signal);
+      }
+      drawing ??= await openDrawing(f!, options.password, { annotations: false });
+      ctx.progress({ value: n / pages.length, label: `Recognising page ${i + 1}` });
+      const image = await drawing.pixels(i, dpi);
+      const result = await reader.read(image);
+      const words: PlacedWord[] = [];
+      for (const line of result.blocks.flatMap((b) => b.paragraphs.flatMap((p) => p.lines)))
+        for (const w of line.words) {
+          const b = w.bbox;
+          // The baseline's height under the middle of the word.
+          const { x0, y0, x1, y1 } = line.baseline;
+          const t = x1 > x0 ? ((b.x0 + b.x1) / 2 - x0) / (x1 - x0) : 0;
+          const base = y0 + (y1 - y0) * t;
+          words.push({ text: w.text, ...b, baseline: Math.min(b.y1, Math.max(b.y0, base)) });
+        }
+      await addInvisibleText(doc.getPage(i), fonts, words, image.scale);
+      texts.push(result.text.trim());
       recognised++;
     }
   } finally {
-    await worker?.terminate().catch(() => {});
+    drawing?.close();
+    reader?.close();
     await close();
   }
   const files = [file(named(f!.name, "ocr", "pdf"), await savePdf(doc), "pdf")];
@@ -498,6 +486,8 @@ export const compare: ToolRun = async (files, options, ctx) => {
   const [fa, fb] = files as [typeof files[0], typeof files[0]];
   const A = await openPdfjs(fa!, options.password);
   const B = await openPdfjs(fb!, options.password);
+  const drawA = await openDrawing(fa!, options.password);
+  const drawB = await openDrawing(fb!, options.password);
   const dpi = Number(options.dpi) || 110;
   const out = await PDFDocument.create();
   const flow = new Flow(out, { size: paperSize("a4"), margin: 48 });
@@ -509,8 +499,8 @@ export const compare: ToolRun = async (files, options, ctx) => {
       ctx.progress({ value: i / pages, label: `Comparing page ${i + 1} of ${pages}` });
       const pa = i < A.doc.numPages ? await A.doc.getPage(i + 1) : null;
       const pb = i < B.doc.numPages ? await B.doc.getPage(i + 1) : null;
-      const ra = pa ? await renderPage(pa, dpi) : null;
-      const rb = pb ? await renderPage(pb, dpi) : null;
+      const ra = pa ? await drawA.draw(i, dpi) : null;
+      const rb = pb ? await drawB.draw(i, dpi) : null;
       const ta = pa ? (await pageText(pa)).runs.map((r) => r.text).join(" ").split(/\s+/).filter(Boolean) : [];
       const tb = pb ? (await pageText(pb)).runs.map((r) => r.text).join(" ").split(/\s+/).filter(Boolean) : [];
       const diff = diffWords(ta, tb);
@@ -561,6 +551,8 @@ export const compare: ToolRun = async (files, options, ctx) => {
       await flow.addAll(blocks);
     }
   } finally {
+    drawA.close();
+    drawB.close();
     await A.close();
     await B.close();
   }

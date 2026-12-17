@@ -13,7 +13,7 @@
   let suggestions = $state<Tool[]>([]);
   let going = $state("");
 
-  const FEATURED = ["compress", "merge", "split", "pdf-to-word", "watermark", "compress-image", "jpg-to-pdf", "resize-image", "ocr", "summarize", "protect", "pdf-to-jpg"];
+  const FEATURED = ["compress", "merge", "split", "pdf-to-word", "watermark", "compress-image", "jpg-to-pdf", "resize-image", "ocr", "protect", "pdf-to-jpg"];
 
   async function onfiles(files: File[]) {
     try {

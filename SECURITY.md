@@ -1,9 +1,8 @@
 # Security policy
 
 Tools processes PDFs in the browser. Files are never uploaded to a Tools
-server. The only server code is a Cloudflare Worker that handles the optional
-AI features (it receives extracted text) and web page capture (it receives a
-public URL). The full write-up, including what is in and out of scope and our
+server. The only server code is a Cloudflare Worker that handles optional web
+page capture (it receives a public URL, or HTML in high-fidelity mode). The full write-up, including what is in and out of scope and our
 safe harbour for good-faith research, is on the site at
 [/security/](https://tools.harshalsawant.com/security/) and in
 [`src/pages/security.md`](src/pages/security.md).

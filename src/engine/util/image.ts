@@ -1,3 +1,4 @@
+import { core } from "../core";
 import { ToolError } from "../errors";
 
 type ImageKind = "jpeg" | "png" | "gif" | "webp" | "bmp" | "tiff" | "avif";
@@ -122,14 +123,9 @@ export async function toEmbeddable(bytes: Uint8Array, name = "image"): Promise<E
 export async function decodeBitmap(bytes: Uint8Array, kind = sniffImage(bytes), name = "image"): Promise<ImageBitmap> {
   try {
     if (kind === "tiff") {
-      const UTIF = (await import("utif")).default;
-      const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-      const first = UTIF.decode(buffer)[0];
-      if (!first) throw new Error("no image");
-      UTIF.decodeImage(buffer, first);
-      const rgba = UTIF.toRGBA8(first);
-      const data = new ImageData(new Uint8ClampedArray(rgba.buffer as ArrayBuffer, rgba.byteOffset, rgba.byteLength), first.width, first.height);
-      return await createImageBitmap(data);
+      const page = core<{ width: number; height: number; data: Uint8Array }>("tiff.decode", { bytes });
+      const rgba = new Uint8ClampedArray(page.data.buffer as ArrayBuffer, page.data.byteOffset, page.data.byteLength);
+      return await createImageBitmap(new ImageData(rgba, page.width, page.height));
     }
     return await createImageBitmap(new Blob([bytes as BlobPart]), { imageOrientation: "from-image" });
   } catch {

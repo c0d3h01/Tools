@@ -1,9 +1,19 @@
 {
   "version": "0.1.0",
-  "commit": "ca071518e1e25e2f1dfdf872f62a8d2161375aa0",
+  "commit": "7fd134abe82bfe837e5f15135eb4290f4506f58a",
   "wasm": {
     "file": "tools-core.wasm",
-    "bytes": 399008,
-    "sha256": "51dcbd840960546ed0b70a07d2395773e5bebb63736df9312402d5973c37b871"
+    "bytes": 631908,
+    "sha256": "616648d910ff8fd93cefba979138bfd69fbf90dcbb8e0731932c0909ab7f52aa"
+  },
+  "pdf": {
+    "file": "tools-core-pdf.wasm",
+    "bytes": 905597,
+    "sha256": "f313863d98710c3ac8f7826c3ed5b7448239186567ea75937cb7bc9c90dcc2a4"
+  },
+  "ocr": {
+    "file": "tools-core-ocr.wasm",
+    "bytes": 332438,
+    "sha256": "426e504f7920915010bfa0c0ad22495676296dd3d18a46364accf2f7ae5c6fb3"
   }
 }

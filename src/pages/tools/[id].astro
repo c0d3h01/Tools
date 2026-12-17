@@ -1,5 +1,4 @@
 ---
-import Chat from "~/components/Chat.svelte";
 import Icon from "~/components/Icon.astro";
 import ToolRunner from "~/components/ToolRunner.svelte";
 import { GROUP_MAP, TOOLS, toolHref, toolsByGroup } from "~/catalog/tools";
@@ -21,16 +20,13 @@ const site = Astro.site?.origin ?? "";
 // Where the work happens: the chip in the head and the info heading.
 const runtime = {
   device: { label: "On your device", heading: "Private by design", icon: "lock" },
-  ai: { label: "AI", heading: "AI-assisted", icon: "spark" },
   cloud: { label: "Web", heading: "Web capture", icon: "external" },
 }[tool.runtime];
 
 const privacy =
-  tool.runtime === "ai"
-    ? "The document is read on this device. Only extracted text (or, for chat, the passages that match your question) is sent to Cloudflare Workers AI, and nothing is stored."
-    : tool.runtime === "cloud"
-      ? "Uploaded HTML is typeset on this device. Web addresses are opened by Chrome on Cloudflare Browser Run, which returns the PDF and keeps nothing."
-      : "Everything happens in this browser tab. Your files are never uploaded.";
+  tool.runtime === "cloud"
+    ? "Uploaded HTML is typeset on this device. Web addresses are opened by Chrome on Cloudflare Browser Run, which returns the PDF and keeps nothing."
+    : "Everything happens in this browser tab. Your files are never uploaded.";
 
 const jsonLd = [
   {
@@ -68,7 +64,7 @@ const jsonLd = [
     </header>
 
     <section class="tool-work" aria-label={tool.name}>
-      {tool.special === "chat" ? <Chat client:load /> : <ToolRunner client:load tool={tool} />}
+      <ToolRunner client:load tool={tool} />
     </section>
 
     <section class="tool-info" aria-label="About this tool">

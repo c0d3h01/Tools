@@ -1,6 +1,7 @@
 import { ToolError, throwIfAborted } from "../errors";
 import { writeDocx, writePptx, writeXlsx, type DocxBlock } from "../office/write";
-import { allText, canvasBytes, openPdfjs, pageText, renderPage } from "../pdf/pdfjs";
+import { canvasBytes, openDrawing } from "../pdf/draw";
+import { allText, openPdfjs, pageText } from "../pdf/pdfjs";
 import { pagePlainText, structure, tableRows, type Structured } from "../text/structure";
 import { bundle, csvCell, file, named, stem, textFile } from "../util/files";
 import { parsePageList, range } from "../util/pages";
@@ -8,8 +9,12 @@ import type { OutputFile, ToolContext, ToolOptions, ToolRun } from "../types";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 function selected(doc: PDFDocumentProxy, options: ToolOptions): number[] {
-  const list = parsePageList(options.pages, doc.numPages);
-  return list.length ? list : range(0, doc.numPages - 1);
+  return chosenPages(doc.numPages, options);
+}
+
+function chosenPages(count: number, options: ToolOptions): number[] {
+  const list = parsePageList(options.pages, count);
+  return list.length ? list : range(0, count - 1);
 }
 
 async function withText(f: Parameters<ToolRun>[0][number], options: ToolOptions, ctx: ToolContext) {
@@ -92,20 +97,24 @@ export const pdfToWord: ToolRun = async ([f], options, ctx) => {
     const structured = structure(texts);
     // Insert page images after each page's text when asked.
     let pageIndex = 0;
+    const drawing = options.images ? await openDrawing(f!, options.password) : null;
     const pushImage = async (i: number) => {
-      const page = await doc.getPage(i + 1);
-      const { canvas, width, height } = await renderPage(page, 110);
+      if (!drawing) return;
+      const { canvas, width, height } = await drawing.draw(i, 110);
       blocks.push({ kind: "image", bytes: await canvasBytes(canvas, "image/jpeg", 0.8), format: "jpg", width: (width * 72) / 110, height: (height * 72) / 110 });
-      page.cleanup();
     };
-    for (const b of structured) {
-      if (b.kind === "pagebreak") {
-        if (options.images) await pushImage(pageIndex);
-        pageIndex++;
-        blocks.push({ kind: "pagebreak" });
-      } else blocks.push(b);
+    try {
+      for (const b of structured) {
+        if (b.kind === "pagebreak") {
+          await pushImage(pageIndex);
+          pageIndex++;
+          blocks.push({ kind: "pagebreak" });
+        } else blocks.push(b);
+      }
+      await pushImage(pageIndex);
+    } finally {
+      drawing?.close();
     }
-    if (options.images) await pushImage(pageIndex);
     const bytes = writeDocx(blocks, { title: stem(f!.name) });
     return {
       files: [file(named(f!.name, "", "docx"), bytes, "docx")],
@@ -151,9 +160,9 @@ function dropEmptyColumns(rows: string[][]): string[][] {
 /* --------------------------------------------------------------- images */
 
 export const pdfToJpg: ToolRun = async ([f], options, ctx) => {
-  const { doc, close } = await openPdfjs(f!, options.password);
+  const doc = await openDrawing(f!, options.password);
   try {
-    const pages = selected(doc, options);
+    const pages = chosenPages(doc.pages, options);
     const format = (["jpg", "png", "webp"].includes(String(options.format)) ? options.format : "jpg") as "jpg" | "png" | "webp";
     const mime = format === "jpg" ? "image/jpeg" : format === "png" ? "image/png" : "image/webp";
     const dpi = Number(options.dpi) || 150;
@@ -162,11 +171,9 @@ export const pdfToJpg: ToolRun = async ([f], options, ctx) => {
     for (const [n, i] of pages.entries()) {
       throwIfAborted(ctx.signal);
       ctx.progress({ value: n / pages.length, label: `Rendering page ${i + 1}` });
-      const page = await doc.getPage(i + 1);
-      const { canvas } = await renderPage(page, dpi);
+      const { canvas } = await doc.draw(i, dpi);
       const bytes = await canvasBytes(canvas, mime, format === "png" ? undefined : quality);
       out.push(file(`${stem(f!.name)}-page-${String(i + 1).padStart(3, "0")}.${format}`, bytes, format));
-      page.cleanup();
     }
     return {
       files: bundle(out, named(f!.name, "images", "zip")),
@@ -176,12 +183,16 @@ export const pdfToJpg: ToolRun = async ([f], options, ctx) => {
       ],
     };
   } finally {
-    await close();
+    doc.close();
   }
 };
 
 export const pdfToPowerpoint: ToolRun = async ([f], options, ctx) => {
   const { doc, close } = await openPdfjs(f!, options.password);
+  const drawing = await openDrawing(f!, options.password).catch(async (e) => {
+    await close();
+    throw e;
+  });
   try {
     const dpi = Number(options.dpi) || 150;
     const first = await doc.getPage(1);
@@ -191,7 +202,7 @@ export const pdfToPowerpoint: ToolRun = async ([f], options, ctx) => {
       throwIfAborted(ctx.signal);
       ctx.progress({ value: i / doc.numPages, label: `Slide ${i + 1} of ${doc.numPages}` });
       const page = await doc.getPage(i + 1);
-      const { canvas } = await renderPage(page, dpi);
+      const { canvas } = await drawing.draw(i, dpi);
       const text = await pageText(page);
       const notes = pagePlainText(text);
       slides.push({
@@ -212,6 +223,7 @@ export const pdfToPowerpoint: ToolRun = async ([f], options, ctx) => {
       ],
     };
   } finally {
+    drawing.close();
     await close();
   }
 };

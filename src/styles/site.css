@@ -676,7 +676,6 @@
   [data-group="optimize"] { --_ink: var(--group-optimize-text); --_tint: var(--group-optimize-tint); }
   [data-group="security"] { --_ink: var(--group-security-text); --_tint: var(--group-security-tint); }
   [data-group="files"] { --_ink: var(--group-files-text); --_tint: var(--group-files-tint); }
-  [data-group="ai"] { --_ink: var(--group-ai-text); --_tint: var(--group-ai-tint); }
 
   /* ---- Tool index: a filter over the groups, set in columns ----------------- */
   .tool-index {
@@ -913,9 +912,6 @@
   }
   .runtime-chip[data-runtime="device"] .icon {
     color: var(--color-success);
-  }
-  .runtime-chip[data-runtime="ai"] .icon {
-    color: var(--group-ai-text);
   }
   @media (min-width: 40rem) {
     .tool-head {

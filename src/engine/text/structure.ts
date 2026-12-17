@@ -3,7 +3,7 @@ import type { PageText, TextRun } from "../pdf/pdfjs";
 /*
  * Reading-order reconstruction from positioned text runs: lines,
  * paragraphs, headings, lists and simple tables. Used by the PDF → Word,
- * Markdown, Text and Excel converters and by the AI tools.
+ * Markdown, Text and Excel converters.
  */
 
 export interface Line {

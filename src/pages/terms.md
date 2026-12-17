@@ -21,7 +21,7 @@ The Service is free. We may add, change or remove features, and we may suspend o
 
 You keep all rights in the documents you work on. Because files are processed on your device, we do not receive them and claim no rights in them.
 
-For the optional AI and web-capture features, you grant us only the permission needed to send the text, address or HTML you provide to our service providers to produce your result, as described in the Privacy policy.
+For the optional web-capture feature, you grant us only the permission needed to send the address or HTML you provide to our service providers to produce your result, as described in the Privacy policy.
 
 You are responsible for having the right to use, modify and convert the documents you work with, and for keeping your own copies. Always keep a copy of the original before you edit, redact or compress a file.
 
@@ -29,50 +29,46 @@ You are responsible for having the right to use, modify and convert the document
 
 You must use the Service lawfully and in line with the [Acceptable use policy](/acceptable-use/). In particular, you must not attack, overload or try to circumvent the limits of the Service, and you must not use it to violate anyone else's rights.
 
-## 5. AI features
-
-The AI Summarizer, Translate PDF and Ask a PDF tools use machine-learning models. Their output can be incomplete, out of date or wrong, and may misstate what a document says even when it cites a page. AI output is not legal, medical, financial or other professional advice. Check important information against the original document before you rely on it.
-
-## 6. Redaction, signatures and security features
+## 5. Redaction, signatures and security features
 
 Tools' redaction tool rebuilds every page that contains a redaction as an image, so none of the original text or content on that page survives (and text on those pages is no longer selectable). Its protection tool applies standard PDF encryption. You are responsible for checking that a redacted or protected document meets your needs before you share it. A signature added with Tools is a visual signature with an optional certificate page. It is not a qualified electronic signature, and whether it is legally sufficient for a particular purpose depends on the law and the parties involved.
 
-## 7. Open-source software
+## 6. Open-source software
 
 Tools' source code is licensed under the [Apache License 2.0](https://github.com/c0d3h01/tools/blob/main/LICENSE), and it includes third-party components under their own licences, listed on the [Open-source licences](/licenses/) page. Those licences, not these Terms, govern your use of the code. These Terms govern your use of the hosted Service.
 
 The Tools name and logo identify this project. You may use them to refer to Tools, but not in a way that suggests that your product, fork or service is the official Tools or is endorsed by us.
 
-## 8. Sponsorship
+## 7. Sponsorship
 
 You can support the project through [GitHub Sponsors](https://github.com/sponsors/c0d3h01). Sponsorship is a voluntary contribution to the project. It does not buy a separate service, support contract or service level, and it is handled by GitHub under GitHub's own terms, including for payments, receipts and cancellations.
 
-## 9. Third-party services
+## 8. Third-party services
 
-Some features rely on services run by others, such as Cloudflare and jsDelivr. Your use of those services may also be subject to their terms. We are not responsible for third-party services or websites that the Service links to.
+Some features rely on services run by others, such as Cloudflare. Your use of those services may also be subject to their terms. We are not responsible for third-party services or websites that the Service links to.
 
-## 10. Disclaimer
+## 9. Disclaimer
 
 The Service is provided **"as is" and "as available"**, without warranties of any kind, whether express or implied, including warranties of merchantability, fitness for a particular purpose, accuracy and non-infringement, to the fullest extent permitted by law. We do not promise that the Service will be uninterrupted, error-free or secure, or that any output will be accurate or suitable for your purpose.
 
-## 11. Limitation of liability
+## 10. Limitation of liability
 
 To the fullest extent permitted by law, we will not be liable for any indirect, incidental, special, consequential or punitive damages, or for any loss of data, documents, profits, revenue or goodwill, arising out of or related to your use of the Service, even if we have been told such damages are possible. Our total liability for any claim relating to the Service is limited to the amount you paid us to use it, which for the free Service is zero.
 
 Nothing in these Terms excludes or limits liability that cannot be excluded or limited by law, such as liability for death or personal injury caused by negligence, or for fraud. If you are a consumer, you also keep the rights that the consumer law of your country gives you.
 
-## 12. Changes to these Terms
+## 11. Changes to these Terms
 
 We may update these Terms from time to time. We will change the date at the top of this page, and record substantial changes in the project's [release notes](https://github.com/c0d3h01/tools/releases). If you keep using the Service after a change takes effect, the updated Terms apply.
 
-## 13. Ending your use
+## 12. Ending your use
 
 You can stop using the Service at any time. We may block access to the Service, or to its API, for anyone who breaks these Terms or the Acceptable use policy.
 
-## 14. General
+## 13. General
 
 If any part of these Terms is found unenforceable, the rest remains in effect. Our not enforcing a provision is not a waiver of it. These Terms are the whole agreement between you and us about the Service. Mandatory laws of the country where you live continue to apply to you where they give you more protection.
 
-## 15. Contact
+## 14. Contact
 
 Questions about these Terms can be raised by [opening an issue](https://github.com/c0d3h01/tools/issues/new/choose) on GitHub.

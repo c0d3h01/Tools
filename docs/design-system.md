@@ -34,7 +34,7 @@ All values live in `src/styles/tokens.css`. `tests/unit/tokens.test.ts` checks t
 
 Text, headings, links at rest and lines stay neutral. The accent is the only hue on a page apart from status and the group tiles below.
 
-Each tool group has a soft hue: `--group-<id>-text` colours the icon and `--group-<id>-tint` sits behind it (Organize green, Edit rust, Convert blue, Images violet, Optimize amber, Secure slate, Files & data teal, Read & ask rose). `[data-group]` sets `--_ink` and `--_tint` for anything inside it. Use them only on small icon tiles, list icons, the palette's dots and the AI and Web tags, never on a card, a heading or a background.
+Each tool group has a soft hue: `--group-<id>-text` colours the icon and `--group-<id>-tint` sits behind it (Organize green, Edit rust, Convert blue, Images violet, Optimize amber, Secure slate, Files & data teal). `[data-group]` sets `--_ink` and `--_tint` for anything inside it. Use them only on small icon tiles, list icons, the palette's dots and the Web tag, never on a card, a heading or a background.
 
 ### Typography
 
@@ -102,7 +102,6 @@ Use them as `transition: transform var(--motion-move)`. Colour and opacity keep 
 | A file is dropped on the home page | The suggestions fade in and the choices rise 4px, 35ms apart | `--motion-move`, `--duration-base` |
 | "More options" opens | The extra fields drop 4px into place; closing is instant | `--motion-snappy`, `--duration-fast` |
 | A run starts or ends | The run button and the progress row fade in place | `--duration-fast` |
-| A chat message is added | The bubble rises 4px and fades in; streamed text does not animate | `--motion-snappy`, `--duration-fast` |
 | A toast arrives and leaves | Rises into the corner on wide screens, drops in under the top bar on phones; leaves the way it came | `--motion-move` in, 160ms out |
 | Theme changes | The page cross-fades | view transition |
 
@@ -127,7 +126,7 @@ Never put a translucent surface on another one.
 
 ### Tool list (`ToolIndex.astro`)
 
-- **Anatomy:** a filter field across the page, then one section per group (title and count), then rows. A row is an icon, the tool name with an optional `AI` or `Web` tag, and the tagline under the name.
+- **Anatomy:** a filter field across the page, then one section per group (title and count), then rows. A row is an icon, the tool name with an optional `Web` tag, and the tagline under the name.
 - **Columns:** one on phones, two from 48rem, three from 80rem, four from 104rem. Groups flow down a column and then into the next, and a group never splits across columns.
 - **Keyboard:** `/` focuses search; in the filter, ↑ and ↓ move the active row in reading order (down a column, then to the top of the next), Enter opens it, Esc clears the filter.
 - **Rule:** rows have no box, border or shadow. The sliding accent-tint highlight is the only hover state. Row icons take their group's ink.
@@ -139,9 +138,9 @@ Never put a translucent surface on another one.
 - **Motion:** the panel fades in and grows out of the Tools button (its `transform-origin` is set at the button when it opens); the sheet slides in on `--motion-move`. Switching groups does not animate: it is used many times in a row.
 - **Gesture:** on phones and tablets the sheet can be dragged back off to the right, and caught and pulled back while it is still closing. Vertical drags scroll the list; a drag that ends over a link does not open it.
 
-### Tool page (`tools/[id].astro`, `ToolRunner.svelte`, `Results.svelte`, `Chat.svelte`)
+### Tool page (`tools/[id].astro`, `ToolRunner.svelte`, `Results.svelte`)
 
-- **Head strip:** the group's icon tile, the breadcrumb, the name and the tagline, with a small runtime chip on the right: "On your device", "AI" or "Web".
+- **Head strip:** the group's icon tile, the breadcrumb, the name and the tagline, with a small runtime chip on the right: "On your device" or "Web".
 - **Workbench, from 64rem:** two panes and no card around them. The main pane takes the remaining width and holds the files, the form filler and any text the tool works on (text areas). It is at least `--workbench-height` (60dvh) tall, and the drop area grows to fill it until files arrive. The rail (`--rail-width`, 23rem) sits beside it behind a hairline, sticks under the header and holds the options, one field to a row, then "More options", errors, progress and the run button. Long option lists scroll inside the rail, so the run button is always in view beside the files. A tool with no options still has the rail, with just the run button and its hint.
 - **Results** keep the same shape: what was made on the left, the report and the next steps in the rail.
 - **Ask a PDF** has no rail: the transcript fills the workspace and the question box sticks to the bottom edge.

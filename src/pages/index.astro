@@ -8,7 +8,7 @@ import Base from "~/layouts/Base.astro";
 const deviceCount = TOOLS.filter((t) => t.runtime === "device").length;
 const facts = [
   ["Files", "Processed in this tab. Never uploaded."],
-  ["AI tools", "Send extracted text only, and say so."],
+  ["Web capture", "Sends only the address you enter, and says so."],
   ["Account", "None."],
   ["Price", "Free. No watermark, no size paywall."],
   ["Code", "Open source, Apache 2.0."],
@@ -16,12 +16,12 @@ const facts = [
 const faqs = [
   {
     q: "Are my files uploaded anywhere?",
-    a: `No. ${deviceCount} of the ${TOOLS.length} tools run entirely in your browser tab: the file is read into memory, processed there and handed back as a download. The AI tools send extracted text, never the file, and they are labelled “AI” wherever they appear.`,
+    a: `No. ${deviceCount} of the ${TOOLS.length} tools run entirely in your browser tab: the file is read into memory, processed there and handed back as a download. Web capture, which turns a public web page into a PDF, sends only that page's address, and it is labelled “Web” wherever it appears.`,
   },
   { q: "Is it really free?", a: "Yes. There is no account, no trial, no watermark and no file-size paywall. Tools is open source under the Apache 2.0 licence and is funded by sponsors." },
   { q: "Does it work offline?", a: "Partly. Once a tool has loaded, processing needs no connection. You still need one to open the site, and OCR fetches its language data the first time you use each language." },
   { q: "How large a file can it handle?", a: "As large as your device's memory allows. Hundreds of pages are fine on a laptop; very large scans are best handled on a desktop rather than a phone." },
-  { q: "Can I use it at work?", a: "Yes. Documents never leave the device, which avoids the main risk of online PDF services. Check your organisation's own rules, and avoid the AI tools for text you can't share." },
+  { q: "Can I use it at work?", a: "Yes. Documents never leave the device, which avoids the main risk of online PDF services. Check your organisation's own rules." },
 ];
 const jsonLd = [
   {

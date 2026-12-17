@@ -5,7 +5,7 @@ export interface Run {
 }
 
 /**
- * Splits a line into runs for the light Markdown that AI answers use.
+ * Splits a line into runs for the light Markdown that result text uses.
  * Unmatched markers stay as literal text; nothing is ever parsed as HTML.
  */
 export function inline(line: string): Run[] {

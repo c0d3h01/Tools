@@ -162,7 +162,6 @@
   .tag--success { color: var(--color-success); background: var(--color-success-tint); }
   .tag--danger { color: var(--color-danger); background: var(--color-danger-tint); }
   .tag--warning { color: var(--color-warning); background: var(--color-warning-tint); }
-  .tag--ai { color: var(--group-ai-text); background: var(--group-ai-tint); }
   .tag--web { color: var(--group-convert-text); background: var(--group-convert-tint); }
   .tag__dot {
     width: 0.4375rem;

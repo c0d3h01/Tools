@@ -1,6 +1,6 @@
 # Working on Tools
 
-Tools is a set of PDF and image tools that run in the browser. Files are processed on the device; only the AI tools and HTML capture talk to a server. Keep it that way: a change that uploads a user's file is a bug.
+Tools is a set of PDF and image tools that run in the browser. Files are processed on the device; only HTML capture talks to a server. Keep it that way: a change that uploads a user's file is a bug.
 
 ## Commands
 
@@ -9,7 +9,7 @@ Node 22 (see `.node-version`).
 | Task | Command |
 | --- | --- |
 | Install | `npm ci` |
-| Copy engine assets (pdf.js, tesseract, qpdf, fonts) into `public/vendor` | `npm run vendor` (run once before tests) |
+| Copy engine assets (Tools core, pdf.js, OCR language data, qpdf, fonts) into `public/vendor` | `npm run vendor` (run once before tests) |
 | Dev server | `npm run dev` → http://localhost:4321 |
 | Types, Svelte and token lint | `npm run check` |
 | Unit tests | `npm test` (Vitest, `tests/unit`) |
@@ -29,13 +29,13 @@ Node 22 (see `.node-version`).
 - `src/engine/pdf`, `office`, `text`, `layout`, `util`: shared engine code. Keep helpers pure so Vitest can run them in Node.
 - `src/components`: Svelte and Astro UI. `ToolRunner.svelte` renders any tool's form from its catalog entry.
 - `src/styles`: `tokens.css` (every colour, size and font), `base.css`, `components.css`, `site.css`.
-- `worker/`: the Cloudflare Worker for `/api` (Workers AI and Browser Run).
+- `worker/`: the Cloudflare Worker for `/api` (Browser Run).
 - `tests/unit`, `tests/e2e`, `testdata`.
 - `docs/`: architecture, adding a tool, design principles and the design system.
 
 ## Rules
 
-- **Privacy first.** New tools run on the device. Anything that sends data needs `runtime: "ai"` or `"cloud"` in the catalog and a line in `src/pages/privacy.md`.
+- **Privacy first.** New tools run on the device. Anything that sends data needs `runtime: "cloud"` in the catalog and a line in `src/pages/privacy.md`.
 - **Tokens only.** No raw colours or font sizes outside `src/styles/tokens.css`. `npm run check:tokens` fails otherwise. A deliberate exception needs a `/* token-exempt: reason */` comment.
 - **Contrast.** New text and fill pairs go in `tests/unit/tokens.test.ts`, which checks WCAG AA.
 - **Errors people can act on.** Throw `ToolError` (or `invalid(...)`) with a sentence that says what to do next. Never let a raw exception reach the page.

@@ -2,13 +2,12 @@
   import { onMount } from "svelte";
   import { health } from "~/engine/api";
 
-  // The device always works; the chip says whether the optional cloud features are reachable.
-  let title = $state("Files are processed on this device. Checking the optional AI and web-capture services…");
+  // The device always works; the chip says whether the optional web capture is reachable.
+  let title = $state("Files are processed on this device. Checking the optional web-capture service…");
   onMount(async () => {
     const h = await health(AbortSignal.timeout(6000));
-    const ai = Boolean(h?.features.ai);
     const capture = Boolean(h?.features.urlCapture);
-    title = `Files are processed on this device. AI tools: ${ai ? "available" : "offline"}. Web capture: ${capture ? "available" : "offline"}.`;
+    title = `Files are processed on this device. Web capture: ${capture ? "available" : "offline"}.`;
   });
 </script>
 

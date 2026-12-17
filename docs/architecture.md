@@ -11,7 +11,7 @@ Tools is a static Astro site with Svelte islands. All document and image work ha
                                 │
                      src/engine/client.ts
                        ├── Web Worker (worker.ts): Tools core (Rust), pdf-lib, qpdf, OffscreenCanvas
-                       └── main thread: pdf.js, tesseract.js, DOMParser, fetch to /api
+                       └── main thread: pdf.js, OCR worker, DOMParser, fetch to /api
 ```
 
 ## The catalog
@@ -29,7 +29,7 @@ The tool pages (`src/pages/tools/[id].astro`), the tools index, the header menu,
 
 ## The engine
 
-`src/engine/registry.ts` lists every tool twice over: `WORKER_TOOLS` run in a dedicated Web Worker, `MAIN_TOOLS` on the page. A tool goes in the worker unless it needs pdf.js rendering, tesseract, `DOMParser` or the network. pdf.js and tesseract still do their heavy work in their own workers.
+`src/engine/registry.ts` lists every tool twice over: `WORKER_TOOLS` run in a dedicated Web Worker, `MAIN_TOOLS` on the page. A tool goes in the worker unless it needs pdf.js text, `DOMParser` or the network; drawing PDF pages is done by the core and works in the worker. pdf.js and OCR do their heavy work in their own workers.
 
 `src/engine/client.ts` gives both paths the same call: `runTool(id, files, options, { onProgress, signal, assets })`. Inputs and outputs are `{ name, type, bytes }`. Output buffers are transferred, not copied, so large files cost no extra memory on the way back.
 
@@ -45,19 +45,21 @@ Errors are `ToolError`s with a stable `code` and a message written for the perso
 
 ### Tools core (Rust and WebAssembly)
 
-The tool logic is moving into Tools' own Rust library, built to WebAssembly in the separate `tools-core` repository. Its build is committed here in `vendor/tools-core/` (`tools-core.wasm`, a small JavaScript bridge, its types, `manifest.json` with the source commit and checksum, and the licence). `npm run vendor` copies the `.wasm` to `/vendor/tools-core/`.
+The tool logic is moving into Tools' own Rust library, built to WebAssembly in the separate `tools-core` repository. Its build is committed here in `vendor/tools-core/` (`tools-core.wasm`, the separate PDF drawing module `tools-core-pdf.wasm`, a small JavaScript bridge, its types, `manifest.json` with the source commit and checksums, and the licence). `npm run vendor` copies both `.wasm` files to `/vendor/tools-core/`.
 
 `src/engine/core.ts` loads it. The worker and the main-thread runner await `loadCore()` before every tool, so engine code (such as `bundle()`) can call `core(op, args)` synchronously. Arguments and answers are plain values, strings, numbers, lists, maps and byte arrays. A failure throws a `CoreError` with a stable `kind` (such as `json_syntax` or `base64_character`) and details; the tool turns it into a `ToolError` with words for the person. Vitest loads the committed build in `tests/unit/setup.ts`.
 
-Today the core does Base64, file sniffing, JSON formatting, CSV and JSON conversion, ICO packing, ZIP building and unpacking (`util/zip.ts`, used by `bundle()`, the ZIP tools and the Office readers and writers), image sizes, trimming, quarter turns and flips, transparency checks and lossless metadata removal. The browser still decodes, draws and encodes images.
+Today the core does Base64, file sniffing, JSON formatting, CSV and JSON conversion, ICO packing, ZIP building and unpacking (`util/zip.ts`, used by `bundle()`, the ZIP tools and the Office readers and writers), QR codes, MD5 and CRC32, PNG encoding, TIFF decoding, image sizes, trimming, quarter turns and flips, transparency checks and lossless metadata removal. The browser still decodes other image formats, draws and encodes JPEG and WebP.
 
-To update it, copy the five files from the `dist` branch of `tools-core` into `vendor/tools-core/` and run the tests; the unit tests check the `.wasm` against its manifest.
+PDF pages are drawn by the core too, in its own module so tools that never draw pages don't download it. `pdf/draw.ts` loads `tools-core-pdf.wasm` on first use, opens a document with `openDrawing()` and draws pages to RGBA pixels or a canvas. Fonts that a PDF names but doesn't embed are drawn with Liberation Sans, Serif and Mono (committed in `vendor/fonts/liberation/`, OFL); a page fetches only the faces it needs. pdf.js is still used to read text positions.
+
+To update it, copy the six files from the `dist` branch of `tools-core` into `vendor/tools-core/` and run the tests; the unit tests check each `.wasm` against its manifest.
 
 ### Shared engine code
 
 | Folder | What it holds |
 | --- | --- |
-| `pdf/` | Opening and saving with passwords, page geometry, image discovery and decoding, content-stream reading, outlines (bookmarks) carried through merge and split. |
+| `pdf/` | Opening and saving with passwords, drawing pages (`draw.ts`), page geometry, image discovery and decoding, content-stream reading, outlines (bookmarks) carried through merge and split. |
 | `office/` | DOCX, PPTX and XLSX reading and writing. |
 | `text/` | Reading order and structure from pdf.js text items (columns, headings, tables). |
 | `layout/` | Text flow for documents Tools writes. |
@@ -81,11 +83,10 @@ Keep helpers pure where possible. Pure code runs in Vitest under Node; anything 
 
 `worker/index.ts` is the Cloudflare Worker. It serves the static build and handles:
 
-- `/api/ai/summarize`, `/api/ai/translate`, `/api/ai/chat`: Workers AI. Only extracted text is sent, never the file.
 - `/api/render/pdf`: HTML to PDF through Browser Run, for web addresses and high-fidelity mode.
 - `/api/health`.
 
-`worker/guard.ts` checks the request origin, applies per-client rate limits and caps request sizes. The site works without the Worker: AI tools fall back to on-device summaries or report that the service is unavailable.
+`worker/guard.ts` checks the request origin, applies per-client rate limits and caps request sizes. The site works without the Worker: HTML to PDF still typesets uploaded HTML on the device and reports that web capture is unavailable.
 
 ## Styling
 
@@ -93,7 +94,7 @@ Keep helpers pure where possible. Pure code runs in Vitest under Node; anything 
 
 ## Assets
 
-`npm run vendor` copies runtime assets into `public/vendor` (generated, not committed): the Tools core from `vendor/tools-core`, and from npm packages the pdf.js worker, CMaps and standard fonts, tesseract core and language data, qpdf WebAssembly and document fonts. Everything is served from Tools' own origin, so the Content Security Policy can stay strict.
+`npm run vendor` copies runtime assets into `public/vendor` (generated, not committed): the Tools core from `vendor/tools-core` and the Liberation fallback fonts from `vendor/fonts/liberation`, and from npm packages the pdf.js worker, CMaps and standard fonts, OCR language data, qpdf WebAssembly and document fonts. Everything is served from Tools' own origin, so the Content Security Policy can stay strict.
 
 `npm run assets` renders the favicon set, the social image and the product screenshots from the built site.
 

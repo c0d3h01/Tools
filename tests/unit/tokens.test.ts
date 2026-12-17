@@ -41,7 +41,7 @@ function contrast(a: string, b: string): number {
 
 const TEXT = ["--color-text", "--color-text-soft", "--color-text-muted", "--color-text-subtle", "--color-accent-text", "--color-link", "--color-link-hover", "--color-danger", "--color-success", "--color-warning"];
 const SURFACES = ["--color-page", "--color-surface", "--color-sunken"];
-const GROUPS = ["organize", "optimize", "convert", "edit", "security", "images", "files", "ai"];
+const GROUPS = ["organize", "optimize", "convert", "edit", "security", "images", "files"];
 
 describe.each([
   ["light", light],

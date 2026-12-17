@@ -42,7 +42,7 @@ const groups = GROUPS.map((g) => ({ ...g, tools: TOOLS.filter((t) => t.group ===
                   <a class="drawer__tool" href={toolHref(t.id)}>
                     <span class="drawer__icon"><Icon name={t.icon} size={18} /></span>
                     <span class="drawer__text">
-                      <span class="drawer__name">{t.name}{t.runtime === "ai" && <span class="tag tag--ai">AI</span>}{t.runtime === "cloud" && <span class="tag tag--web">Web</span>}</span>
+                      <span class="drawer__name">{t.name}{t.runtime === "cloud" && <span class="tag tag--web">Web</span>}</span>
                       <span class="drawer__tagline">{t.tagline}</span>
                     </span>
                   </a>

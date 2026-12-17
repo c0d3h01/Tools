@@ -14,7 +14,6 @@ export const GROUPS: Group[] = [
   { id: "optimize", name: "Optimize", label: "Make files better", blurb: "Smaller files, repaired files, searchable scans." },
   { id: "security", name: "Secure", label: "Keep things private", blurb: "Lock, unlock, black out and compare." },
   { id: "files", name: "Files & data", label: "Work with any file", blurb: "Checksums, ZIP, Base64, JSON, CSV and QR codes." },
-  { id: "ai", name: "Read & ask", label: "Understand the content", blurb: "Summaries, translation and answers with page citations." },
 ];
 
 export const GROUP_MAP = Object.fromEntries(GROUPS.map((g) => [g.id, g])) as Record<GroupId, Group>;
@@ -88,26 +87,7 @@ const DOC_PAPER: Option<string>[] = [
   { value: "a5", label: "A5" },
 ];
 
-const LANGUAGES: Option<string>[] = [
-  { value: "auto", label: "Detect automatically" },
-  { value: "en", label: "English" },
-  { value: "es", label: "Spanish" },
-  { value: "fr", label: "French" },
-  { value: "de", label: "German" },
-  { value: "pt", label: "Portuguese" },
-  { value: "it", label: "Italian" },
-  { value: "nl", label: "Dutch" },
-  { value: "hi", label: "Hindi" },
-  { value: "mr", label: "Marathi" },
-  { value: "ja", label: "Japanese" },
-  { value: "ko", label: "Korean" },
-  { value: "zh", label: "Chinese" },
-  { value: "ar", label: "Arabic" },
-  { value: "ru", label: "Russian" },
-  { value: "tr", label: "Turkish" },
-];
-
-/** Tesseract language codes, mirrored from LANGUAGES. */
+/** Languages OCR can read, by the code of their language file. */
 const OCR_LANGUAGES: Option<string>[] = [
   { value: "eng", label: "English" },
   { value: "spa", label: "Spanish" },
@@ -127,8 +107,6 @@ const OCR_LANGUAGES: Option<string>[] = [
   { value: "eng+hin", label: "English + Hindi" },
   { value: "eng+mar", label: "English + Marathi" },
 ];
-
-const TARGET_LANGUAGES = LANGUAGES.filter((l) => l.value !== "auto");
 
 function tool(config: Omit<Tool, "multiple" | "minFiles" | "maxFiles" | "allowNoInput" | "fields" | "keywords" | "outputs" | "runtime"> & Partial<Tool>): Tool {
   return {
@@ -393,11 +371,11 @@ export const TOOLS: Tool[] = [
     group: "optimize",
     icon: "ocr",
     tagline: "Turn scans into searchable text.",
-    description: "Recognise text on every page and lay an invisible, selectable text layer over the original. Search, copy and ask questions afterwards.",
-    how: "Tesseract runs as WebAssembly on this device. Language data is served by this site, downloaded once and cached by your browser; no third-party service is involved.",
+    description: "Recognise text on every page and lay an invisible, selectable text layer over the original. Search and copy the text afterwards.",
+    how: "Tools' own OCR engine, written in Rust, runs as WebAssembly on this device. Language data is served by this site, downloaded once and cached by your browser; no third-party service is involved.",
     accept: PDF_ACCEPT,
     popular: true,
-    keywords: ["scan", "searchable", "text layer", "tesseract", "recognize"],
+    keywords: ["scan", "searchable", "text layer", "recognize", "ocr"],
     fields: [
       { key: "language", label: "Document language", type: "select", default: "eng", options: OCR_LANGUAGES, width: "half" },
       {
@@ -468,7 +446,7 @@ export const TOOLS: Tool[] = [
     icon: "flatten",
     tagline: "Freeze the page exactly as it looks.",
     description: "Bake form fields and annotations into the page, or rasterise every page so nothing can shift on another machine.",
-    how: "Form mode keeps vector text; image mode renders each page with pdf.js at the resolution you choose.",
+    how: "Form mode keeps vector text; image mode draws each page with Tools' own engine at the resolution you choose.",
     accept: PDF_ACCEPT,
     keywords: ["rasterize", "freeze", "annotations", "forms", "print"],
     fields: [
@@ -633,7 +611,7 @@ export const TOOLS: Tool[] = [
     icon: "jpg",
     tagline: "Every page as a sharp image.",
     description: "Export pages as JPG, PNG or WebP at up to 400 dpi. One page returns a single image; several pages return a ZIP.",
-    how: "Pages are rendered with pdf.js and encoded by your browser.",
+    how: "Tools' own engine draws each page in a background thread, and your browser encodes the images.",
     accept: PDF_ACCEPT,
     popular: true,
     keywords: ["jpg", "jpeg", "png", "webp", "image", "export", "render"],
@@ -692,7 +670,7 @@ export const TOOLS: Tool[] = [
     icon: "powerpoint",
     tagline: "Pages become a slide deck.",
     description: "Render each page as a full-bleed slide and carry the page text into the speaker notes. Great for presenting a report.",
-    how: "Pages are rendered with pdf.js and packaged as a PresentationML deck sized to the first page.",
+    how: "Tools' own engine draws each page, and the slides are packaged as a PresentationML deck sized to the first page.",
     accept: PDF_ACCEPT,
     keywords: ["pptx", "powerpoint", "slides", "presentation", "deck"],
     fields: [
@@ -975,7 +953,7 @@ export const TOOLS: Tool[] = [
     icon: "compare",
     tagline: "See exactly what changed.",
     description: "Place two versions side by side. It highlights changed pixels on every page and lists added and removed text with page numbers.",
-    how: "Both files are rendered with pdf.js and diffed pixel by pixel; text is compared word by word.",
+    how: "Tools' own engine draws both files, which are diffed pixel by pixel; text is compared word by word.",
     accept: PDF_ACCEPT,
     multiple: true,
     minFiles: 2,
@@ -1311,7 +1289,7 @@ export const TOOLS: Tool[] = [
     popular: true,
     tagline: "Check a download is exactly what it should be.",
     description: "Work out the SHA-256, SHA-1, SHA-512, MD5 or CRC32 checksum of any file, compare it with the value from a download page, or check that several files are identical.",
-    how: "SHA digests use your browser's built-in Web Crypto; MD5 and CRC32 run in a background thread. Files of any size up to 512 MB stay on this device.",
+    how: "SHA digests use your browser's built-in Web Crypto; Tools' own engine computes MD5 and CRC32 in a background thread. Files of any size up to 512 MB stay on this device.",
     accept: "",
     multiple: true,
     maxFiles: 50,
@@ -1563,97 +1541,6 @@ export const TOOLS: Tool[] = [
     ],
     tips: ["For Wi-Fi, type WIFI:S:NetworkName;T:WPA;P:password;; and phones offer to join the network."],
     outputs: ["PNG", "SVG"],
-  }),
-
-  /* ------------------------------------------------------------------ AI */
-  tool({
-    id: "summarize",
-    name: "AI Summarizer",
-    short: "Summarize",
-    group: "ai",
-    icon: "summarize",
-    tagline: "The gist, with the detail left in.",
-    description: "Produce a short, medium or long summary in paragraphs or bullets. Works offline with extractive ranking; uses Workers AI for fluent synthesis when available.",
-    how: "Text is extracted on this device. Only the text, never the file, is sent to Cloudflare Workers AI.",
-    accept: PDF_ACCEPT,
-    runtime: "ai",
-    popular: true,
-    keywords: ["summary", "tldr", "key points", "abstract", "notes"],
-    fields: [
-      {
-        key: "length",
-        label: "Length",
-        type: "segment",
-        default: "medium",
-        options: [
-          { value: "short", label: "Short" },
-          { value: "medium", label: "Medium" },
-          { value: "long", label: "Long" },
-        ],
-      },
-      {
-        key: "style",
-        label: "Style",
-        type: "segment",
-        default: "paragraphs",
-        options: [
-          { value: "paragraphs", label: "Paragraphs" },
-          { value: "bullets", label: "Bullets" },
-        ],
-      },
-      { key: "language", label: "Summary language", type: "select", default: "auto", options: LANGUAGES, width: "half" },
-      {
-        key: "engine",
-        label: "Engine",
-        type: "select",
-        default: "ai",
-        options: [
-          { value: "ai", label: "Workers AI (sends text)" },
-          { value: "local", label: "On this device (extractive)" },
-        ],
-        width: "half",
-      },
-      pages("Summarise only part of the document, if you like."),
-      password,
-    ],
-    outputs: ["Summary shown on the page", "Summary as PDF and TXT"],
-  }),
-  tool({
-    id: "translate",
-    name: "Translate PDF",
-    short: "Translate",
-    group: "ai",
-    icon: "translate",
-    tagline: "A readable translation, not a screenshot.",
-    description: "Translate the document paragraph by paragraph and rebuild it as a clean, selectable PDF plus a text file, with the right fonts for the target script.",
-    how: "Paragraphs are extracted locally and sent in small batches to Workers AI. The PDF is typeset on this device.",
-    accept: PDF_ACCEPT,
-    runtime: "ai",
-    keywords: ["language", "spanish", "french", "hindi", "marathi", "localize"],
-    fields: [
-      { key: "target", label: "Translate into", type: "select", default: "es", options: TARGET_LANGUAGES, width: "half", required: true },
-      { key: "source", label: "Source language", type: "select", default: "auto", options: LANGUAGES, width: "half" },
-      pages(),
-      password,
-    ],
-    outputs: ["Translated PDF", "Translated TXT"],
-  }),
-  tool({
-    id: "ask-pdf",
-    name: "Ask a PDF",
-    short: "Ask PDF",
-    group: "ai",
-    icon: "chat",
-    tagline: "Ask the document a direct question.",
-    description: "Get answers grounded in the document with page citations. The best-matching passages are found on this device; only those are sent to the model.",
-    how: "It indexes the text locally with BM25, then sends the top passages and your question to Workers AI.",
-    accept: PDF_ACCEPT,
-    runtime: "ai",
-    special: "chat",
-    popular: true,
-    keywords: ["question", "answer", "chat", "rag", "search"],
-    fields: [password],
-    outputs: ["Answers with page citations", "Transcript download"],
   }),
 ];
 
