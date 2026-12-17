@@ -412,7 +412,7 @@
   }
   .advanced-toggle {
     justify-self: start;
-    color: var(--color-accent-text);
+    color: var(--color-text-soft);
   }
   .advanced-toggle :global(.icon) {
     transform: rotate(90deg);

@@ -25,7 +25,7 @@ All values live in `src/styles/tokens.css`. `tests/unit/tokens.test.ts` checks t
 | Accent | `--color-accent` | `#3E63DD` | `#9EB1FF` | Primary buttons, switches, range and check inputs, progress, the chosen card's edge, the drop area while dragging |
 | Accent hover | `--color-accent-strong` | `#3451C7` | `#B4C3FF` | Primary buttons under the pointer |
 | Text on accent | `--color-on-accent` | `#FFFFFF` | `#0A0A0A` | Labels on the accent fill |
-| Accent text | `--color-accent-text` | `#3451C7` | `#9EB1FF` | Short accent copy: "More options", the current legal page, the current drawer group, link hover (`--color-link-hover`) |
+| Accent text | `--color-accent-text` | `#3451C7` | `#9EB1FF` | Short accent copy: the current legal page, the current drawer group, link hover (`--color-link-hover`) |
 | Accent tint | `--color-accent-tint` | `#EEF2FE` | `#18213F` | Behind the selected thing: the tool list highlight, the current drawer group, a chosen card, the drop area's icon tile |
 | Focus | `--color-focus` | `#3E63DD` | `#9EB1FF` | 2px outline, 2px offset |
 | Selection | `--color-selection` | `#D9E1FB` | `#26346B` | Selected text, with `--color-text` on top |

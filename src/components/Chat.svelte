@@ -248,8 +248,8 @@
     width: 2.5rem;
     height: 2.5rem;
     border-radius: var(--radius-sm);
-    background: var(--color-accent-tint);
-    color: var(--color-accent-text);
+    background: var(--color-sunken-strong);
+    color: var(--color-text-soft);
   }
   .chat__meta {
     display: grid;
@@ -328,7 +328,7 @@
   }
   .starter :global(.icon) {
     margin-top: 0.15em;
-    color: var(--color-accent-text);
+    color: var(--color-text-muted);
   }
   .msg {
     display: grid;
@@ -351,8 +351,8 @@
   .msg--user {
     justify-self: end;
     border-radius: var(--radius-lg) var(--radius-lg) var(--radius-paper) var(--radius-lg);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
+    background: var(--color-sunken-strong);
+    color: var(--color-text);
     box-shadow: none;
   }
   .msg--user .msg__who {
