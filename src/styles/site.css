@@ -557,6 +557,15 @@
   }
 
   /* ---- Footer ------------------------------------------------------------- */
+  /* A short page (the 404, an empty search) keeps the footer at the foot
+     of the window instead of leaving a blank band under it. */
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  #main {
+    flex: 1 0 auto;
+  }
   .site-footer {
     margin-top: var(--space-12);
     border-top: var(--border-thin) solid var(--color-divider);
