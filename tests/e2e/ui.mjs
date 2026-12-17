@@ -15,7 +15,7 @@ const DEVICES = {
   tablet: { viewport: { width: 820, height: 1180 }, hasTouch: true },
   desktop: { viewport: { width: 1440, height: 900 } },
 };
-const PAGES = ["/", "/tools/", "/tools/merge/", "/tools/crop/", "/tools/ask-pdf/", "/about/", "/privacy/", "/terms/", "/security/", "/licenses/", "/sponsor/"];
+const PAGES = ["/", "/tools/", "/tools/merge/", "/tools/crop/", "/tools/hash-file/", "/about/", "/privacy/", "/terms/", "/security/", "/licenses/", "/sponsor/"];
 // Served with a 404 status on purpose: the not-found page.
 const MISSING = "/no-such-page/";
 
