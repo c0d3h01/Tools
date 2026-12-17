@@ -55,6 +55,7 @@ Tracking is not set per style. `--tracking-optical` (`0.035rem - 0.0367em`) is a
 ### Layout, spacing, radius and elevation
 
 - **Shell:** the header (`.header__inner`), every page (`.page`) and the footer (`.site-footer__inner`) share one container: the full width less `--gutter` on each side, centred only once the screen is wider than `--shell` (120rem). No page narrows it. Reading width belongs to text blocks: prose and paragraphs stop at `--measure` (70ch).
+- **Home:** from 64rem the headline sits beside the drop area, the tool list runs across the page under both, and "Private by design" sits beside the questions. Phones stack them in that order.
 - **Spacing:** use the 4/8/12/16/24/32 tokens (`--space-1` … `--space-8`). Section rhythm uses `--space-section`.
 - **Radius:** `--radius-sm` 6px for rows, tags and the highlight; `--radius-md` 8px for buttons and fields; `--radius-lg` 12px for the drop area and floating surfaces.
 - **Elevation:** there is none on the page itself. Hairlines separate things. `--shadow-float` is for floating chrome only (the search palette, menus, toasts).
@@ -89,7 +90,7 @@ Use them as `transition: transform var(--motion-move)`. Colour and opacity keep 
 | Moment | Motion | Timing |
 | --- | --- | --- |
 | Press on any button, row or link-button | `scale(0.97)`–`scale(0.99)` in at once, springs back on release | `--motion-press` in, `--motion-snappy` out |
-| Pointer moves over the tool list | One highlight slides to the hovered row | `--motion-move`; fine pointers only |
+| Pointer moves over the tool list | One highlight slides to the hovered row, across columns too | `--motion-move`; fine pointers only |
 | Arrow keys in the tool list | The highlight jumps, without animation | none |
 | First load of the home and tools pages | Intro, drop area and list rise 6px and fade in, 60ms apart | `--duration-slow`; once |
 | FAQ opens | Height animates with `interpolate-size` and the "+" turns 45° | `--duration-base` |
@@ -125,8 +126,9 @@ Never put a translucent surface on another one.
 
 ### Tool list (`ToolIndex.astro`)
 
-- **Anatomy:** a filter field, then one section per group (title and count), then rows. A row is an icon, the tool name, a one-line tagline and an optional `AI` or `Web` tag.
-- **Keyboard:** `/` focuses search; in the filter, ↑ and ↓ move the active row, Enter opens it, Esc clears the filter.
+- **Anatomy:** a filter field across the page, then one section per group (title and count), then rows. A row is an icon, the tool name with an optional `AI` or `Web` tag, and the tagline under the name.
+- **Columns:** one on phones, two from 48rem, three from 80rem, four from 104rem. Groups flow down a column and then into the next, and a group never splits across columns.
+- **Keyboard:** `/` focuses search; in the filter, ↑ and ↓ move the active row in reading order (down a column, then to the top of the next), Enter opens it, Esc clears the filter.
 - **Rule:** rows have no box, border or shadow. The sliding accent-tint highlight is the only hover state. Row icons take their group's ink.
 
 ### Tools drawer (`ToolsDrawer.astro`)

@@ -3,7 +3,7 @@ import Icon from "./Icon.astro";
 import { GROUPS, TOOLS, toolHref, toolsByGroup } from "~/catalog/tools";
 
 /*
- * Every tool as a plain list, grouped by job, with a filter on top.
+ * Every tool, grouped by job and set in columns, with a filter on top.
  * Server-rendered, so it works without JavaScript; the script adds
  * filtering, ↑ ↓ Enter navigation and the highlight that follows the
  * pointer.
@@ -72,9 +72,9 @@ const { autofocus = false } = Astro.props;
         glow.dataset.on = "false";
         return;
       }
-      const top = row.offsetTop;
       glow.style.transition = animate && glow.dataset.on === "true" ? "" : "none";
-      glow.style.transform = `translateY(${top}px)`;
+      glow.style.transform = `translate(${row.offsetLeft}px, ${row.offsetTop}px)`;
+      glow.style.width = `${row.offsetWidth}px`;
       glow.style.height = `${row.offsetHeight}px`;
       glow.dataset.on = "true";
       if (!animate) void glow.offsetHeight;
