@@ -334,7 +334,7 @@
 <style>
   /* ---- Frame and motion ------------------------------------------------- */
   .palette {
-    width: min(var(--shell), calc(100vw - 2 * var(--gutter)));
+    width: min(68rem, calc(100vw - 2 * var(--gutter)));
     max-width: none;
     max-height: min(42rem, calc(100dvh - 2 * var(--topbar-gap) - var(--space-6)));
     margin: var(--topbar-gap) auto auto;
@@ -393,7 +393,7 @@
     padding: 0 var(--space-2);
     border: var(--border-thin) solid var(--color-border-subtle);
     border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--_fill) 10%, var(--color-surface));
+    background: var(--_tint);
     color: var(--_ink);
     font-size: var(--text-sm);
     font-weight: var(--weight-semibold);
@@ -468,7 +468,7 @@
     height: 0.625rem;
     flex: none;
     border-radius: 3px; /* token-exempt: matches the tools panel dots */
-    background: var(--_fill, var(--color-text-muted));
+    background: var(--_ink, var(--color-text-muted));
   }
   .palette__count {
     font-size: var(--text-2xs);
@@ -516,7 +516,7 @@
     height: 2.25rem;
     border-radius: var(--radius-md);
     color: var(--_ink, var(--color-text-soft));
-    background: color-mix(in srgb, var(--_fill, var(--color-text)) 11%, transparent);
+    background: var(--_tint, var(--color-sunken-strong));
   }
   .palette__text {
     display: grid;
@@ -583,7 +583,7 @@
     height: 3.25rem;
     border-radius: var(--radius-lg);
     color: var(--_ink, var(--color-text-soft));
-    background: color-mix(in srgb, var(--_fill, var(--color-text)) 12%, transparent);
+    background: var(--_tint, var(--color-sunken-strong));
   }
   .preview__name {
     font-size: var(--text-xl);

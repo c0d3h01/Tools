@@ -59,5 +59,6 @@
   .theme-toggle[aria-pressed="true"] {
     --_bg: transparent;
     --_shadow: none;
+    --_fg: var(--color-text);
   }
 </style>

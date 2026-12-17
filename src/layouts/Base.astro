@@ -11,10 +11,8 @@ interface Props {
   description: string;
   /** Structured data for search engines. */
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
-  /** A single reading column: the header and footer narrow to match it. */
-  column?: boolean;
 }
-const { title, description, jsonLd, column = false } = Astro.props;
+const { title, description, jsonLd } = Astro.props;
 const fullTitle = title === "Tools" ? "Tools · PDF, image and file tools that run on your device" : `${title} · Tools`;
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 const ogImage = new URL("/og.png", Astro.site).toString();
@@ -69,7 +67,7 @@ const ogImage = new URL("/og.png", Astro.site).toString();
       });
     </script>
   </head>
-  <body class:list={[column && "shell--column"]}>
+  <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <Header />
     <ToolsDrawer />

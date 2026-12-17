@@ -51,78 +51,82 @@
 </script>
 
 <section class="results" aria-labelledby="results-title">
-  <div class="results__head">
-    <span class="results__seal" aria-hidden="true"><Icon name="check" size={26} /></span>
-    <div>
-      <h2 id="results-title" class="results__title" tabindex="-1">{result.files.length === 1 ? "Your file is ready" : result.files.length > 1 ? `${result.files.length} files are ready` : "Done"}</h2>
-      <p class="muted">Made on this device. Nothing was uploaded.</p>
-    </div>
-  </div>
-
-  {#if previewFile}
-    <figure class="preview">
-      {#if previewUrl}<img src={previewUrl} alt={`Preview of ${previewFile.name}`} />{/if}
-    </figure>
-  {/if}
-
-  {#if result.files.length}
-    <ul class="downloads list-plain">
-      {#each result.files as f, i (f.name + i)}
-        <li class="download" style:--i={i}>
-          <span class="download__icon"><Icon name="file" size={20} /></span>
-          <span class="download__text">
-            <span class="download__name" title={f.name}>{f.name}</span>
-            <span class="download__size">{formatBytes(f.bytes.length)}</span>
-          </span>
-          <span class="download__actions">
-            <button class={["btn", i === 0 ? "btn--primary" : "btn--ghost", "btn--sm"]} type="button" onclick={() => download(f)}><Icon name="download" size={16} /> Download</button>
-          </span>
-        </li>
-      {/each}
-    </ul>
-  {/if}
-
-  {#if result.report?.length}
-    <dl class="report">
-      {#each result.report as r, i}
-        <div class="report__row" data-tone={r.tone ?? "neutral"} data-copy={r.copy ? "" : undefined}>
-          <dt>{r.label}</dt>
-          {#if r.copy}
-            <dd class="report__copy">
-              <code class="report__code">{r.value}</code>
-              <button class="btn btn--ghost btn--sm" type="button" onclick={() => copy(r.value, i)} aria-label={`Copy ${r.label}`}>
-                <Icon name={copied === i ? "check" : "copy"} size={16} />
-                <span class="swap"><span data-off={copied === i ? "" : undefined}>Copy</span><span data-off={copied === i ? undefined : ""}>Copied</span></span>
-              </button>
-            </dd>
-          {:else}
-            <dd>{r.value}</dd>
-          {/if}
-        </div>
-      {/each}
-    </dl>
-  {/if}
-
-  {#if result.text}
-    <div class="results__text"><RichText text={result.text} /></div>
-  {/if}
-
-  {#if result.data !== undefined}
-    <button class="btn btn--sm btn--ghost results__json" type="button" onclick={json}><Icon name="export" size={16} /> Download details (JSON)</button>
-  {/if}
-
-  {#if pdfs.length && next.length}
-    <div class="continue">
-      <p class="label">Keep going with this file</p>
-      <div class="continue__list">
-        {#each next as t (t.id)}
-          <button class="btn btn--ghost btn--sm" type="button" data-group={t.group} onclick={() => continueWith(t.id)}><Icon name={t.icon} size={16} /> {t.short}</button>
-        {/each}
+  <div class="results__main">
+    <div class="results__head">
+      <span class="results__seal" aria-hidden="true"><Icon name="check" size={26} /></span>
+      <div>
+        <h2 id="results-title" class="results__title" tabindex="-1">{result.files.length === 1 ? "Your file is ready" : result.files.length > 1 ? `${result.files.length} files are ready` : "Done"}</h2>
+        <p class="muted">Made on this device. Nothing was uploaded.</p>
       </div>
     </div>
-  {/if}
 
-  <button class="btn btn--ghost results__reset" type="button" onclick={onreset}><Icon name="refresh" size={16} /> {resetLabel}</button>
+    {#if previewFile}
+      <figure class="preview">
+        {#if previewUrl}<img src={previewUrl} alt={`Preview of ${previewFile.name}`} />{/if}
+      </figure>
+    {/if}
+
+    {#if result.files.length}
+      <ul class="downloads list-plain">
+        {#each result.files as f, i (f.name + i)}
+          <li class="download" style:--i={i}>
+            <span class="download__icon"><Icon name="file" size={20} /></span>
+            <span class="download__text">
+              <span class="download__name" title={f.name}>{f.name}</span>
+              <span class="download__size">{formatBytes(f.bytes.length)}</span>
+            </span>
+            <span class="download__actions">
+              <button class={["btn", i === 0 ? "btn--primary" : "btn--ghost", "btn--sm"]} type="button" onclick={() => download(f)}><Icon name="download" size={16} /> Download</button>
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    {#if result.text}
+      <div class="results__text"><RichText text={result.text} /></div>
+    {/if}
+  </div>
+
+  <div class="results__side">
+    {#if result.report?.length}
+      <dl class="report">
+        {#each result.report as r, i}
+          <div class="report__row" data-tone={r.tone ?? "neutral"} data-copy={r.copy ? "" : undefined}>
+            <dt>{r.label}</dt>
+            {#if r.copy}
+              <dd class="report__copy">
+                <code class="report__code">{r.value}</code>
+                <button class="btn btn--ghost btn--sm" type="button" onclick={() => copy(r.value, i)} aria-label={`Copy ${r.label}`}>
+                  <Icon name={copied === i ? "check" : "copy"} size={16} />
+                  <span class="swap"><span data-off={copied === i ? "" : undefined}>Copy</span><span data-off={copied === i ? undefined : ""}>Copied</span></span>
+                </button>
+              </dd>
+            {:else}
+              <dd>{r.value}</dd>
+            {/if}
+          </div>
+        {/each}
+      </dl>
+    {/if}
+
+    {#if result.data !== undefined}
+      <button class="btn btn--sm btn--ghost results__json" type="button" onclick={json}><Icon name="export" size={16} /> Download details (JSON)</button>
+    {/if}
+
+    {#if pdfs.length && next.length}
+      <div class="continue">
+        <p class="label">Keep going with this file</p>
+        <div class="continue__list">
+          {#each next as t (t.id)}
+            <button class="btn btn--ghost btn--sm" type="button" data-group={t.group} onclick={() => continueWith(t.id)}><Icon name={t.icon} size={16} /> {t.short}</button>
+          {/each}
+        </div>
+      </div>
+    {/if}
+
+    <button class="btn btn--ghost results__reset" type="button" onclick={onreset}><Icon name="refresh" size={16} /> {resetLabel}</button>
+  </div>
 </section>
 
 <style>
@@ -138,6 +142,28 @@
     @starting-style {
       opacity: 0;
       transform: translateY(8px);
+    }
+  }
+  .results__main,
+  .results__side {
+    display: grid;
+    align-content: start;
+    gap: var(--space-6);
+    min-width: 0;
+  }
+  /* From 64rem the results keep the workbench's shape: what was made on
+     the left, the report and the next steps in the rail on the right. */
+  @media (min-width: 64rem) {
+    .results {
+      grid-template-columns: minmax(0, 1fr) var(--rail-width);
+      gap: var(--space-8);
+      min-height: var(--workbench-height);
+    }
+    .results__side {
+      align-self: start;
+      gap: var(--space-5);
+      padding-left: var(--space-6);
+      border-left: var(--border-thin) solid var(--color-divider);
     }
   }
   .results__head {
@@ -164,6 +190,7 @@
   }
   .downloads {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
   .download {
@@ -191,8 +218,8 @@
     width: 2.5rem;
     height: 2.5rem;
     border-radius: var(--radius-sm);
-    background: var(--color-accent-tint);
-    color: var(--color-accent-text);
+    background: var(--color-sunken-strong);
+    color: var(--color-text-soft);
   }
   .download__text {
     display: grid;
@@ -296,11 +323,10 @@
   .swap > [data-off] {
     visibility: hidden;
   }
-  @media (max-width: 40rem) {
-    .report__row[data-copy] {
-      grid-template-columns: 1fr;
-      gap: var(--space-1);
-    }
+  /* A checksum or code reads on its own line, under its label. */
+  .report__row[data-copy] {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
   }
   .report__row[data-tone="good"] dd {
     color: var(--color-success);

@@ -15,7 +15,9 @@ const DEVICES = {
   tablet: { viewport: { width: 820, height: 1180 }, hasTouch: true },
   desktop: { viewport: { width: 1440, height: 900 } },
 };
-const PAGES = ["/", "/tools/", "/tools/merge/", "/tools/crop/", "/about/", "/privacy/", "/terms/", "/security/", "/licenses/", "/sponsor/"];
+const PAGES = ["/", "/tools/", "/tools/merge/", "/tools/crop/", "/tools/hash-file/", "/about/", "/privacy/", "/terms/", "/security/", "/licenses/", "/sponsor/"];
+// Served with a 404 status on purpose: the not-found page.
+const MISSING = "/no-such-page/";
 
 async function serve() {
   if (process.env.BASE_URL) return { base: process.env.BASE_URL.replace(/\/$/, ""), stop: () => {} };
@@ -81,6 +83,57 @@ function coveredIn(rootSelector) {
   return out;
 }
 
+/** The content edges of the header, each page container and the footer. They share one shell. */
+function shellEdges() {
+  const edges = (e) => {
+    const r = e.getBoundingClientRect();
+    const cs = getComputedStyle(e);
+    return `${Math.round(r.left + parseFloat(cs.paddingLeft))}-${Math.round(r.right - parseFloat(cs.paddingRight))}`;
+  };
+  return [...document.querySelectorAll(".header__inner, main .page, .site-footer__inner")].map(edges);
+}
+
+/** Visible elements that reach past the right edge of the page, outside any scroller of their own. */
+function overflowing() {
+  const width = document.documentElement.clientWidth;
+  const out = [];
+  for (const e of document.querySelectorAll("header *, main *, footer *")) {
+    const r = e.getBoundingClientRect();
+    if (!r.width || r.right <= width + 1 || e.closest("[hidden], dialog:not([open]), .visually-hidden, .skip-link")) continue;
+    let scroller = false;
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowX)) {
+        scroller = true;
+        break;
+      }
+    }
+    if (!scroller) out.push(`${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]} ends at ${Math.round(r.right)}px of ${width}`);
+  }
+  return out;
+}
+
+/** On a desktop tool page the run button sits in view, in the rail beside the drop area, before and after files arrive. */
+async function checkWorkbench(page, base, check) {
+  await page.goto(base + "/tools/merge/", { waitUntil: "networkidle" });
+  const where = () =>
+    page.evaluate(() => {
+      const run = document.querySelector(".runner > form button[type=submit]").getBoundingClientRect();
+      const main = document.querySelector(".runner__main").getBoundingClientRect();
+      return {
+        inView: run.top >= 0 && run.bottom <= innerHeight && run.left >= 0 && run.right <= document.documentElement.clientWidth,
+        beside: run.left >= main.right && run.top < main.bottom && run.bottom > main.top,
+        enabled: !document.querySelector(".runner > form button[type=submit]").disabled,
+      };
+    });
+  const empty = await where();
+  check("desktop the run button is in view beside the drop area", empty.inView && empty.beside, JSON.stringify(empty));
+  const pdf = join(root, "testdata", "sample.pdf");
+  await page.locator(".dropzone input[type=file]").first().setInputFiles([pdf, pdf]);
+  await page.waitForSelector(".file-row:nth-child(2)");
+  const ready = await where();
+  check("desktop with files chosen the run button is ready and in view", ready.inView && ready.beside && ready.enabled, JSON.stringify(ready));
+}
+
 /** The header fits on one line, and the tool list filters and works from the keyboard. */
 async function checkHeader(page, base, device, check) {
   await page.goto(base + "/", { waitUntil: "networkidle" });
@@ -105,7 +158,7 @@ async function checkHeader(page, base, device, check) {
   await Promise.all([page.waitForURL((u) => u.pathname === target), page.keyboard.press("Enter")]);
   check(`${device} arrows and Enter open a tool from the list`, new URL(page.url()).pathname === target, target);
 
-  // The highlight follows the pointer on devices that hover.
+  // The highlight follows the pointer on devices that hover, into any column.
   if (device === "desktop") {
     await page.goto(base + "/tools/", { waitUntil: "networkidle" });
     await page.hover('.tool-row[data-tool="compress"]');
@@ -113,7 +166,7 @@ async function checkHeader(page, base, device, check) {
     const glow = await page.evaluate(() => {
       const g = document.querySelector("[data-glow]").getBoundingClientRect();
       const r = document.querySelector('.tool-row[data-tool="compress"]').getBoundingClientRect();
-      return Math.abs(g.top - r.top) < 2 && getComputedStyle(document.querySelector("[data-glow]")).opacity === "1";
+      return Math.abs(g.top - r.top) < 2 && g.left <= r.left && g.right >= r.right && getComputedStyle(document.querySelector("[data-glow]")).opacity === "1";
     });
     check(`${device} the highlight follows the pointer`, glow);
   }
@@ -220,16 +273,21 @@ async function main() {
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
 
-      for (const path of PAGES) {
+      for (const path of [...PAGES, MISSING]) {
         const res = await page.goto(base + path, { waitUntil: "networkidle" });
-        if (!res?.ok()) {
+        if (!(res?.ok() || (path === MISSING && res?.status() === 404))) {
           check(`${device} ${path} loads`, false, `HTTP ${res?.status()}`);
           continue;
         }
         const blocked = await page.evaluate(blockedControls);
         check(`${device} ${path} every control is clickable`, blocked.length === 0, blocked.slice(0, 3).join("; "));
+        const over = await page.evaluate(overflowing);
+        check(`${device} ${path} nothing runs off the right edge`, over.length === 0, over.slice(0, 3).join("; "));
+        const edges = await page.evaluate(shellEdges);
+        check(`${device} ${path} header, page and footer share one width`, edges.length >= 3 && new Set(edges).size === 1, edges.join(" "));
       }
 
+      if (device === "desktop") await checkWorkbench(page, base, check);
       await checkHeader(page, base, device, check);
       await checkDrawer(page, base, device, check);
       await checkSearch(page, base, device, check);

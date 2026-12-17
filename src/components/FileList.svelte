@@ -36,8 +36,11 @@
 </ol>
 
 <style>
+  /* minmax(0, 1fr): a long file name shortens with an ellipsis instead of
+     widening the column past the screen. */
   .file-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
   .file-row {
@@ -58,8 +61,8 @@
     width: 2rem;
     height: 2rem;
     border-radius: var(--radius-sm);
-    background: var(--color-accent-tint);
-    color: var(--color-accent-text);
+    background: var(--color-sunken-strong);
+    color: var(--color-text-soft);
     font-size: var(--text-sm);
     font-weight: var(--weight-bold);
     font-variant-numeric: tabular-nums;

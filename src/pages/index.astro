@@ -43,8 +43,8 @@ const jsonLd = [
   },
 ];
 ---
-<Base column title="Tools" description={`${TOOLS.length} free PDF and image tools that run in your browser. Merge, compress, convert, sign and redact PDFs, or shrink and clean photos, without uploading anything.`} {jsonLd}>
-  <div class="page page--column home">
+<Base title="Tools" description={`${TOOLS.length} free PDF and image tools that run in your browser. Merge, compress, convert, sign and redact PDFs, or shrink and clean photos, without uploading anything.`} {jsonLd}>
+  <div class="page home">
     <section class="home__intro reveal" aria-labelledby="home-title">
       <h1 class="home__title" id="home-title">PDF, image and file tools that never upload anything.</h1>
       <p class="home__lede">
@@ -83,10 +83,25 @@ const jsonLd = [
 </Base>
 
 <style>
+  /* One column on phones. From 64rem two: the headline beside the drop
+     area, the tool list across both, then the facts beside the questions. */
   .home {
     display: grid;
     gap: var(--space-12);
-    padding-block: var(--space-16) var(--space-20);
+    padding-block: var(--space-12) var(--space-20);
+  }
+  @media (min-width: 64rem) {
+    .home {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-16) var(--space-12);
+      padding-block: var(--space-16) var(--space-20);
+    }
+    .home__intro {
+      align-self: center;
+    }
+    .home__tools {
+      grid-column: 1 / -1;
+    }
   }
   .home__title {
     margin: 0;
@@ -103,11 +118,19 @@ const jsonLd = [
     line-height: var(--leading-normal);
     color: var(--color-text-muted);
   }
-  .home__drop {
-    margin-top: calc(-1 * var(--space-4));
+  @media (max-width: 63.99rem) {
+    .home__drop {
+      margin-top: calc(-1 * var(--space-4));
+    }
+  }
+  @media (min-width: 64rem) {
+    .home__drop :global(.dropzone) {
+      min-height: 18rem;
+    }
   }
   .home__section {
     display: grid;
+    align-content: start;
     gap: var(--space-4);
     padding-top: var(--space-8);
     border-top: var(--border-thin) solid var(--color-divider);

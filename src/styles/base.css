@@ -111,6 +111,7 @@
     text-underline-offset: 0.18em;
   }
   a:not([class]):hover {
+    color: var(--color-link-hover);
     text-decoration-thickness: 2px;
   }
 

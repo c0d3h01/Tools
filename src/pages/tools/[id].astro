@@ -17,6 +17,12 @@ const group = GROUP_MAP[tool.group];
 const related = toolsByGroup(tool.group).filter((t) => t.id !== tool.id).slice(0, 6);
 const site = Astro.site?.origin ?? "";
 
+// Where the work happens: the chip in the head and the info heading.
+const runtime = {
+  device: { label: "On your device", heading: "Private by design", icon: "lock" },
+  cloud: { label: "Web", heading: "Web capture", icon: "external" },
+}[tool.runtime];
+
 const privacy =
   tool.runtime === "cloud"
     ? "Uploaded HTML is typeset on this device. Web addresses are opened by Chrome on Cloudflare Browser Run, which returns the PDF and keeps nothing."
@@ -44,85 +50,58 @@ const jsonLd = [
 ];
 ---
 <Base title={tool.name} description={`${tool.tagline} ${tool.description}`.slice(0, 300)} jsonLd={jsonLd}>
-  <div class="page">
+  <div class="page tool-page">
     <header class="tool-head" data-group={tool.group} data-current-group={tool.group}>
-      <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/tools/">Tools</a><Icon name="chevron" size={14} /><a href={`/tools/#${group.id}`}>{group.name}</a>
-      </nav>
-      <div class="tool-head__title">
-        <span class="tool-head__icon"><Icon name={tool.icon} size={26} /></span>
-        <div>
-          <h1>{tool.name}</h1>
-          <p class="lede">{tool.tagline}</p>
-        </div>
+      <span class="tool-head__icon"><Icon name={tool.icon} size={24} /></span>
+      <div class="tool-head__text">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/tools/">Tools</a><Icon name="chevron" size={14} /><a href={`/tools/#${group.id}`}>{group.name}</a>
+        </nav>
+        <h1>{tool.name}</h1>
+        <p class="tool-head__tagline">{tool.tagline}</p>
       </div>
+      <p class="runtime-chip" data-runtime={tool.runtime}><Icon name={runtime.icon} size={14} /> {runtime.label}</p>
     </header>
-  </div>
 
-      <div class="page workbench">
-        <section class="panel tool-panel" aria-label={tool.name}>
-          <ToolRunner client:load tool={tool} />
-        </section>
-        <aside class="about" aria-label="About this tool">
-          <div>
-            <h2>What it does</h2>
-            <p>{tool.description}</p>
-            {tool.outputs.length > 0 && (
-              <ul class="checklist list-plain">
-                {tool.outputs.map((o) => (
-                  <li><Icon name="check" size={16} /> {o}</li>
-                ))}
-              </ul>
-            )}
-            {tool.notes && <p class="notice" style="margin-top: var(--space-3)">{tool.notes}</p>}
-          </div>
-          <div>
-            <h2>{tool.runtime === "device" ? "Private by design" : "Web capture"}</h2>
-            <p>{privacy}</p>
-            <p class="how">{tool.how}</p>
-          </div>
-          {tool.tips && tool.tips.length > 0 && (
-            <div>
-              <h2>Tips</h2>
-              <ul class="tips">{tool.tips.map((t) => <li>{t}</li>)}</ul>
-            </div>
-          )}
-        </aside>
-      </div>
-
-  {related.length > 0 && (
-    <section class="page section related" data-group={tool.group}>
-      <h2 class="related__title">More in {group.name}</h2>
-      <ul class="list-plain related__list">
-        {related.map((t) => (
-          <li><a class="tool-row" href={toolHref(t.id)}><Icon name={t.icon} size={18} /><span class="tool-row__name">{t.name}</span><span class="tool-row__tagline">{t.tagline}</span></a></li>
-        ))}
-      </ul>
+    <section class="tool-work" aria-label={tool.name}>
+      <ToolRunner client:load tool={tool} />
     </section>
-  )}
-</Base>
 
-<style>
-  .tool-panel {
-    min-width: 0;
-  }
-  @media (max-width: 39.99rem) {
-    .tool-panel {
-      margin-inline: calc(-1 * var(--gutter) + var(--space-2));
-      padding: var(--space-4);
-    }
-  }
-  .related__title {
-    font-size: var(--text-lg);
-    margin: 0 0 var(--space-3);
-  }
-  .related__list {
-    display: grid;
-    gap: 0 var(--space-6);
-  }
-  @media (min-width: 64rem) {
-    .related__list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-</style>
+    <section class="tool-info" aria-label="About this tool">
+      <div>
+        <h2>What it does</h2>
+        <p>{tool.description}</p>
+        {tool.outputs.length > 0 && (
+          <ul class="checklist list-plain">
+            {tool.outputs.map((o) => (
+              <li><Icon name="check" size={16} /> {o}</li>
+            ))}
+          </ul>
+        )}
+        {tool.notes && <p class="notice">{tool.notes}</p>}
+      </div>
+      <div>
+        <h2>{runtime.heading}</h2>
+        <p>{privacy}</p>
+        <p class="tool-info__how">{tool.how}</p>
+      </div>
+      {tool.tips && tool.tips.length > 0 && (
+        <div>
+          <h2>Tips</h2>
+          <ul class="tips">{tool.tips.map((t) => <li>{t}</li>)}</ul>
+        </div>
+      )}
+    </section>
+
+    {related.length > 0 && (
+      <section class="related" data-group={tool.group} aria-labelledby="related-title">
+        <h2 class="related__title" id="related-title">More in {group.name}</h2>
+        <ul class="list-plain related__list">
+          {related.map((t) => (
+            <li><a class="tool-row" href={toolHref(t.id)}><Icon name={t.icon} size={18} /><span class="tool-row__name">{t.name}</span><span class="tool-row__tagline">{t.tagline}</span></a></li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+</Base>

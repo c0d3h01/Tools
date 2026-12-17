@@ -102,7 +102,7 @@ const updated = frontmatter.updated ?? SITE.legalUpdated;
   }
   .legal__body {
     min-width: 0;
-    max-width: 48rem;
+    max-width: var(--measure);
   }
   .legal__head {
     display: grid;
@@ -114,9 +114,6 @@ const updated = frontmatter.updated ?? SITE.legalUpdated;
   .legal__meta {
     font-size: var(--text-sm);
     color: var(--color-text-muted);
-  }
-  .legal__prose {
-    max-width: none;
   }
   .legal__prose :global(h2:first-child) {
     margin-top: 0;

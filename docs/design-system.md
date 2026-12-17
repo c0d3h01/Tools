@@ -2,7 +2,7 @@
 
 ## Context and goals
 
-Tools is quiet and monochrome. It reads like a well-kept text document: one column, black on white (or light grey on near-black), the system's own font, and a list of tools you can move through with the keyboard. Nothing on the page is decoration; the tools are the content.
+Tools is quiet, with one accent. It reads like a well-kept workbench: neutral ink on white (or light grey on near-black), the system's own font, one calm indigo for the thing to do next, and a list of tools you can move through with the keyboard. Every page uses the full width of the screen. Nothing on the page is decoration; the tools are the content.
 
 The system has three goals:
 
@@ -18,17 +18,23 @@ All values live in `src/styles/tokens.css`. `tests/unit/tokens.test.ts` checks t
 
 | Role | Token | Light | Dark | Use |
 | --- | --- | --- | --- | --- |
-| Page and surface | `--color-page`, `--color-surface` | `#FFFFFF` | `#0A0A0A` / `#111111` | Canvas, fields, panels |
-| Sunken | `--color-surface-sunken` | `#FAFAFA` | one step lighter than the page | Hover highlight, icon tiles, the drop area while dragging |
+| Page and surface | `--color-page`, `--color-surface` | `#FFFFFF` | `#0A0A0A` / `#111111` | Canvas, fields, rows |
+| Sunken | `--color-sunken` | `#FAFAFA` | one step lighter than the page | Hover fills, neutral icon tiles, the report box |
 | Text | `--color-text` | `#111111` | `#EDEDED` | Body and headings |
 | Muted text | `--color-text-muted` | `#5E5E5E` | | Taglines, meta, footer |
-| Primary | `--color-accent` | `#111111` | `#EDEDED` | Primary buttons, selection |
-| Text on primary | `--color-on-accent` | `#FFFFFF` | `#0A0A0A` | Labels on the primary fill |
-| Focus | `--color-focus` | `#111111` | `#EDEDED` | 2px outline, 2px offset |
+| Accent | `--color-accent` | `#3E63DD` | `#9EB1FF` | Primary buttons, switches, range and check inputs, progress, the chosen card's edge, the drop area while dragging |
+| Accent hover | `--color-accent-strong` | `#3451C7` | `#B4C3FF` | Primary buttons under the pointer |
+| Text on accent | `--color-on-accent` | `#FFFFFF` | `#0A0A0A` | Labels on the accent fill |
+| Accent text | `--color-accent-text` | `#3451C7` | `#9EB1FF` | Short accent copy: the current legal page, the current drawer group, link hover (`--color-link-hover`) |
+| Accent tint | `--color-accent-tint` | `#EEF2FE` | `#18213F` | Behind the selected thing: the tool list highlight, the current drawer group, a chosen card, the drop area's icon tile |
+| Focus | `--color-focus` | `#3E63DD` | `#9EB1FF` | 2px outline, 2px offset |
+| Selection | `--color-selection` | `#D9E1FB` | `#26346B` | Selected text, with `--color-text` on top |
 | Lines | `--color-border-subtle`, `--color-border` | hairline / 3:1 | | Dividers and field edges |
-| Success, warning, danger | `--color-success`, `--color-warning`, `--color-danger` | green, amber, red text shades | lighter shades | Status only. They are the only colour in the interface |
+| Success, warning, danger | `--color-success`, `--color-warning`, `--color-danger` | green, amber, red text shades | lighter shades | Status only |
 
-Group colours (`--tab-*`, `--group-*`) are neutral greys. Groups are told apart by their heading and position, not by hue.
+Text, headings, links at rest and lines stay neutral. The accent is the only hue on a page apart from status and the group tiles below.
+
+Each tool group has a soft hue: `--group-<id>-text` colours the icon and `--group-<id>-tint` sits behind it (Organize green, Edit rust, Convert blue, Images violet, Optimize amber, Secure slate, Files & data teal). `[data-group]` sets `--_ink` and `--_tint` for anything inside it. Use them only on small icon tiles, list icons, the palette's dots and the Web tag, never on a card, a heading or a background.
 
 ### Typography
 
@@ -48,9 +54,11 @@ Tracking is not set per style. `--tracking-optical` (`0.035rem - 0.0367em`) is a
 
 ### Layout, spacing, radius and elevation
 
-- **Column:** content pages use `.page--column` (`--shell-narrow`, 42rem). The header and footer narrow to the same width on those pages, so the whole page is one column. Tool pages keep the wider `--shell` (68rem).
+- **Shell:** the header (`.header__inner`), every page (`.page`) and the footer (`.site-footer__inner`) share one container: the full width less `--gutter` on each side, centred only once the screen is wider than `--shell` (120rem). No page narrows it. Reading width belongs to text blocks: prose and paragraphs stop at `--measure` (70ch).
+- **Home:** from 64rem the headline sits beside the drop area, the tool list runs across the page under both, and "Private by design" sits beside the questions. Phones stack them in that order.
+- **Other pages:** About and Sponsor set their sections in two or more columns from 64rem. Legal pages keep the sticky page list beside one column of text at `--measure`. The 404 sits at the left like any other page, with no card.
 - **Spacing:** use the 4/8/12/16/24/32 tokens (`--space-1` … `--space-8`). Section rhythm uses `--space-section`.
-- **Radius:** `--radius-sm` 6px for rows, tags and the highlight; `--radius-md` 8px for buttons and fields; `--radius-lg` 12px for the drop area and panels.
+- **Radius:** `--radius-sm` 6px for rows, tags and the highlight; `--radius-md` 8px for buttons and fields; `--radius-lg` 12px for the drop area and floating surfaces.
 - **Elevation:** there is none on the page itself. Hairlines separate things. `--shadow-float` is for floating chrome only (the search palette, menus, toasts).
 
 ## The mark
@@ -83,18 +91,17 @@ Use them as `transition: transform var(--motion-move)`. Colour and opacity keep 
 | Moment | Motion | Timing |
 | --- | --- | --- |
 | Press on any button, row or link-button | `scale(0.97)`–`scale(0.99)` in at once, springs back on release | `--motion-press` in, `--motion-snappy` out |
-| Pointer moves over the tool list | One highlight slides to the hovered row | `--motion-move`; fine pointers only |
+| Pointer moves over the tool list | One highlight slides to the hovered row, across columns too | `--motion-move`; fine pointers only |
 | Arrow keys in the tool list | The highlight jumps, without animation | none |
 | First load of the home and tools pages | Intro, drop area and list rise 6px and fade in, 60ms apart | `--duration-slow`; once |
 | FAQ opens | Height animates with `interpolate-size` and the "+" turns 45° | `--duration-base` |
 | Page scrolls | Content fades into the header (scroll edge), scroll-driven | tied to scroll |
-| A file is dragged over the drop area | Border turns solid, background sinks, `scale(1.01)` | `--motion-move` |
+| A file is dragged over the drop area | Border turns solid accent, background tints, `scale(1.01)` | `--motion-move` |
 | The tools sheet is dragged on a phone | Follows the finger 1:1 after 10px; resists past open; on release, closes if the projected resting point is past halfway | A spring built at release that leaves at the finger's speed: damping 0.8 when closing, 1 when snapping back, response 0.3s |
 | A run finishes | The results rise 8px into place and fade in; several downloads follow 40ms apart | `--motion-move`, `--duration-base` |
 | A file is dropped on the home page | The suggestions fade in and the choices rise 4px, 35ms apart | `--motion-move`, `--duration-base` |
 | "More options" opens | The extra fields drop 4px into place; closing is instant | `--motion-snappy`, `--duration-fast` |
 | A run starts or ends | The run button and the progress row fade in place | `--duration-fast` |
-| A chat message is added | The bubble rises 4px and fades in; streamed text does not animate | `--motion-snappy`, `--duration-fast` |
 | A toast arrives and leaves | Rises into the corner on wide screens, drops in under the top bar on phones; leaves the way it came | `--motion-move` in, 160ms out |
 | Theme changes | The page cross-fades | view transition |
 
@@ -119,9 +126,10 @@ Never put a translucent surface on another one.
 
 ### Tool list (`ToolIndex.astro`)
 
-- **Anatomy:** a filter field, then one section per group (title and count), then rows. A row is an icon, the tool name, a one-line tagline and an optional `Web` tag.
-- **Keyboard:** `/` focuses search; in the filter, ↑ and ↓ move the active row, Enter opens it, Esc clears the filter.
-- **Rule:** rows have no box, border or shadow. The sliding highlight is the only hover state.
+- **Anatomy:** a filter field across the page, then one section per group (title and count), then rows. A row is an icon, the tool name with an optional `Web` tag, and the tagline under the name.
+- **Columns:** one on phones, two from 48rem, three from 80rem, four from 104rem. Groups flow down a column and then into the next, and a group never splits across columns.
+- **Keyboard:** `/` focuses search; in the filter, ↑ and ↓ move the active row in reading order (down a column, then to the top of the next), Enter opens it, Esc clears the filter.
+- **Rule:** rows have no box, border or shadow. The sliding accent-tint highlight is the only hover state. Row icons take their group's ink.
 
 ### Tools drawer (`ToolsDrawer.astro`)
 
@@ -130,15 +138,23 @@ Never put a translucent surface on another one.
 - **Motion:** the panel fades in and grows out of the Tools button (its `transform-origin` is set at the button when it opens); the sheet slides in on `--motion-move`. Switching groups does not animate: it is used many times in a row.
 - **Gesture:** on phones and tablets the sheet can be dragged back off to the right, and caught and pulled back while it is still closing. Vertical drags scroll the list; a drag that ends over a link does not open it.
 
+### Tool page (`tools/[id].astro`, `ToolRunner.svelte`, `Results.svelte`)
+
+- **Head strip:** the group's icon tile, the breadcrumb, the name and the tagline, with a small runtime chip on the right: "On your device" or "Web".
+- **Workbench, from 64rem:** two panes and no card around them. The main pane takes the remaining width and holds the files, the form filler and any text the tool works on (text areas). It is at least `--workbench-height` (60dvh) tall, and the drop area grows to fill it until files arrive. The rail (`--rail-width`, 23rem) sits beside it behind a hairline, sticks under the header and holds the options, one field to a row, then "More options", errors, progress and the run button. Long option lists scroll inside the rail, so the run button is always in view beside the files. A tool with no options still has the rail, with just the run button and its hint.
+- **Results** keep the same shape: what was made on the left, the report and the next steps in the rail.
+- **Below 64rem** it stacks: files, options, run button. On phones the run button rides in a sticky bar at the bottom.
+- **Details** follow the workbench: what it does, how it stays private and tips in three columns (one on phones), then the group's other tools in up to three columns.
+
 ### Button
 
-- **Variants:** Primary (ink fill), Default (surface with a hairline), Ghost, Quiet and Danger.
+- **Variants:** Primary (accent fill), Ink (inverse fill), Default (surface with a hairline), Ghost, Quiet and Danger.
 - **States:** hover one step darker on fine pointers only; 2px focus outline; `scale(0.97)` when pressed; disabled uses sunken fill and muted text; loading sets `aria-busy` and keeps the label.
 - **Rule:** labels never wrap. Below 640px, primary actions stretch to the full width.
 
 ### Drop area
 
-- A dashed hairline box with a small icon tile and the line "Nothing is uploaded" close to it. Dragging a file over it makes the border solid.
+- A dashed hairline box with a small accent icon tile and the line "Nothing is uploaded" close to it. Dragging a file over it turns the border solid accent, tints the box and fills the tile.
 
 ### Fields
 
@@ -160,7 +176,7 @@ Never put a translucent surface on another one.
 
 ## Anti-patterns
 
-- Adding a brand colour, gradient, glow or illustration. The interface is monochrome; colour means status.
+- A second accent, a gradient, a glow or an illustration. One accent marks action and selection; status colours mark state; group hues stay on icon tiles.
 - Adding a web font. The system font is the design.
 - Putting tools in cards with borders and shadows. Use rows.
 - Animating keyboard actions, the search palette, or anything that happens many times a minute.

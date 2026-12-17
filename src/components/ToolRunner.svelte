@@ -39,7 +39,10 @@
 
   const hasPasswordField = $derived(tool.fields.some((f) => f.key === "password"));
   const visible = $derived(tool.fields.filter((f) => f.key !== "password" && fieldVisible(f, values)));
-  const basic = $derived(visible.filter((f) => !f.advanced));
+  // Text areas hold what the tool works on (pasted text, terms to find),
+  // so they sit with the files; every other field is an option in the rail.
+  const content = $derived(visible.filter((f) => !f.advanced && f.type === "textarea"));
+  const basic = $derived(visible.filter((f) => !f.advanced && f.type !== "textarea"));
   const advanced = $derived(visible.filter((f) => f.advanced));
   const needsFiles = $derived(!tool.allowNoInput);
   const ready = $derived(
@@ -160,83 +163,94 @@
     <Results {result} toolId={tool.id} onreset={reset} />
   {:else}
     <form
-      class="stack"
-      style="--stack-gap: var(--space-6)"
+      class="runner__form"
       onsubmit={(e) => {
         e.preventDefault();
         run();
       }}
     >
-      {#if (needsFiles || tool.allowNoInput) && tool.maxFiles > 0}
-        <section class="stack" style="--stack-gap: var(--space-3)" aria-label="Files">
-          {#if files.length}
-            <FileList bind:files ordered={tool.multiple} />
-          {/if}
-          {#if !files.length || (tool.multiple && files.length < tool.maxFiles)}
-            <Dropzone
-              accept={tool.accept}
-              multiple={tool.multiple}
-              compact={files.length > 0}
-              label={files.length ? "Add more" : tool.multiple ? "Choose files" : "Choose a file"}
-              hint={tool.multiple ? `Up to ${tool.maxFiles} files${tool.minFiles > 1 ? "; use the arrows to set the order" : ""}. Nothing is uploaded.` : "Processed on this device. Nothing is uploaded."}
-              {onfiles}
-            />
-          {/if}
-        </section>
-      {/if}
+      <div class="runner__main">
+        {#if (needsFiles || tool.allowNoInput) && tool.maxFiles > 0}
+          <section class="runner__files" aria-label="Files">
+            {#if files.length}
+              <FileList bind:files ordered={tool.multiple} />
+            {/if}
+            {#if !files.length || (tool.multiple && files.length < tool.maxFiles)}
+              <Dropzone
+                accept={tool.accept}
+                multiple={tool.multiple}
+                compact={files.length > 0}
+                label={files.length ? "Add more" : tool.multiple ? "Choose files" : "Choose a file"}
+                hint={tool.multiple ? `Up to ${tool.maxFiles} files${tool.minFiles > 1 ? "; use the arrows to set the order" : ""}. Nothing is uploaded.` : "Processed on this device. Nothing is uploaded."}
+                {onfiles}
+              />
+            {/if}
+          </section>
+        {/if}
 
-      {#if tool.special === "fill-form" && formFields}
-        <FormFiller fields={formFields} bind:values={formValues} />
-      {/if}
+        {#if tool.special === "fill-form" && formFields}
+          <FormFiller fields={formFields} bind:values={formValues} />
+        {/if}
 
-      {#if basic.length}
-        <div class="fields">
-          {#each basic as field (field.key)}
-            <Field {field} bind:value={values[field.key]} bind:asset={assets[field.key]} idPrefix={tool.id} />
-          {/each}
-        </div>
-      {/if}
+        {#each content as field (field.key)}
+          <Field {field} bind:value={values[field.key]} bind:asset={assets[field.key]} idPrefix={tool.id} />
+        {/each}
+      </div>
 
-      {#if advanced.length}
-        <div class="stack" style="--stack-gap: var(--space-4)">
-          <button class="btn btn--quiet btn--sm advanced-toggle" type="button" aria-expanded={showAdvanced} onclick={() => (showAdvanced = !showAdvanced)}>
-            <Icon name="chevron" size={16} /> {showAdvanced ? "Fewer options" : `More options (${advanced.length})`}
-          </button>
-          {#if showAdvanced}
-            <div class="fields fields--more">
-              {#each advanced as field (field.key)}
-                <Field {field} bind:value={values[field.key]} bind:asset={assets[field.key]} idPrefix={tool.id} />
-              {/each}
+      <div class="runner__rail">
+        {#if basic.length || advanced.length || error}
+          <div class="runner__options">
+            {#if basic.length}
+              <div class="fields">
+                {#each basic as field (field.key)}
+                  <Field {field} bind:value={values[field.key]} bind:asset={assets[field.key]} idPrefix={tool.id} />
+                {/each}
+              </div>
+            {/if}
+
+            {#if advanced.length}
+              <div class="stack" style="--stack-gap: var(--space-4)">
+                <button class="btn btn--quiet btn--sm advanced-toggle" type="button" aria-expanded={showAdvanced} onclick={() => (showAdvanced = !showAdvanced)}>
+                  <Icon name="chevron" size={16} /> {showAdvanced ? "Fewer options" : `More options (${advanced.length})`}
+                </button>
+                {#if showAdvanced}
+                  <div class="fields fields--more">
+                    {#each advanced as field (field.key)}
+                      <Field {field} bind:value={values[field.key]} bind:asset={assets[field.key]} idPrefix={tool.id} />
+                    {/each}
+                  </div>
+                {/if}
+              </div>
+            {/if}
+
+            {#if error}
+              <div class="notice notice--danger" role="alert"><Icon name="warning" /> <span>{error}</span></div>
+            {/if}
+          </div>
+        {/if}
+
+        {#if running}
+          <div class="running" aria-live="polite">
+            <div class="running__row">
+              <span class="running__label">{progress?.label ?? "Working"}…</span>
+              {#if progress?.value !== undefined}<span class="tabular">{Math.round(progress.value * 100)}%</span>{/if}
             </div>
-          {/if}
-        </div>
-      {/if}
-
-      {#if error}
-        <div class="notice notice--danger" role="alert"><Icon name="warning" /> <span>{error}</span></div>
-      {/if}
-
-      {#if running}
-        <div class="running" aria-live="polite">
-          <div class="running__row">
-            <span class="running__label">{progress?.label ?? "Working"}…</span>
-            {#if progress?.value !== undefined}<span class="tabular">{Math.round(progress.value * 100)}%</span>{/if}
+            <div class={["progress", progress?.value === undefined && "progress--indeterminate"]} role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress?.value !== undefined ? Math.round(progress.value * 100) : undefined}>
+              <div class="progress__bar" style:width={progress?.value !== undefined ? `${Math.max(2, progress.value * 100)}%` : undefined}></div>
+            </div>
+            <button class="btn btn--ghost btn--sm" type="button" onclick={() => controller?.abort()}>Cancel</button>
           </div>
-          <div class={["progress", progress?.value === undefined && "progress--indeterminate"]} role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress?.value !== undefined ? Math.round(progress.value * 100) : undefined}>
-            <div class="progress__bar" style:width={progress?.value !== undefined ? `${Math.max(2, progress.value * 100)}%` : undefined}></div>
+        {:else}
+          <div class="actions">
+            <button class="btn btn--primary btn--lg actions__run" type="submit" disabled={!ready}>
+              <Icon name={tool.icon} /> {tool.name}
+            </button>
+            {#if !ready && needsFiles && files.length < tool.minFiles}
+              <span class="actions__hint">{tool.minFiles > 1 ? `Add at least ${tool.minFiles} files to continue.` : "Choose a file to continue."}</span>
+            {/if}
           </div>
-          <button class="btn btn--ghost btn--sm" type="button" onclick={() => controller?.abort()}>Cancel</button>
-        </div>
-      {:else}
-        <div class="actions">
-          <button class="btn btn--primary btn--lg actions__run" type="submit" disabled={!ready}>
-            <Icon name={tool.icon} /> {tool.name}
-          </button>
-          {#if !ready && needsFiles && files.length < tool.minFiles}
-            <span class="actions__hint">{tool.minFiles > 1 ? `Add at least ${tool.minFiles} files to continue.` : "Choose a file to continue."}</span>
-          {/if}
-        </div>
-      {/if}
+        {/if}
+      </div>
     </form>
   {/if}
 </div>
@@ -257,6 +271,25 @@
 </Modal>
 
 <style>
+  /* One column on phones and tablets: files, then options, then the run
+     button. From 64rem the files take the width and the options sit in a
+     rail beside them, with the run button always in view. */
+  .runner__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+  .runner__main,
+  .runner__files,
+  .runner__options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+  .runner__files {
+    gap: var(--space-3);
+  }
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -267,13 +300,66 @@
     font-size: var(--text-sm);
     color: var(--color-text-muted);
   }
-  /* On phones the main action rides above the tab bar, always in reach. */
+  /* The rail's parts join the form's column below 64rem, so the phone run
+     bar can stick for the whole length of the form. */
+  .runner__rail {
+    display: contents;
+  }
+  @media (min-width: 64rem) {
+    .runner__form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--rail-width);
+      gap: var(--space-8);
+    }
+    .runner__main {
+      min-height: var(--workbench-height);
+    }
+    /* Until files arrive the drop area grows to fill the pane, its
+       contents centred. */
+    .runner__files:has(> :global(.dropzone:not(.dropzone--compact))) {
+      flex: 1;
+    }
+    .runner__files > :global(.dropzone:not(.dropzone--compact)) {
+      flex: 1;
+    }
+    .runner__rail {
+      position: sticky;
+      top: calc(var(--topbar-h) + var(--space-4));
+      align-self: start;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      max-height: calc(100dvh - var(--topbar-h) - var(--space-8));
+      padding-left: var(--space-6);
+      border-left: var(--border-thin) solid var(--color-divider);
+    }
+    /* The rail is one field wide: a segmented row or a select needs it. */
+    .runner__options :global(.fields > .field) {
+      grid-column: 1 / -1;
+    }
+    /* Long option lists scroll inside the rail; the run button stays put.
+       The padding keeps focus rings clear of the scroller's edge. */
+    .runner__options {
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: calc(-1 * var(--space-1));
+      padding: var(--space-1);
+    }
+    .actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .actions__hint {
+      text-align: center;
+    }
+  }
+  /* On phones the main action rides at the bottom of the screen, always in reach. */
   @media (max-width: 39.99rem) {
     .actions {
       position: sticky;
       bottom: calc(var(--tabbar-h) + var(--space-5) + env(safe-area-inset-bottom));
       z-index: var(--layer-sticky);
-      margin-inline: calc(-1 * var(--space-2));
       padding: var(--space-2);
       border-radius: var(--radius-lg);
       background: var(--material-surface);
@@ -326,7 +412,7 @@
   }
   .advanced-toggle {
     justify-self: start;
-    color: var(--color-accent-text);
+    color: var(--color-text-soft);
   }
   .advanced-toggle :global(.icon) {
     transform: rotate(90deg);
