@@ -700,9 +700,12 @@
     border-color: var(--color-focus);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus) 22%, transparent);
   }
+  /* width: 100% drops the input's intrinsic width from the filter's
+     minimum, so the filter fits a 320px screen. */
   .tool-filter__input {
     flex: 1;
     min-width: 0;
+    width: 100%;
     height: 100%;
     border: 0;
     background: none;
