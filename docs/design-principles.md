@@ -19,7 +19,7 @@ People arrive with a file and a task. The page's first duty is to get them from 
 Spend boldness in one place and keep everything around it quiet.
 
 - On the home page the bold move is the headline and the tool list. Nothing else competes: no gradients behind cards, no floating shapes, no animated counters.
-- On a tool page the bold move is the drop area. The description, tips and related tools sit back.
+- On a tool page the bold move is the drop area. The description, tips and related tools sit back, below the workbench.
 - If a new element needs a colour, a shadow and an animation to be noticed, it probably shouldn't be there.
 
 ## 3. Type does the talking
@@ -45,6 +45,8 @@ Spend boldness in one place and keep everything around it quiet.
 - Group by proximity first, then by lines, and only then by boxes. A card is a last resort, not a default.
 - Vary radius with size: small controls get small radii, large surfaces larger ones. One radius on everything looks templated.
 - Align to a grid. Left-align text; centre only short, standalone moments.
+- Use the whole screen. Every page shares one full-width shell with the header and footer, so nothing jumps between pages. Width goes to the work (the files, the tool list, columns of sections), while each block of text keeps a readable measure.
+- A tool page is a workbench: the files fill the main pane and the options sit in a rail beside them with the run button, so the button is always in reach of the files it acts on.
 
 ## 6. Motion behaves like a physical object
 
