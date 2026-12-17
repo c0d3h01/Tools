@@ -371,7 +371,7 @@
     margin: 0;
     font-size: var(--text-xs);
     font-weight: var(--weight-semibold);
-    color: var(--color-accent-text);
+    color: var(--color-text-soft);
   }
   /* The question box stays in reach: on a short screen it sticks to the
      bottom edge over the log. */
