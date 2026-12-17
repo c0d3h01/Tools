@@ -170,19 +170,6 @@
     background: currentColor;
   }
 
-  /* ---- Sheet / card: a white working surface on the grey canvas -------- */
-  .sheet,
-  .card {
-    position: relative;
-    background: var(--sheet-bg);
-    border-radius: var(--sheet-radius);
-    box-shadow: var(--sheet-shadow);
-    padding: var(--sheet-padding);
-  }
-  .card--flat {
-    box-shadow: var(--shadow-ring);
-  }
-
   /* ---- Form fields -------------------------------------------------------- */
   .field {
     display: grid;
