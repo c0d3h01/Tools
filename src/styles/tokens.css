@@ -14,7 +14,7 @@
    1. Primitives  --pl-*        raw values.
    2. Semantic    --color-*, --text-*, --space-*, ...
                                 what a value is for; the dark theme remaps these.
-   3. Component   --button-*, --field-*, --sheet-*, ...
+   3. Component   --button-*, --field-*, --rail-width, ...
                                 per-component knobs built from semantic tokens.
 
    Every text/background pair in tier 2 meets WCAG 2.2 AA (4.5:1 for text,
@@ -424,17 +424,6 @@
      page's length. */
   --rail-width: 23rem;
   --workbench-height: 60dvh;
-
-  --sheet-bg: var(--color-surface);
-  --sheet-radius: var(--radius-lg);
-  --sheet-shadow: var(--shadow-sheet);
-  --sheet-padding: clamp(var(--space-5), 3vw, var(--space-8));
-
-  /* Older names, kept so the card/panel primitives read naturally. */
-  --card-bg: var(--sheet-bg);
-  --card-border: var(--color-divider);
-  --card-shadow: var(--sheet-shadow);
-  --card-padding: var(--sheet-padding);
 
   --label-font: var(--weight-medium) var(--text-sm) / 1.3 var(--font-body);
 
