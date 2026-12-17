@@ -36,8 +36,11 @@
 </ol>
 
 <style>
+  /* minmax(0, 1fr): a long file name shortens with an ellipsis instead of
+     widening the column past the screen. */
   .file-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
   .file-row {
