@@ -218,8 +218,8 @@
     width: 2.5rem;
     height: 2.5rem;
     border-radius: var(--radius-sm);
-    background: var(--color-accent-tint);
-    color: var(--color-accent-text);
+    background: var(--color-sunken-strong);
+    color: var(--color-text-soft);
   }
   .download__text {
     display: grid;

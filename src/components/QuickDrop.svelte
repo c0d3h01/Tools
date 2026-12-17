@@ -90,8 +90,8 @@
     width: 2.75rem;
     height: 2.75rem;
     border-radius: var(--radius-sm);
-    background: var(--color-accent-tint);
-    color: var(--color-accent-text);
+    background: var(--color-sunken-strong);
+    color: var(--color-text-soft);
   }
   .picked__text {
     display: grid;
