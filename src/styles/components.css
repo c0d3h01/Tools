@@ -448,6 +448,14 @@
     width: 100%;
     font-size: var(--text-sm);
   }
+  /* A table wider than a phone scrolls on its own instead of pushing the
+     whole page sideways. */
+  @media (max-width: 39.99rem) {
+    .prose table {
+      display: block;
+      overflow-x: auto;
+    }
+  }
   .prose th,
   .prose td {
     padding: var(--space-2) var(--space-3);
