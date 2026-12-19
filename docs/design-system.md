@@ -58,7 +58,7 @@ Tracking is not set per style. `--tracking-optical` (`0.035rem - 0.0367em`) is a
 - **Home:** from 64rem the headline sits beside the drop area, the tool list runs across the page under both, and the questions follow. Phones stack them in that order.
 - **Other pages:** About and Sponsor set their sections in two or more columns from 64rem. Legal pages keep the sticky page list beside one column of text at `--measure`. The 404 sits at the left like any other page, with no card.
 - **Spacing:** use the 4/8/12/16/24/32 tokens (`--space-1` … `--space-8`). Section rhythm uses `--space-section`.
-- **Radius:** `--radius-sm` 6px for rows, tags and the highlight; `--radius-md` 8px for buttons and fields; `--radius-lg` 12px for the drop area and floating surfaces.
+- **Radius:** `--radius-sm` 6px for rows and tags; `--radius-md` 8px for buttons and fields; `--radius-lg` 12px for the drop area and floating surfaces.
 - **Elevation:** there is none on the page itself. Hairlines separate things. `--shadow-float` is for floating chrome only (the search palette, menus, toasts).
 
 ## The mark
@@ -73,7 +73,7 @@ The mark is the "T-square": the letter T drawn as the drafting tool, a head bar 
 
 ## Motion
 
-Motion answers a person's action, and moves like a physical object. Nothing moves on its own except progress and one load reveal.
+Motion answers a person's action, and moves like a physical object. Nothing moves on its own except progress and one load reveal; scroll-driven motion follows the scroll.
 
 ### Springs
 
@@ -91,8 +91,7 @@ Use them as `transition: transform var(--motion-move)`. Colour and opacity keep 
 | Moment | Motion | Timing |
 | --- | --- | --- |
 | Press on any button, row or link-button | `scale(0.97)`–`scale(0.99)` in at once, springs back on release | `--motion-press` in, `--motion-snappy` out |
-| Pointer moves over the tool list | One highlight slides to the hovered row, across columns too | `--motion-move`; fine pointers only |
-| Arrow keys in the tool list | The highlight jumps, without animation | none |
+| Pointer or arrow keys over the tool list | The row's name is underlined; nothing moves | none |
 | First load of the home and tools pages | Intro, drop area and list rise 6px and fade in, 60ms apart | `--duration-slow`; once |
 | FAQ opens | Height animates with `interpolate-size` and the "+" turns 45° | `--duration-base` |
 | Page scrolls | Content fades into the header (scroll edge), scroll-driven | tied to scroll |
@@ -103,7 +102,9 @@ Use them as `transition: transform var(--motion-move)`. Colour and opacity keep 
 | "More options" opens | The extra fields drop 4px into place; closing is instant | `--motion-snappy`, `--duration-fast` |
 | A run starts or ends | The run button and the progress row fade in place | `--duration-fast` |
 | A toast arrives and leaves | Rises into the corner on wide screens, drops in under the top bar on phones; leaves the way it came | `--motion-move` in, 160ms out |
-| Theme changes | The page cross-fades | view transition |
+| Theme changes | The new theme spreads in a circle from the theme button; reduced motion cross-fades instead | view transition, `--spring-smooth` |
+| A tool opens from the list | The row's icon and name travel into the tool page's head; Back plays it in reverse | cross-document view transition, `--motion-snappy` |
+| Sections scroll into view | Tool groups, the questions and the tool details fade up 8px while entering | scroll-driven (`view()`); off under reduced motion |
 
 Under `prefers-reduced-motion: reduce` movement stops and fades stay: the spring durations and `--duration-instant` become 0ms, the sheet, inspector, toasts, file rows, result seal and load reveal fade in place, and theme and page changes still cross-fade.
 
@@ -129,7 +130,7 @@ Never put a translucent surface on another one.
 - **Anatomy:** a filter field across the page, then one section per group (title and count), then rows. A row is an icon, the tool name with an optional `Web` tag, and the tagline under the name.
 - **Columns:** one on phones, two from 48rem, three from 80rem, four from 104rem. Groups flow down a column and then into the next, and a group never splits across columns.
 - **Keyboard:** `/` focuses search; in the filter, ↑ and ↓ move the active row in reading order (down a column, then to the top of the next), Enter opens it, Esc clears the filter.
-- **Rule:** rows have no box, border or shadow. The sliding accent-tint highlight is the only hover state. Row icons take their group's ink.
+- **Rule:** rows have no box, border or shadow. The active row (under the pointer or picked with the arrow keys) underlines its name; nothing slides. Row marks are ink.
 
 ### Tools drawer (`ToolsDrawer.astro`)
 

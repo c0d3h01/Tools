@@ -5,8 +5,7 @@ import { GROUPS, TOOLS, toolHref, toolsByGroup } from "~/catalog/tools";
 /*
  * Every tool, grouped by job and set in columns, with a filter on top.
  * Server-rendered, so it works without JavaScript; the script adds
- * filtering, ↑ ↓ Enter navigation and the highlight that follows the
- * pointer.
+ * filtering and ↑ ↓ Enter navigation.
  */
 interface Props {
   /** Focus the filter when the page opens (the tools index). */
@@ -31,7 +30,6 @@ const { autofocus = false } = Astro.props;
   </label>
 
   <div class="tool-list" id="tool-list" data-tool-list>
-    <span class="tool-list__glow" aria-hidden="true" data-glow></span>
     {GROUPS.map((g) => (
       <section class="tool-group" id={g.id} data-group={g.id} data-section aria-labelledby={`${g.id}-title`}>
         <h2 class="tool-group__title" id={`${g.id}-title`}>{g.name} <span class="tool-group__count">{toolsByGroup(g.id).length}</span></h2>
@@ -54,10 +52,36 @@ const { autofocus = false } = Astro.props;
 </div>
 
 <script>
+  /* Opening a tool morphs the row's icon and name into the tool page's head,
+     which carries the names `tool-icon` and `tool-name` (motion.css). Only the
+     one row being left or returned to is named, so the list snapshots nothing
+     else. Browsers without cross-document view transitions skip it. */
+  const toolOf = (url?: string | null) => (url ? new URL(url).pathname.match(/^\/tools\/([^/]+)\/$/)?.[1] : undefined);
+  function name(id?: string) {
+    for (const el of document.querySelectorAll<HTMLElement>("[data-vt]")) {
+      el.style.viewTransitionName = "";
+      el.removeAttribute("data-vt");
+    }
+    const row = id && document.querySelector<HTMLElement>(`.tool-row[data-tool="${id}"]`);
+    if (!row) return;
+    for (const [el, vt] of [[row.querySelector<HTMLElement>(".icon"), "tool-icon"], [row.querySelector<HTMLElement>(".tool-row__name"), "tool-name"]] as const) {
+      if (!el) continue;
+      el.style.viewTransitionName = vt;
+      el.setAttribute("data-vt", "");
+    }
+  }
+  addEventListener("pageswap", (e) => {
+    if (e.viewTransition) name(toolOf(e.activation?.entry.url));
+  });
+  addEventListener("pagereveal", (e) => {
+    if (!e.viewTransition) return name();
+    name(toolOf(navigation.activation?.from?.url));
+    e.viewTransition.finished.finally(() => name());
+  });
+
   for (const root of document.querySelectorAll<HTMLElement>("[data-tool-index]")) {
     const input = root.querySelector<HTMLInputElement>("[data-tool-filter]")!;
     const list = root.querySelector<HTMLElement>("[data-tool-list]")!;
-    const glow = root.querySelector<HTMLElement>("[data-glow]")!;
     const rows = [...root.querySelectorAll<HTMLAnchorElement>(".tool-row")];
     const sections = [...root.querySelectorAll<HTMLElement>("[data-section]")];
     const empty = root.querySelector<HTMLElement>("[data-empty]")!;
@@ -65,26 +89,10 @@ const { autofocus = false } = Astro.props;
 
     const visible = () => rows.filter((r) => !r.closest("li")!.hidden);
 
-    /* The highlight is one element that moves between rows. Pointer moves
-       animate; keyboard moves jump, because they are repeated constantly. */
-    function place(row: HTMLAnchorElement | null, animate: boolean) {
-      if (!row) {
-        glow.dataset.on = "false";
-        return;
-      }
-      glow.style.transition = animate && glow.dataset.on === "true" ? "" : "none";
-      glow.style.transform = `translate(${row.offsetLeft}px, ${row.offsetTop}px)`;
-      glow.style.width = `${row.offsetWidth}px`;
-      glow.style.height = `${row.offsetHeight}px`;
-      glow.dataset.on = "true";
-      if (!animate) void glow.offsetHeight;
-    }
-
     function select(row: HTMLAnchorElement | null, from: "pointer" | "key") {
       active?.removeAttribute("data-active");
       active = row;
       row?.setAttribute("data-active", "");
-      place(row, from === "pointer");
       if (row && from === "key") row.scrollIntoView({ block: "nearest" });
     }
 
@@ -133,7 +141,6 @@ const { autofocus = false } = Astro.props;
       const row = (e.target as HTMLElement).closest<HTMLAnchorElement>(".tool-row");
       if (row) select(row, "key");
     });
-    addEventListener("resize", () => place(active, false));
     if (input.value) filter();
     // Desktop only: on a phone, focusing would throw up the keyboard.
     if (root.hasAttribute("data-autofocus") && matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });

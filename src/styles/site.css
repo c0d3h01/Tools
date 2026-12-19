@@ -734,24 +734,6 @@
     break-inside: avoid;
     padding-bottom: var(--space-8);
   }
-  /* One highlight that slides to whichever row is under the pointer or
-     selected from the keyboard. The script sets its width, height and
-     offset from the row; the padding lets it overhang the row a little. */
-  .tool-list__glow {
-    position: absolute;
-    top: 0;
-    left: calc(-1 * var(--space-3));
-    box-sizing: content-box;
-    padding-inline: var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--color-accent-tint);
-    opacity: 0;
-    pointer-events: none;
-    transition: transform var(--motion-move), width var(--duration-base) var(--ease-out), height var(--duration-base) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
-  }
-  .tool-list__glow[data-on="true"] {
-    opacity: 1;
-  }
   .tool-group__title {
     display: flex;
     align-items: baseline;
@@ -786,6 +768,12 @@
   }
   .tool-row:active {
     transform: scale(0.99);
+  }
+  /* The row under the pointer or picked with the arrow keys: its name is underlined, nothing moves. */
+  .tool-row[data-active] .tool-row__name {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
   .tool-row:focus-visible {
     outline-offset: var(--space-1);
