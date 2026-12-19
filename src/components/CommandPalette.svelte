@@ -2,6 +2,7 @@
   import { onMount, tick } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import Icon from "./Icon.svelte";
+  import ToolMark from "./ToolMark.svelte";
   import type { GroupId } from "~/catalog/types";
   import { highlight, search, type SearchIndex, type SearchTool } from "~/lib/search";
 
@@ -278,7 +279,7 @@
                     data-group={item.group}
                     onpointermove={() => (active = i)}
                   >
-                    <span class="palette__icon"><Icon name={item.icon} size={18} /></span>
+                    <span class="palette__icon">{#if item.tool}<ToolMark id={item.key} />{:else}<Icon name={item.icon} size={18} />{/if}</span>
                     <span class="palette__text">
                       <span class="palette__name">{@render marked(item.name)}</span>
                       <span class="palette__tagline">{item.tagline}</span>
@@ -299,7 +300,7 @@
         {#if current}
           {#key current.key}
             <div class="preview" data-group={current.group}>
-              <span class="preview__icon"><Icon name={current.icon} size={26} /></span>
+              <span class="preview__icon" class:preview__icon--mark={current.tool}>{#if current.tool}<ToolMark id={current.key} size={52} tile />{:else}<Icon name={current.icon} size={26} />{/if}</span>
               <h2 class="preview__name">{current.name}</h2>
               {#if current.tool}
                 <p class="preview__meta">
@@ -515,8 +516,7 @@
     width: 2.25rem;
     height: 2.25rem;
     border-radius: var(--radius-md);
-    color: var(--_ink, var(--color-text-soft));
-    background: var(--_tint, var(--color-sunken-strong));
+    color: var(--color-text); /* tool marks are ink, like the logo */
   }
   .palette__text {
     display: grid;
@@ -582,8 +582,11 @@
     width: 3.25rem;
     height: 3.25rem;
     border-radius: var(--radius-lg);
-    color: var(--_ink, var(--color-text-soft));
-    background: var(--_tint, var(--color-sunken-strong));
+    color: var(--color-text-soft);
+    background: var(--color-sunken-strong); /* page results; a tool mark brings its own tile */
+  }
+  .preview__icon--mark {
+    background: none; /* a tool's mark brings its own ink tile */
   }
   .preview__name {
     font-size: var(--text-xl);

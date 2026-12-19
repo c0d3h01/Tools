@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dropzone from "./Dropzone.svelte";
   import Icon from "./Icon.svelte";
+  import ToolMark from "./ToolMark.svelte";
   import { toolHref, toolsForExtension } from "~/catalog/tools";
   import type { Tool } from "~/catalog/types";
   import { handOff, readFile, type Picked } from "~/lib/files";
@@ -60,7 +61,7 @@
       {#each suggestions as t, i (t.id)}
         <li style:--i={i}>
           <button class="suggest__item" type="button" data-group={t.group} onclick={() => go(t)} aria-busy={going === t.id} disabled={Boolean(going)}>
-            <span class="suggest__icon"><Icon name={t.icon} size={18} /></span>
+            <span class="suggest__icon"><ToolMark id={t.id} /></span>
             <span>{t.name}</span>
           </button>
         </li>
@@ -157,7 +158,6 @@
     width: 2rem;
     height: 2rem;
     border-radius: var(--radius-sm);
-    color: var(--_ink);
-    background: var(--_tint);
+    color: var(--color-text); /* tool marks are ink, like the logo */
   }
 </style>

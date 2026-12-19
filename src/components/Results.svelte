@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
+  import ToolMark from "./ToolMark.svelte";
   import RichText from "./RichText.svelte";
   import { TOOL_MAP, toolHref } from "~/catalog/tools";
   import type { ToolResult } from "~/engine/types";
@@ -119,7 +120,7 @@
         <p class="label">Keep going with this file</p>
         <div class="continue__list">
           {#each next as t (t.id)}
-            <button class="btn btn--ghost btn--sm" type="button" data-group={t.group} onclick={() => continueWith(t.id)}><Icon name={t.icon} size={16} /> {t.short}</button>
+            <button class="btn btn--ghost btn--sm" type="button" data-group={t.group} onclick={() => continueWith(t.id)}><ToolMark id={t.id} size={16} /> {t.short}</button>
           {/each}
         </div>
       </div>

@@ -380,9 +380,7 @@
     place-items: center;
     width: 2rem;
     height: 2rem;
-    border-radius: var(--radius-sm);
-    background: var(--_tint, var(--color-sunken));
-    color: var(--_ink, var(--color-text-soft));
+    color: var(--color-text); /* tool marks are ink, like the logo */
   }
   .drawer__text {
     display: grid;
@@ -764,7 +762,7 @@
     transition: transform var(--motion-snappy);
   }
   .tool-row .icon {
-    color: var(--_ink, var(--color-text-muted));
+    color: var(--color-text); /* tool marks are ink, like the logo */
   }
   .tool-row:active {
     transform: scale(0.99);
@@ -835,14 +833,11 @@
     gap: var(--space-1) var(--space-4);
     padding-block: var(--space-5) var(--space-6);
   }
+  /* Holds the tool's mark: an ink tile drawn like the logo, so no fill of its own. */
   .tool-head__icon {
     display: grid;
-    place-items: center;
     width: 3rem;
     height: 3rem;
-    border-radius: var(--radius-md);
-    color: var(--_ink);
-    background: var(--_tint);
   }
   .tool-head__text {
     display: grid;

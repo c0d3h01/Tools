@@ -34,7 +34,7 @@ All values live in `src/styles/tokens.css`. `tests/unit/tokens.test.ts` checks t
 
 Text, headings, links at rest and lines stay neutral. The accent is the only hue on a page apart from status and the group tiles below.
 
-Each tool group has a soft hue: `--group-<id>-text` colours the icon and `--group-<id>-tint` sits behind it (Organize green, Edit rust, Convert blue, Images violet, Optimize amber, Secure slate, Files & data teal). `[data-group]` sets `--_ink` and `--_tint` for anything inside it. Use them only on small icon tiles, list icons, the palette's dots and the Web tag, never on a card, a heading or a background.
+Each tool group has a soft hue, `--group-<id>-text` with `--group-<id>-tint` behind it (Organize green, Edit rust, Convert blue, Images violet, Optimize amber, Secure slate, Files & data teal). `[data-group]` sets `--_ink` and `--_tint` for anything inside it. Use them only to label a group: the search palette's dots and group chip. Never on a tool's mark (marks are ink), a card, a heading or a background.
 
 ### Typography
 
@@ -70,6 +70,15 @@ The mark is the "T-square": the letter T drawn as the drafting tool, a head bar 
 - **Lockup:** the mark, a gap of a quarter of its width, then "tools" in lower case, system font, semibold, -0.025em tracking. Keep half the head's height of clear space around it.
 - **Motion:** on hover (fine pointers only) the blade slides down 4 units over `--duration-base`, like a ruler being drawn; on press the mark scales to 0.94.
 - **Don't:** recolour, rotate, outline or stretch it, or add more ticks.
+
+### Tool marks
+
+Every tool has its own mark in the logo's language, in `src/components/marks.ts`, drawn by `ToolMark.astro` and `ToolMark.svelte`.
+
+- **Grid:** the logo's 64 units, shapes inside 12–52, square corners, solid fills. Bars are 11 units where there is room, never under 4 so they hold at 18px.
+- **The ruler:** where a mark has a sheet or a bar, alternating long and short ticks are cut into one edge, as on the logo's blade. They appear only from 32px up.
+- **Direction:** "X to PDF" tools are an outlined sheet holding the source (W, P, X, `</>`); "PDF to X" tools are a solid sheet with it cut out. Pairs mirror each other (Make a ZIP solid, Open a ZIP outlined).
+- **Use:** on the ink tile (`tile`) in the tool page head and the search preview; the bare shape, in ink (`--color-text`), in every list. Marks never take a group colour, so they match the logo in light and dark. A new tool needs a mark; `tests/unit/marks.test.ts` fails without one.
 
 ## Motion
 
@@ -127,7 +136,7 @@ Never put a translucent surface on another one.
 
 ### Tool list (`ToolIndex.astro`)
 
-- **Anatomy:** a filter field across the page, then one section per group (title and count), then rows. A row is an icon, the tool name with an optional `Web` tag, and the tagline under the name.
+- **Anatomy:** a filter field across the page, then one section per group (title and count), then rows. A row is the tool's mark, the tool name with an optional `Web` tag, and the tagline under the name.
 - **Columns:** one on phones, two from 48rem, three from 80rem, four from 104rem. Groups flow down a column and then into the next, and a group never splits across columns.
 - **Keyboard:** `/` focuses search; in the filter, ↑ and ↓ move the active row in reading order (down a column, then to the top of the next), Enter opens it, Esc clears the filter.
 - **Rule:** rows have no box, border or shadow. The active row (under the pointer or picked with the arrow keys) underlines its name; nothing slides. Row marks are ink.
@@ -141,7 +150,7 @@ Never put a translucent surface on another one.
 
 ### Tool page (`tools/[id].astro`, `ToolRunner.svelte`, `Results.svelte`)
 
-- **Head strip:** the group's icon tile, the breadcrumb, the name and the tagline, with a small runtime chip on the right: "On your device" or "Web".
+- **Head strip:** the tool's mark on its ink tile, the breadcrumb, the name and the tagline, with a small runtime chip on the right: "On your device" or "Web".
 - **Workbench, from 64rem:** two panes and no card around them. The main pane takes the remaining width and holds the files, the form filler and any text the tool works on (text areas). It is at least `--workbench-height` (60dvh) tall, and the drop area grows to fill it until files arrive. The rail (`--rail-width`, 23rem) sits beside it behind a hairline, sticks under the header and holds the options, one field to a row, then "More options", errors, progress and the run button. Long option lists scroll inside the rail, so the run button is always in view beside the files. A tool with no options still has the rail, with just the run button and its hint.
 - **Results** keep the same shape: what was made on the left, the report and the next steps in the rail.
 - **Below 64rem** it stacks: files, options, run button. On phones the run button rides in a sticky bar at the bottom.
@@ -177,7 +186,7 @@ Never put a translucent surface on another one.
 
 ## Anti-patterns
 
-- A second accent, a gradient, a glow or an illustration. One accent marks action and selection; status colours mark state; group hues stay on icon tiles.
+- A second accent, a gradient, a glow or an illustration. One accent marks action and selection; status colours mark state; group hues only label groups.
 - Adding a web font. The system font is the design.
 - Putting tools in cards with borders and shadows. Use rows.
 - Animating keyboard actions, the search palette, or anything that happens many times a minute.

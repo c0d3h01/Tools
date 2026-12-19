@@ -1,5 +1,6 @@
 ---
 import Icon from "./Icon.astro";
+import ToolMark from "./ToolMark.astro";
 import { GROUPS, TOOLS, toolHref, toolsByGroup } from "~/catalog/tools";
 
 /*
@@ -37,7 +38,7 @@ const { autofocus = false } = Astro.props;
           {toolsByGroup(g.id).map((t) => (
             <li>
               <a class="tool-row" href={toolHref(t.id)} data-tool={t.id} data-keywords={[t.name, t.short, g.name, ...t.keywords].join(" ").toLowerCase()}>
-                <Icon name={t.icon} size={18} />
+                <ToolMark id={t.id} />
                 <span class="tool-row__name">{t.name}</span>
                 <span class="tool-row__tagline">{t.tagline}</span>
                 {t.runtime !== "device" && <span class="tool-row__tag" title="Uses Cloudflare Browser Run for web pages">Web</span>}
