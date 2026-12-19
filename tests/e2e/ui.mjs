@@ -268,6 +268,23 @@ async function main() {
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
 
+
+      // A minified CSS time must reach Web Animations as milliseconds.
+      if (device === "desktop" && !REDUCED) {
+        await page.goto(base + "/", { waitUntil: "networkidle" });
+        await page.evaluate(() => {
+          document.documentElement.style.setProperty("--spring-smooth-duration", ".515s");
+          const animate = Element.prototype.animate;
+          Element.prototype.animate = function (keyframes, options) {
+            if (options?.pseudoElement === "::view-transition-new(root)") window.__themeDuration = options.duration;
+            return animate.call(this, keyframes, options);
+          };
+        });
+        await page.locator("header .theme-toggle").first().click();
+        await page.waitForFunction(() => window.__themeDuration != null);
+        const duration = await page.evaluate(() => window.__themeDuration);
+        check("theme reveal uses milliseconds", duration === 515, "duration=" + duration);
+      }
       for (const path of [...PAGES, MISSING]) {
         const res = await page.goto(base + path, { waitUntil: "networkidle" });
         if (!(res?.ok() || (path === MISSING && res?.status() === 404))) {

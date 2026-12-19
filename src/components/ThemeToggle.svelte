@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
+  import { cssTimeToMs } from "../lib/css-time";
   let dark = $state(typeof document !== "undefined" && document.documentElement.dataset.theme === "dark");
   let spun = $state(false); // only animate the icon after a real toggle
   function apply() {
@@ -34,7 +35,7 @@
         const css = getComputedStyle(root);
         root.animate(
           { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-          { duration: parseFloat(css.getPropertyValue("--spring-smooth-duration")), easing: css.getPropertyValue("--spring-smooth"), pseudoElement: "::view-transition-new(root)" },
+          { duration: cssTimeToMs(css.getPropertyValue("--spring-smooth-duration")), easing: css.getPropertyValue("--spring-smooth"), pseudoElement: "::view-transition-new(root)" },
         );
       })
       .catch(() => {});
