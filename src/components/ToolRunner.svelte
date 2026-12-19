@@ -412,6 +412,8 @@
   }
   .advanced-toggle {
     justify-self: start;
+    /* Optical alignment: the chevron lines up with the field labels above, not the button's padding box. */
+    margin-inline-start: calc(-1 * var(--button-padding-x));
     color: var(--color-text-soft);
   }
   .advanced-toggle :global(.icon) {
