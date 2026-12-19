@@ -139,7 +139,12 @@
     } catch (e) {
       if (e instanceof ToolError && (e.code === "password_required" || e.code === "password_wrong") && hasPasswordField) promptPassword(e.code === "password_wrong", "run");
       else if (!(e instanceof ToolError && e.code === "cancelled")) {
-        error = (e as Error).message || "Something went wrong.";
+        // Only ToolError messages are written for people; anything else is a library's own text, kept for the console.
+        if (!(e instanceof ToolError)) console.error(e);
+        error =
+          e instanceof ToolError && e.message
+            ? e.message
+            : "This file could not be processed. Check that it opens in another app and that you are online, then try again.";
         haptic("error");
       }
     } finally {
