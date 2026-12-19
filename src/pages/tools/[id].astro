@@ -19,14 +19,9 @@ const site = Astro.site?.origin ?? "";
 
 // Where the work happens: the chip in the head and the info heading.
 const runtime = {
-  device: { label: "On your device", heading: "Private by design", icon: "lock" },
+  device: { label: "On your device", heading: "How it works", icon: "lock" },
   cloud: { label: "Web", heading: "Web capture", icon: "external" },
 }[tool.runtime];
-
-const privacy =
-  tool.runtime === "cloud"
-    ? "Uploaded HTML is typeset on this device. Web addresses are opened by Chrome on Cloudflare Browser Run, which returns the PDF and keeps nothing."
-    : "Everything happens in this browser tab. Your files are never uploaded.";
 
 const jsonLd = [
   {
@@ -82,7 +77,6 @@ const jsonLd = [
       </div>
       <div>
         <h2>{runtime.heading}</h2>
-        <p>{privacy}</p>
         <p class="tool-info__how">{tool.how}</p>
       </div>
       {tool.tips && tool.tips.length > 0 && (

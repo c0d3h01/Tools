@@ -38,16 +38,3 @@ export async function post(path: string, body: unknown, signal?: AbortSignal): P
   return res;
 }
 
-interface Health {
-  ok: boolean;
-  features: { urlCapture: boolean };
-}
-
-export async function health(signal?: AbortSignal): Promise<Health | null> {
-  try {
-    const res = await fetch(`/api/health`, { signal, cache: "no-store" });
-    return res.ok ? ((await res.json()) as Health) : null;
-  } catch {
-    return null;
-  }
-}

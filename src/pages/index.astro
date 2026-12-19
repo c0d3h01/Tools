@@ -6,13 +6,6 @@ import { SITE } from "~/lib/site";
 import Base from "~/layouts/Base.astro";
 
 const deviceCount = TOOLS.filter((t) => t.runtime === "device").length;
-const facts = [
-  ["Files", "Processed in this tab. Never uploaded."],
-  ["Web capture", "Sends only the address you enter, and says so."],
-  ["Account", "None."],
-  ["Price", "Free. No watermark, no size paywall."],
-  ["Code", "Open source, Apache 2.0."],
-];
 const faqs = [
   {
     q: "Are my files uploaded anywhere?",
@@ -60,14 +53,6 @@ const jsonLd = [
       <ToolIndex />
     </section>
 
-    <section class="home__section" aria-labelledby="private-title">
-      <h2 class="home__h2" id="private-title">Private by design</h2>
-      <p>Opening a tool downloads code, not your file. The engine runs in your browser, in a background thread, and the result is created on your device. Close the tab and nothing is left behind.</p>
-      <dl class="facts">
-        {facts.map(([k, v]) => <div class="facts__row"><dt>{k}</dt><dd>{v}</dd></div>)}
-      </dl>
-    </section>
-
     <section class="home__section" aria-labelledby="faq-title">
       <h2 class="home__h2" id="faq-title">Questions</h2>
       <div class="faq">
@@ -84,7 +69,7 @@ const jsonLd = [
 
 <style>
   /* One column on phones. From 64rem two: the headline beside the drop
-     area, the tool list across both, then the facts beside the questions. */
+     area, the tool list across both, then the questions. */
   .home {
     display: grid;
     gap: var(--space-12);
@@ -146,23 +131,6 @@ const jsonLd = [
     letter-spacing: var(--tracking-tight);
   }
 
-  .facts {
-    display: grid;
-    margin: 0;
-  }
-  .facts__row {
-    display: grid;
-    grid-template-columns: 7rem 1fr;
-    gap: var(--space-4);
-    padding-block: var(--space-2-5);
-    border-bottom: var(--border-thin) solid var(--color-divider);
-  }
-  .facts dt {
-    color: var(--color-text-muted);
-  }
-  .facts dd {
-    margin: 0;
-  }
 
   .faq {
     display: grid;

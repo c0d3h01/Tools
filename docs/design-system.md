@@ -55,7 +55,7 @@ Tracking is not set per style. `--tracking-optical` (`0.035rem - 0.0367em`) is a
 ### Layout, spacing, radius and elevation
 
 - **Shell:** the header (`.header__inner`), every page (`.page`) and the footer (`.site-footer__inner`) share one container: the full width less `--gutter` on each side, centred only once the screen is wider than `--shell` (120rem). No page narrows it. Reading width belongs to text blocks: prose and paragraphs stop at `--measure` (70ch).
-- **Home:** from 64rem the headline sits beside the drop area, the tool list runs across the page under both, and "Private by design" sits beside the questions. Phones stack them in that order.
+- **Home:** from 64rem the headline sits beside the drop area, the tool list runs across the page under both, and the questions follow. Phones stack them in that order.
 - **Other pages:** About and Sponsor set their sections in two or more columns from 64rem. Legal pages keep the sticky page list beside one column of text at `--measure`. The 404 sits at the left like any other page, with no card.
 - **Spacing:** use the 4/8/12/16/24/32 tokens (`--space-1` … `--space-8`). Section rhythm uses `--space-section`.
 - **Radius:** `--radius-sm` 6px for rows, tags and the highlight; `--radius-md` 8px for buttons and fields; `--radius-lg` 12px for the drop area and floating surfaces.
