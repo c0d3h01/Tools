@@ -2,8 +2,8 @@
    Tools design tokens
    --------------------------------------------------------------------------
    Quiet, with one accent. Neutral ink on white in light mode, near-white
-   on near-black in dark mode. One calm indigo marks the next action, focus
-   and whatever is selected; success, warning and danger mark state. Each
+   on near-black in dark mode. Ink, the colour of the mark, marks the next action,
+   focus and whatever is selected; success, warning and danger mark state. Each
    tool group has a soft hue, used only on small icon tiles. Text, headings
    and lines stay neutral. The system font sets everything; ui-monospace
    sets keys and figures.
@@ -56,16 +56,16 @@
   --pl-ink: #111111;
   --pl-ink-night: #ededed;
 
-  /* Accent: one calm indigo for the next action, focus and "this one".
-     Night values are lighter, with dark text on the fill. */
-  --pl-indigo: #3e63dd;
-  --pl-indigo-strong: #3451c7;
-  --pl-indigo-tint: #eef2fe;
-  --pl-indigo-wash: #d9e1fb;
-  --pl-indigo-night: #9eb1ff;
-  --pl-indigo-night-strong: #b4c3ff;
-  --pl-indigo-night-tint: #18213f;
-  --pl-indigo-night-wash: #26346b;
+  /* Accent: ink, the same as the mark. Night turns it near-white, with
+     dark text on the fill. Hover steps toward the page, so it stays visible. */
+  --pl-accent: #111111;
+  --pl-accent-strong: #3d3d3d;
+  --pl-accent-tint: #f0f0f0;
+  --pl-accent-wash: #dcdcdc;
+  --pl-accent-night: #ededed;
+  --pl-accent-night-strong: #c4c4c4;
+  --pl-accent-night-tint: #222222;
+  --pl-accent-night-wash: #3a3a3a;
 
   /* Kept for success states and the organize group */
   --pl-green-50: #e8f6ec;
@@ -159,13 +159,13 @@
   /* The accent: the primary action, focus, selection and the current or
      chosen item. `-text` is safe for copy on page, surface, sunken and
      tint; `-tint` is the quiet fill behind a selected row or icon. */
-  --color-accent: var(--pl-indigo);
-  --color-accent-strong: var(--pl-indigo-strong);
-  --color-accent-text: var(--pl-indigo-strong);
+  --color-accent: var(--pl-accent);
+  --color-accent-strong: var(--pl-accent-strong);
+  --color-accent-text: var(--pl-accent-strong);
   --color-on-accent: var(--pl-white);
-  --color-accent-tint: var(--pl-indigo-tint);
-  --color-focus: var(--pl-indigo);
-  --color-selection: var(--pl-indigo-wash);
+  --color-accent-tint: var(--pl-accent-tint);
+  --color-focus: var(--pl-accent);
+  --color-selection: var(--pl-accent-wash);
   --color-link: var(--pl-grey-900);
   --color-link-hover: var(--color-accent-text);
 
@@ -455,13 +455,13 @@
   --color-on-chrome: var(--pl-night-text-1);
   --color-on-chrome-muted: var(--pl-night-text-3);
 
-  --color-accent: var(--pl-indigo-night);
-  --color-accent-strong: var(--pl-indigo-night-strong);
-  --color-accent-text: var(--pl-indigo-night);
+  --color-accent: var(--pl-accent-night);
+  --color-accent-strong: var(--pl-accent-night-strong);
+  --color-accent-text: var(--pl-accent-night);
   --color-on-accent: var(--pl-night-0);
-  --color-accent-tint: var(--pl-indigo-night-tint);
-  --color-focus: var(--pl-indigo-night);
-  --color-selection: var(--pl-indigo-night-wash);
+  --color-accent-tint: var(--pl-accent-night-tint);
+  --color-focus: var(--pl-accent-night);
+  --color-selection: var(--pl-accent-night-wash);
   --color-highlight: var(--pl-night-3);
   --color-link: var(--pl-night-text-1);
 
