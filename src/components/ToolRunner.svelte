@@ -5,6 +5,7 @@
   import Field from "./Field.svelte";
   import FormFiller, { type FormField } from "./FormFiller.svelte";
   import Icon from "./Icon.svelte";
+  import ToolMark from "./ToolMark.svelte";
   import Modal from "./Modal.svelte";
   import Results from "./Results.svelte";
   import { defaultOptions, fieldVisible } from "~/catalog/tools";
@@ -243,7 +244,7 @@
         {:else}
           <div class="actions">
             <button class="btn btn--primary btn--lg actions__run" type="submit" disabled={!ready}>
-              <Icon name={tool.icon} /> {tool.name}
+              <ToolMark id={tool.id} size={20} /> {tool.name}
             </button>
             {#if !ready && needsFiles && files.length < tool.minFiles}
               <span class="actions__hint">{tool.minFiles > 1 ? `Add at least ${tool.minFiles} files to continue.` : "Choose a file to continue."}</span>
@@ -412,6 +413,8 @@
   }
   .advanced-toggle {
     justify-self: start;
+    /* Optical alignment: the chevron lines up with the field labels above, not the button's padding box. */
+    margin-inline-start: calc(-1 * var(--button-padding-x));
     color: var(--color-text-soft);
   }
   .advanced-toggle :global(.icon) {

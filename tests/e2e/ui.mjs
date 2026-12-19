@@ -158,17 +158,12 @@ async function checkHeader(page, base, device, check) {
   await Promise.all([page.waitForURL((u) => u.pathname === target), page.keyboard.press("Enter")]);
   check(`${device} arrows and Enter open a tool from the list`, new URL(page.url()).pathname === target, target);
 
-  // The highlight follows the pointer on devices that hover, into any column.
+  // Hovering a row marks it active (its name is underlined), in any column.
   if (device === "desktop") {
     await page.goto(base + "/tools/", { waitUntil: "networkidle" });
     await page.hover('.tool-row[data-tool="compress"]');
-    await page.waitForTimeout(350);
-    const glow = await page.evaluate(() => {
-      const g = document.querySelector("[data-glow]").getBoundingClientRect();
-      const r = document.querySelector('.tool-row[data-tool="compress"]').getBoundingClientRect();
-      return Math.abs(g.top - r.top) < 2 && g.left <= r.left && g.right >= r.right && getComputedStyle(document.querySelector("[data-glow]")).opacity === "1";
-    });
-    check(`${device} the highlight follows the pointer`, glow);
+    const hovered = await page.evaluate(() => document.querySelector('.tool-row[data-tool="compress"]').hasAttribute("data-active"));
+    check(`${device} hovering a row marks it active`, hovered);
   }
 }
 

@@ -34,8 +34,8 @@ Spend boldness in one place and keep everything around it quiet.
 ## 4. Colour is a budget
 
 - A near-neutral base does most of the work: page, surface, text, headings, lines.
-- One accent, a calm indigo, for the action a person should take next, the focus ring and whatever is selected. If everything is coloured, nothing is.
-- Group colours are small accents on icon tiles, never card backgrounds or headings.
+- One accent, ink (the colour of the mark), for the action a person should take next, the focus ring and whatever is selected. If everything is coloured, nothing is.
+- Tool marks are ink, like the logo, in both themes. Group colours only label groups (the small dots and chips in search), never a tool's mark, a card, a background or a heading.
 - Every text and fill pair meets WCAG 2.2 AA in light and dark themes. The token tests enforce it.
 - Dark mode is designed, not inverted: surfaces step up in lightness as they come forward.
 

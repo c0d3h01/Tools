@@ -116,3 +116,55 @@
 ::view-transition-group(header) {
   animation-duration: var(--duration-page);
 }
+
+/* Opening a tool from the list: the row's icon and name (named by
+   ToolIndex at the moment of leaving) travel into the tool page's head on
+   the snappy spring, and back again on Back. Reduced motion sets the spring
+   to 0ms, which leaves only the page fade. */
+.tool-head__icon {
+  view-transition-name: tool-icon;
+}
+.tool-head h1 {
+  width: fit-content; /* the snapshot is the text, so it scales instead of stretching */
+  view-transition-name: tool-name;
+}
+::view-transition-group(tool-icon),
+::view-transition-group(tool-name) {
+  animation-duration: var(--spring-snappy-duration);
+  animation-timing-function: var(--spring-snappy);
+}
+
+/* Theme switch: ThemeToggle clips the new page into a growing circle from
+   the button. Named parts (header, tool head) join the root so they are revealed with the page, and
+   the default fade is off so the old theme holds still under the circle. */
+:root[data-theme-reveal] :is(.header, .tool-head__icon, .tool-head h1) {
+  view-transition-name: none;
+}
+:root[data-theme-reveal]::view-transition-old(root),
+:root[data-theme-reveal]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ---- Sections rise as they scroll in ---------------------------------------
+   Tool groups, the questions and the tool page's details fade up 8px while
+   they enter the window, tied to the scroll so they never move on their own.
+   Anything already on screen at load is past its range and simply shows. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tool-group,
+    .home__section,
+    .tool-info > div,
+    .related {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 120px; /* a fixed distance, so tall groups never load half-faded */
+    }
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

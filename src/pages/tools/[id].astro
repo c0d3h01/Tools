@@ -1,5 +1,6 @@
 ---
 import Icon from "~/components/Icon.astro";
+import ToolMark from "~/components/ToolMark.astro";
 import ToolRunner from "~/components/ToolRunner.svelte";
 import { GROUP_MAP, TOOLS, toolHref, toolsByGroup } from "~/catalog/tools";
 import type { Tool } from "~/catalog/types";
@@ -19,14 +20,9 @@ const site = Astro.site?.origin ?? "";
 
 // Where the work happens: the chip in the head and the info heading.
 const runtime = {
-  device: { label: "On your device", heading: "Private by design", icon: "lock" },
+  device: { label: "On your device", heading: "How it works", icon: "lock" },
   cloud: { label: "Web", heading: "Web capture", icon: "external" },
 }[tool.runtime];
-
-const privacy =
-  tool.runtime === "cloud"
-    ? "Uploaded HTML is typeset on this device. Web addresses are opened by Chrome on Cloudflare Browser Run, which returns the PDF and keeps nothing."
-    : "Everything happens in this browser tab. Your files are never uploaded.";
 
 const jsonLd = [
   {
@@ -52,7 +48,7 @@ const jsonLd = [
 <Base title={tool.name} description={`${tool.tagline} ${tool.description}`.slice(0, 300)} jsonLd={jsonLd}>
   <div class="page tool-page">
     <header class="tool-head" data-group={tool.group} data-current-group={tool.group}>
-      <span class="tool-head__icon"><Icon name={tool.icon} size={24} /></span>
+      <span class="tool-head__icon"><ToolMark id={tool.id} size={48} tile /></span>
       <div class="tool-head__text">
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <a href="/tools/">Tools</a><Icon name="chevron" size={14} /><a href={`/tools/#${group.id}`}>{group.name}</a>
@@ -82,7 +78,6 @@ const jsonLd = [
       </div>
       <div>
         <h2>{runtime.heading}</h2>
-        <p>{privacy}</p>
         <p class="tool-info__how">{tool.how}</p>
       </div>
       {tool.tips && tool.tips.length > 0 && (
@@ -98,7 +93,7 @@ const jsonLd = [
         <h2 class="related__title" id="related-title">More in {group.name}</h2>
         <ul class="list-plain related__list">
           {related.map((t) => (
-            <li><a class="tool-row" href={toolHref(t.id)}><Icon name={t.icon} size={18} /><span class="tool-row__name">{t.name}</span><span class="tool-row__tagline">{t.tagline}</span></a></li>
+            <li><a class="tool-row" href={toolHref(t.id)}><ToolMark id={t.id} /><span class="tool-row__name">{t.name}</span><span class="tool-row__tagline">{t.tagline}</span></a></li>
           ))}
         </ul>
       </section>

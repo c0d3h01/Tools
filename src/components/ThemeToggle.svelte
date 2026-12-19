@@ -13,15 +13,32 @@
       // storage may be blocked; the choice lasts for this page only
     }
   }
-  // Cross-fade the page between themes where the browser can, so the
-  // brightness never jumps. A fade, not movement, so reduced motion keeps it.
-  function toggle() {
+  // The new theme spreads in a circle from this button, on the smooth spring.
+  // Under reduced motion the page cross-fades instead, so brightness never jumps.
+  function toggle(e: MouseEvent) {
     if (!document.startViewTransition) return apply();
-    // The browser aborts the cross-fade if the page is busy or navigating;
+    const root = document.documentElement;
+    const reveal = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    // Set before the snapshot so the header joins the root and the default fade is off.
+    if (reveal) root.dataset.themeReveal = "";
+    // The browser aborts the transition if the page is busy or navigating;
     // the theme still changes, so the rejected promises are expected.
     const fade = document.startViewTransition(apply);
-    fade.ready.catch(() => {});
-    fade.finished.catch(() => {});
+    fade.ready
+      .then(() => {
+        if (!reveal) return;
+        const css = getComputedStyle(root);
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: parseFloat(css.getPropertyValue("--spring-smooth-duration")), easing: css.getPropertyValue("--spring-smooth"), pseudoElement: "::view-transition-new(root)" },
+        );
+      })
+      .catch(() => {});
+    fade.finished.catch(() => {}).finally(() => delete root.dataset.themeReveal);
     fade.updateCallbackDone.catch(() => {});
   }
 </script>

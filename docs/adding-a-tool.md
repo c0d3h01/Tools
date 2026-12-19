@@ -28,7 +28,7 @@ tool({
   name: "Grayscale PDF",            // Title case, what it does
   short: "Grayscale",               // Fits in a chip
   group: "optimize",
-  icon: "image",                    // A name from src/components/icons.ts
+  icon: "image",                    // A name from src/components/icons.ts (search results for pages); the tool also needs a mark in src/components/marks.ts
   tagline: "Print-ready black and white.",
   description: "One or two plain sentences: what goes in, what comes out.",
   how: "One sentence on how the browser does it, for the curious.",
