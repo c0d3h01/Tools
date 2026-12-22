@@ -5,11 +5,14 @@
   "compatibility_date": "2026-12-04",
   "upload_source_maps": true,
 
-  // Production is served on custom domains only: tools.harshalsawant.com,
-  // plus the old pappers.harshalsawant.com so existing links keep working.
+  // Production is served on custom domains only: www.tools.harshalsawant.com.
+  // Redirect rules in the Cloudflare zone send tools.harshalsawant.com and the
+  // old pappers.harshalsawant.com there. List all three: a deploy removes any
+  // domain that is missing here, along with its DNS record.
   // The workers.dev address stays off; branch Previews keep their own URLs (turned on explicitly,
   // because they would otherwise follow workers_dev and be off).
   "routes": [
+    { "pattern": "www.tools.harshalsawant.com", "custom_domain": true },
     { "pattern": "tools.harshalsawant.com", "custom_domain": true },
     { "pattern": "pappers.harshalsawant.com", "custom_domain": true }
   ],
