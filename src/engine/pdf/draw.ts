@@ -15,8 +15,7 @@ import { vendorUrl } from "../vendored";
 type Loader = (path: string) => Promise<Uint8Array>;
 
 let loader: Loader = async (path) => {
-  const base = (globalThis as { TOOLS_ASSET_BASE?: string }).TOOLS_ASSET_BASE ?? "";
-  const res = await fetch(`${base}${vendorUrl(path)}`);
+  const res = await fetch(vendorUrl(path));
   if (!res.ok) throw new Error(`${path} could not be loaded (${res.status}).`);
   return new Uint8Array(await res.arrayBuffer());
 };

@@ -8,8 +8,7 @@ export type Family = "sans" | "serif" | "mono";
 type Loader = (file: string) => Promise<Uint8Array>;
 
 let loader: Loader = async (file) => {
-  const base = (globalThis as { TOOLS_ASSET_BASE?: string }).TOOLS_ASSET_BASE ?? "";
-  const res = await fetch(`${base}${vendorUrl(`fonts/${file}`)}`);
+  const res = await fetch(vendorUrl(`fonts/${file}`));
   if (!res.ok) throw new Error(`Font ${file} could not be loaded (${res.status}).`);
   return new Uint8Array(await res.arrayBuffer());
 };
