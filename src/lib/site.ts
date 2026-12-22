@@ -25,7 +25,7 @@ export const SITE = {
   releases: "https://github.com/c0d3h01/tools/releases",
   sponsor: "https://github.com/sponsors/c0d3h01",
   license: "Apache-2.0",
-  licenseUrl: "https://github.com/c0d3h01/tools/blob/main/LICENSE",
+  licenseUrl: "https://github.com/c0d3h01/tools/blob/master/LICENSE",
   copyrightHolder: "Harshal Sawant and Tools contributors",
   /** When the legal pages last changed in substance. */
   legalUpdated: "2026-12-05",

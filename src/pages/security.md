@@ -24,7 +24,6 @@ summary: Our best protection is the design itself. Your files are processed in y
 - **A compromised device.** If your device or browser is compromised, by malware or a malicious extension, files you open anywhere can be read. Tools cannot protect against that.
 - **Features that use a server.** Web capture sends the address you enter, or your HTML when you ask for high-fidelity rendering, to Cloudflare Browser Run. Use it only for pages you're comfortable sending.
 - **Password strength.** Protecting a PDF uses AES-256, but a weak password can still be guessed.
-- **Signatures.** Tools adds a visible signature image. It is not a cryptographic digital signature and does not prove who signed or that the file is unchanged.
 
 ## Reporting a vulnerability
 
@@ -62,7 +61,7 @@ If you're unsure whether something is allowed, ask in a private report first. Th
 
 ## Supported versions
 
-Only the version running at the live site and the latest commit on the `main` branch get security fixes. Tools is a website and has no older releases to patch.
+Only the version running at the live site and the latest commit on the `master` branch get security fixes. Tools is a website and has no older releases to patch.
 
 ## Machine-readable contact
 

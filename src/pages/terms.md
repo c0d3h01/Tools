@@ -35,7 +35,7 @@ Tools' redaction tool rebuilds every page that contains a redaction as an image,
 
 ## 6. Open-source software
 
-Tools' source code is licensed under the [Apache License 2.0](https://github.com/c0d3h01/tools/blob/main/LICENSE), and it includes third-party components under their own licences, listed on the [Open-source licences](/licenses/) page. Those licences, not these Terms, govern your use of the code. These Terms govern your use of the hosted Service.
+Tools' source code is licensed under the [Apache License 2.0](https://github.com/c0d3h01/tools/blob/master/LICENSE), and it includes third-party components under their own licences, listed on the [Open-source licences](/licenses/) page. Those licences, not these Terms, govern your use of the code. These Terms govern your use of the hosted Service.
 
 The Tools name and logo identify this project. You may use them to refer to Tools, but not in a way that suggests that your product, fork or service is the official Tools or is endorsed by us.
 
