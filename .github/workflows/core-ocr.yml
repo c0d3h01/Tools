@@ -1,4 +1,4 @@
-name: OCR with real language files
+name: Core OCR with real language files
 
 # The OCR crate's unit tests use small made-up model files. This workflow
 # checks it against the real language files the site ships, which are too
@@ -6,21 +6,24 @@ name: OCR with real language files
 on:
   pull_request:
     paths:
-      - "crates/ocr/**"
-      - ".github/workflows/ocr.yml"
+      - "core/crates/ocr/**"
+      - ".github/workflows/core-ocr.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ocr-${{ github.ref }}
+  group: core-ocr-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   ocr-real-data:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: core
     steps:
       - uses: actions/checkout@v4
       - name: Rust 1.97.0
