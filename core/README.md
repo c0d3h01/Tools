@@ -39,19 +39,19 @@ If two branches both change the core, don't merge the `.wasm` files by hand: mer
 
 ```js
 import { init, call } from "./tools-core.js";
-await init("/vendor/tools-core/tools-core.wasm");
+await init("/tools-core.wasm");
 const { text } = call("json.format", { text: '{"b":1}', indent: "2" });
 
 // PDF pages come from their own module, loaded only where needed.
 import { createCore } from "./tools-core.js";
 const pdf = createCore();
-await pdf.init("/vendor/tools-core/tools-core-pdf.wasm");
+await pdf.init("/tools-core-pdf.wasm");
 const { handle } = pdf.call("pdf.open", { bytes });
 const page = pdf.call("pdf.render", { handle, page: 0, scale: 2 });
 
 // So does text recognition. Load a language file once, then read pages.
 const ocr = createCore();
-await ocr.init("/vendor/tools-core/tools-core-ocr.wasm");
+await ocr.init("/tools-core-ocr.wasm");
 const eng = ocr.call("ocr.load", { bytes: engTraineddataGz });
 const { text, blocks } = ocr.call("ocr.recognize", { handle: eng.handle, width: page.width, height: page.height, data: page.data });
 ```

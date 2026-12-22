@@ -63,6 +63,9 @@ export default defineConfig({
     },
     worker: {
       format: "es",
+      // Name files as the page build does, so a WebAssembly module used by
+      // both a worker and the page is one file, downloaded once.
+      rollupOptions: { output: { assetFileNames: "_assets/[name].[hash][extname]" } },
     },
     optimizeDeps: {
       exclude: ["@neslinesli93/qpdf-wasm"],

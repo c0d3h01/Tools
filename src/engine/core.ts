@@ -1,31 +1,19 @@
 import { CoreError, call, init, ready, type CoreValue } from "../../core/js/tools-core.js";
 import { ToolError } from "./errors";
+import { moduleSource } from "./modules";
 
 /*
  * Tools' own core, written in Rust and compiled to WebAssembly. The source is
- * in core/; the compiled modules are committed in core/modules and served from
- * /vendor/tools-core/ like the other engine assets. Load it once with
- * `loadCore()`; after that `core()` runs an operation synchronously.
+ * in core/ and the compiled modules are committed in core/modules. Load it
+ * once with `loadCore()`; after that `core()` runs an operation synchronously.
  */
 
 export { CoreError };
 
-type Source = Parameters<typeof init>[0];
-
-let source: () => Source = () => {
-  const base = (globalThis as { TOOLS_ASSET_BASE?: string }).TOOLS_ASSET_BASE ?? "";
-  return `${base}/vendor/tools-core/tools-core.wasm`;
-};
-
-/** Lets tests load the module from disk instead of fetching it. */
-export function setCoreSource(fn: () => Source) {
-  source = fn;
-}
-
 /** Loads the core once. Every tool that uses it awaits this first. */
 export function loadCore(): Promise<void> {
   if (ready()) return Promise.resolve();
-  return init(source()).catch(() => {
+  return init(moduleSource("core")).catch(() => {
     throw new ToolError("network", "Tools couldn't load its engine. Check your connection, then reload the page and try again.");
   });
 }
