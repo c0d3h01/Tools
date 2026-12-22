@@ -1,0 +1,16 @@
+[package]
+name = "tools-pdf-font"
+description = "Tools: fonts inside PDF files and text extraction, written from scratch with no outside crates."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+tools-pdf = { path = "../pdf" }
+tools-font = { path = "../font" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"

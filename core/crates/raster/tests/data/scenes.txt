@@ -1,0 +1,143 @@
+% Test scenes in a small PDF content-stream language, shared by
+% tests/golden.rs (which draws them with this crate) and
+% scripts/make_refs.py (which turns them into PDF files for a reference
+% renderer). Standard operators are passed through as they are; the custom
+% operators at the end of each line comment are translated into resources.
+%
+% The reference renderer snaps axis-aligned rectangles to whole pixels, so
+% exact fractional coverage is tested analytically in tests/analytic.rs.
+%
+% Custom operators:
+%   x0 y0 x1 y1 r0 g0 b0 r1 g1 b1 e0 e1 axial      paint the clip with an axial shading
+%   x0 y0 rad0 x1 y1 rad1 r0 g0 b0 r1 g1 b1 e0 e1 radial
+%   /name img        draw a built-in image in the unit square
+%   /name imgmask    draw a built-in 1-bit mask in the unit square with the fill colour
+%   v ca, v CA, /Mode BM          set opacity and blend mode
+%   iso ko begingroup ... endgroup   a transparency group (iso, ko are 0 or 1)
+%   r g b beginsmask ... endsmask    a luminosity soft mask with backdrop r g b
+
+=== fills 120 100
+0.9 0.2 0.1 rg
+10.25 10.5 m 40.75 10.5 l 41.25 31.25 l 10.75 31.25 l h f
+0.1 0.5 0.9 rg
+50 10 m 110 15 l 80 45 l h f
+0.2 0.7 0.3 rg
+40 70 m 40 81.046 31.046 90 20 90 c 8.954 90 0 81.046 0 70 c 0 58.954 8.954 50 20 50 c 31.046 50 40 58.954 40 70 c h f
+0.5 0 0.5 rg
+60 55 m 70 95 l 80 55 l 90 95 l 100 55 l 110 95 l 115 50 l h f
+0 0 0 rg
+5.5 40.5 m 6 40.5 l 6.5 43.5 l h f
+
+=== stars 160 80
+0 0 0.6 rg
+40 75 m 63.51 7.64 l 4.47 49.27 l 75.53 49.27 l 16.49 7.64 l h f
+120 75 m 143.51 7.64 l 84.47 49.27 l 155.53 49.27 l 96.49 7.64 l h f*
+
+=== curves 140 100
+0.8 0.4 0 rg
+10 10 m 30 90 70 90 v 120 60 110 30 y 130 10 l h f
+0 0.3 0.6 rg
+20 20 m 60 0 100 100 130 40 c 100 60 l 60 30 40 60 30 30 c h f*
+1 1 1 rg
+70 50 m 75 50 l 75 55 l h f
+
+=== joins 180 160
+0 0 0 RG 10 w
+0 j 0 J 15 20 m 35 50 l 55 20 l 75 50 l S
+1 j 1 J 15 80 m 35 110 l 55 80 l 75 110 l S
+2 j 2 J 15 135 m 35 150 l 55 135 l 75 150 l S
+0.6 0 0 RG 8 w 0 J
+0 j 2 M 100 20 m 120 50 l 140 20 l S
+0 j 10 M 100 80 m 120 110 l 140 80 l 170 85 l S
+1 j 105 135 m 170 135 l 105 145 l S
+0 j 110 60 m 110 60 l S
+
+=== caps 140 100
+0 0 0.5 RG 12 w
+0 J 20 80 m 120 80 l S
+1 J 20 50 m 120 50 l S
+2 J 20 20 m 120 20 l S
+1 0 0 RG 1 w 0 J
+20 0 m 20 100 l S 120 0 m 120 100 l S
+
+=== dashes 160 120
+0 0 0 RG 4 w
+[10 5] 0 d 10 110 m 150 110 l S
+[10 5] 7 d 10 100 m 150 100 l S
+[2 3 8 3] 0 d 10 90 m 150 90 l S
+[6] 3 d 10 80 m 150 80 l S
+1 J [0 8] 0 d 10 68 m 150 68 l S
+0 J 0.2 0.2 0.8 RG 3 w [12 6] 0 d 20 10 m 60 10 l 60 40 l 20 40 l h S
+1 j [10 4] 2 d 120 25 m 120 36.046 111.046 45 100 45 c 88.954 45 80 36.046 80 25 c 80 13.954 88.954 5 100 5 c 111.046 5 120 13.954 120 25 c h S
+
+=== transformed 160 120
+0 0 0 RG
+q 1 0 0 0.3 0 0 cm 2 w 40 300 m 40 355.23 22.09 400 0 400 c -22.09 400 -40 355.23 -40 300 c S Q
+q 3 0 0 1 80 60 cm 2 w 1 J 0 0 m 20 30 l S Q
+q 0.866 0.5 -0.5 0.866 110 20 cm 6 w 2 j 0 0 m 30 0 l 30 20 l 0 20 l h S Q
+q 2.5 0 1.5 0.6 20 20 cm 4 w 1 J 1 j 0 0 m 20 0 l 20 20 l S Q
+0 w 0.8 0 0 RG 10 100 m 60 110 l S
+0 w 10 5.5 m 150 5.5 l S
+
+=== clips 140 120
+q 20 20 100 80 re W n
+70 60 m 70 87.61 47.61 110 20 110 c -7.61 110 -30 87.61 -30 60 c -30 32.39 -7.61 10 20 10 c 47.61 10 70 32.39 70 60 c h W n
+0.9 0.1 0.1 rg 0 0 140 120 re f
+Q
+q 80 10 50 50 re 90 20 30 30 re W* n
+0.1 0.6 0.1 rg 0 0 140 120 re f
+Q
+q 100 70 m 135 115 l 85 110 l h W n
+110 80 m 130 80 l 130 120 l 110 120 l h W n
+0 0 1 rg 0 0 140 120 re f
+Q
+
+=== gradients 200 140
+q 10 80 80 50 re W n 10 0 90 0 1 0 0 0 0 1 0 0 axial Q
+q 110 80 80 50 re W n 130 0 170 0 1 1 0 0.5 0 0.5 1 1 axial Q
+q 10 10 80 60 re W n 50 40 5 50 40 35 1 1 1 0.8 0 0 0 0 radial Q
+q 110 10 80 60 re W n 130 40 5 165 40 20 0 0.6 0 1 1 0 1 1 radial Q
+
+=== cone 120 100
+q 0 0 120 100 re W n 30 50 10 80 50 30 0 0 1 1 0.5 0 1 1 radial Q
+
+=== images 200 140
+q 48 0 0 48 10 82 cm /checker img Q
+q 32 0 0 24 70 100 cm /ramp img Q
+q 40 20 -15 30 120 90 cm /ramp img Q
+1 1 1 rg 0 0 0 rg
+q 64 0 0 48 10 10 cm /smasked img Q
+0.7 0 0.3 rg
+q 48 0 0 48 90 10 cm /glyph imgmask Q
+q 12 0 0 12 150 30 cm /glyph imgmask Q
+
+=== blends 200 150
+0.2 0.4 0.8 rg 0 0 100 150 re f
+0.9 0.8 0.2 rg 100 0 100 150 re f
+0.8 0.3 0.3 rg
+q /Multiply BM 10 120 30 25 re f Q
+q /Screen BM 45 120 30 25 re f Q
+q /Overlay BM 80 120 40 25 re f Q
+q /Darken BM 125 120 30 25 re f Q
+q /Lighten BM 160 120 30 25 re f Q
+q /ColorDodge BM 10 85 30 25 re f Q
+q /ColorBurn BM 45 85 30 25 re f Q
+q /HardLight BM 80 85 40 25 re f Q
+q /SoftLight BM 125 85 30 25 re f Q
+q /Difference BM 160 85 30 25 re f Q
+q /Exclusion BM 10 50 30 25 re f Q
+q /Hue BM 45 50 30 25 re f Q
+q /Saturation BM 80 50 40 25 re f Q
+q /Color BM 125 50 30 25 re f Q
+q /Luminosity BM 160 50 30 25 re f Q
+q 0.5 ca /Multiply BM 10 10 180 30 re f Q
+
+=== groups 200 100
+0.3 0.3 0.3 rg 0 45 200 10 re f
+q 0.5 ca 1 0 0 rg 10 10 40 40 re f 0 0 1 rg 30 30 40 40 re f Q
+q 0.5 ca 1 0 begingroup 1 0 0 rg 80 10 40 40 re f 0 0 1 rg 100 30 40 40 re f endgroup Q
+q 0 0 begingroup 0 0.6 0 rg 150 10 40 40 re f /Multiply BM 0.8 0 0.8 rg 170 30 25 60 re f endgroup Q
+
+=== softmask 160 100
+q 0 0 0 beginsmask 0 0 160 100 re W n 10 0 150 0 0 0 0 1 1 1 0 0 axial endsmask
+0.9 0.1 0.1 rg 0 10 160 80 re f Q

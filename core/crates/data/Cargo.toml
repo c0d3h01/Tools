@@ -1,0 +1,10 @@
+[package]
+name = "tools-data"
+description = "Base64, JSON, CSV, file sniffing and ICO for the Files & data tools."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]

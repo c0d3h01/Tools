@@ -1,0 +1,32 @@
+[package]
+name = "tools-wasm"
+description = "The WebAssembly modules the Tools site loads: one entry point over the crates here."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["basic", "pdf", "ocr"]
+# Everything but PDF pages: the module every tool loads.
+basic = ["dep:tools-crypto", "dep:tools-data", "dep:tools-image", "dep:tools-png", "dep:tools-qr", "dep:tools-tiff", "dep:tools-zip"]
+# Drawing PDF pages: a second module, loaded only by tools that need it.
+pdf = ["dep:tools-pdf", "dep:tools-pdf-render"]
+# Recognising text: a third module, loaded only by the OCR tool.
+ocr = ["dep:tools-ocr"]
+
+[dependencies]
+tools-crypto = { path = "../crypto", optional = true }
+tools-data = { path = "../data", optional = true }
+tools-image = { path = "../image", optional = true }
+tools-ocr = { path = "../ocr", optional = true }
+tools-pdf = { path = "../pdf", optional = true }
+tools-pdf-render = { path = "../pdf-render", optional = true }
+tools-png = { path = "../png", optional = true }
+tools-qr = { path = "../qr", optional = true }
+tools-tiff = { path = "../tiff", optional = true }
+tools-zip = { path = "../zip", optional = true }

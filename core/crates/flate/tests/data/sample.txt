@@ -1,0 +1,575 @@
+import type { Field, Group, GroupId, Option, Tool } from "./types";
+
+/*
+ * The tool catalog: the single source of truth for pages, forms,
+ * search and the engine registry. Every field key here is read by the tool
+ * implementation of the same id in src/engine/tools.
+ */
+
+export const GROUPS: Group[] = [
+  { id: "organize", name: "Organize", label: "Arrange pages", blurb: "Combine, split, reorder and turn pages." },
+  { id: "edit", name: "Edit", label: "Write on pages", blurb: "Number, stamp, fill forms and set details." },
+  { id: "convert", name: "Convert", label: "Change the format", blurb: "Move between PDF, Office, images and the web." },
+  { id: "images", name: "Images", label: "Fix your photos", blurb: "Shrink, resize, crop, turn and clean pictures." },
+  { id: "optimize", name: "Optimize", label: "Make files better", blurb: "Smaller files, repaired files, searchable scans." },
+  { id: "security", name: "Secure", label: "Keep things private", blurb: "Lock, unlock, black out and compare." },
+  { id: "files", name: "Files & data", label: "Work with any file", blurb: "Checksums, ZIP, Base64, JSON, CSV and QR codes." },
+  { id: "ai", name: "Read & ask", label: "Understand the content", blurb: "Summaries, translation and answers with page citations." },
+];
+
+export const GROUP_MAP = Object.fromEntries(GROUPS.map((g) => [g.id, g])) as Record<GroupId, Group>;
+
+const PDF_ACCEPT = ".pdf,application/pdf";
+const IMAGE_ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.tif,.tiff,.bmp,.avif,image/*";
+const WORD_ACCEPT = ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const SLIDE_ACCEPT = ".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const SHEET_ACCEPT = ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
+const HTML_ACCEPT = ".html,.htm,text/html";
+
+const password: Field = {
+  key: "password",
+  label: "Document password",
+  type: "password",
+  placeholder: "Only if the PDF is locked",
+  help: "Used on this device to open an encrypted file. It is never sent anywhere.",
+  advanced: true,
+  width: "half",
+};
+
+const pages = (help = "All pages unless you narrow the range.", extra: Partial<Field> = {}): Field =>
+  ({ key: "pages", label: "Pages", type: "pages", placeholder: "All pages", help, width: "full", ...extra }) as Field;
+
+const POSITIONS: Option<string>[] = [
+  { value: "tl", label: "Top left" },
+  { value: "tc", label: "Top center" },
+  { value: "tr", label: "Top right" },
+  { value: "l", label: "Middle left" },
+  { value: "c", label: "Center" },
+  { value: "r", label: "Middle right" },
+  { value: "bl", label: "Bottom left" },
+  { value: "bc", label: "Bottom center" },
+  { value: "br", label: "Bottom right" },
+];
+
+const FONTS: Option<string>[] = [
+  { value: "Helvetica", label: "Helvetica" },
+  { value: "Times-Roman", label: "Times" },
+  { value: "Courier", label: "Courier" },
+];
+
+const PAPER: Option<string>[] = [
+  { value: "A4P", label: "A4 portrait" },
+  { value: "A4L", label: "A4 landscape" },
+  { value: "LetterP", label: "Letter portrait" },
+  { value: "LetterL", label: "Letter landscape" },
+  { value: "LegalP", label: "Legal portrait" },
+  { value: "A3P", label: "A3 portrait" },
+  { value: "A3L", label: "A3 landscape" },
+];
+
+const IMAGE_PAGE_SIZES: Option<string>[] = [
+  { value: "fit", label: "Fit to image" },
+  { value: "a4", label: "A4" },
+  { value: "letter", label: "Letter" },
+  { value: "a3", label: "A3" },
+];
+
+const ORIENTATIONS: Option<string>[] = [
+  { value: "auto", label: "Auto" },
+  { value: "portrait", label: "Portrait" },
+  { value: "landscape", label: "Landscape" },
+];
+
+const DOC_PAPER: Option<string>[] = [
+  { value: "a4", label: "A4" },
+  { value: "letter", label: "Letter" },
+  { value: "legal", label: "Legal" },
+  { value: "a3", label: "A3" },
+  { value: "a5", label: "A5" },
+];
+
+const LANGUAGES: Option<string>[] = [
+  { value: "auto", label: "Detect automatically" },
+  { value: "en", label: "English" },
+  { value: "es", label: "Spanish" },
+  { value: "fr", label: "French" },
+  { value: "de", label: "German" },
+  { value: "pt", label: "Portuguese" },
+  { value: "it", label: "Italian" },
+  { value: "nl", label: "Dutch" },
+  { value: "hi", label: "Hindi" },
+  { value: "mr", label: "Marathi" },
+  { value: "ja", label: "Japanese" },
+  { value: "ko", label: "Korean" },
+  { value: "zh", label: "Chinese" },
+  { value: "ar", label: "Arabic" },
+  { value: "ru", label: "Russian" },
+  { value: "tr", label: "Turkish" },
+];
+
+/** Tesseract language codes, mirrored from LANGUAGES. */
+const OCR_LANGUAGES: Option<string>[] = [
+  { value: "eng", label: "English" },
+  { value: "spa", label: "Spanish" },
+  { value: "fra", label: "French" },
+  { value: "deu", label: "German" },
+  { value: "por", label: "Portuguese" },
+  { value: "ita", label: "Italian" },
+  { value: "nld", label: "Dutch" },
+  { value: "hin", label: "Hindi" },
+  { value: "mar", label: "Marathi" },
+  { value: "jpn", label: "Japanese" },
+  { value: "kor", label: "Korean" },
+  { value: "chi_sim", label: "Chinese (Simplified)" },
+  { value: "ara", label: "Arabic" },
+  { value: "rus", label: "Russian" },
+  { value: "tur", label: "Turkish" },
+  { value: "eng+hin", label: "English + Hindi" },
+  { value: "eng+mar", label: "English + Marathi" },
+];
+
+const TARGET_LANGUAGES = LANGUAGES.filter((l) => l.value !== "auto");
+
+function tool(config: Omit<Tool, "multiple" | "minFiles" | "maxFiles" | "allowNoInput" | "fields" | "keywords" | "outputs" | "runtime"> & Partial<Tool>): Tool {
+  return {
+    multiple: false,
+    minFiles: 1,
+    maxFiles: 1,
+    allowNoInput: false,
+    fields: [],
+    keywords: [],
+    outputs: [],
+    runtime: "device",
+    ...config,
+  };
+}
+
+export const TOOLS: Tool[] = [
+  /* ------------------------------------------------------------ Organize */
+  tool({
+    id: "merge",
+    name: "Merge PDF",
+    short: "Merge",
+    group: "organize",
+    icon: "merge",
+    tagline: "Combine documents without losing a page.",
+    description:
+      "Drop two or more PDFs in the order you want them. It stitches them into one clean document and adds a bookmark for each source file.",
+    how: "Pages are copied object-for-object with pdf-lib, so text stays selectable and nothing is re-rendered.",
+    accept: PDF_ACCEPT,
+    multiple: true,
+    minFiles: 2,
+    maxFiles: 50,
+    popular: true,
+    keywords: ["combine", "join", "append", "concatenate"],
+    fields: [
+      { key: "addBookmarks", label: "Add file bookmarks", type: "toggle", default: true, help: "Create a navigable bookmark for each source document." },
+      password,
+    ],
+    outputs: ["One merged PDF"],
+    tips: ["Use the arrows next to each file to set the order."],
+  }),
+  tool({
+    id: "split",
+    name: "Split PDF",
+    short: "Split",
+    group: "organize",
+    icon: "split",
+    tagline: "One document in, exactly the parts you need out.",
+    description:
+      "Break a PDF into ranges, single pages, fixed-size chunks, or top-level bookmarks. Multi-part results arrive with a ZIP for one-click download.",
+    how: "Each part is a new document built from copied pages; the original is untouched.",
+    accept: PDF_ACCEPT,
+    popular: true,
+    keywords: ["separate", "divide", "extract", "chunks", "ranges"],
+    fields: [
+      {
+        key: "mode",
+        label: "Split by",
+        type: "segment",
+        default: "ranges",
+        options: [
+          { value: "ranges", label: "Page ranges" },
+          { value: "each", label: "Every page" },
+          { value: "every", label: "Every N pages" },
+          { value: "bookmarks", label: "Bookmarks" },
+        ],
+      },
+      {
+        key: "ranges",
+        label: "Ranges",
+        type: "text",
+        default: "1-2, 3",
+        placeholder: "1-3, 5, 8-10",
+        help: "Comma-separated pages or ranges. Each range becomes a file.",
+        when: { key: "mode", equals: "ranges" },
+        required: true,
+      },
+      { key: "every", label: "Pages per file", type: "number", default: 2, min: 1, max: 500, when: { key: "mode", equals: "every" } },
+      password,
+    ],
+    outputs: ["Separate PDFs", "ZIP archive when there is more than one part"],
+  }),
+  tool({
+    id: "remove-pages",
+    name: "Remove pages",
+    short: "Remove",
+    group: "organize",
+    icon: "remove",
+    tagline: "Take out what does not belong.",
+    description: "Name the pages to delete and it rebuilds the document around them. Everything else stays exactly where it was.",
+    how: "The remaining pages are copied into a fresh document, which also drops resources only the deleted pages used.",
+    accept: PDF_ACCEPT,
+    keywords: ["delete", "drop", "pages", "trim"],
+    fields: [pages("Pages to delete. Use commas for lists and dashes for ranges.", { required: true, placeholder: "e.g. 2, 5-7" }), password],
+    outputs: ["Edited PDF"],
+  }),
+  tool({
+    id: "extract-pages",
+    name: "Extract pages",
+    short: "Extract",
+    group: "organize",
+    icon: "extract",
+    tagline: "Pull out the pages worth keeping.",
+    description: "Choose pages and receive a new PDF containing only those pages, in the order you list them.",
+    how: "Pages are copied in the order you type, so “5, 1-3” puts page 5 first.",
+    accept: PDF_ACCEPT,
+    keywords: ["pull", "select", "subset", "copy pages"],
+    fields: [pages("Pages to keep, in order. Leave empty to copy everything.", { required: true, placeholder: "e.g. 1-3, 8" }), password],
+    outputs: ["New PDF with the selected pages"],
+  }),
+  tool({
+    id: "rotate",
+    name: "Rotate PDF",
+    short: "Rotate",
+    group: "organize",
+    icon: "rotate",
+    tagline: "Turn sideways scans the right way up.",
+    description: "Rotate every page or just the ones that need it. Choose 90, 180 or 270 degrees clockwise.",
+    how: "Only the page's /Rotate entry changes, so rotation is lossless and instant.",
+    accept: PDF_ACCEPT,
+    keywords: ["turn", "orientation", "landscape", "portrait", "sideways"],
+    fields: [
+      {
+        key: "angle",
+        label: "Rotation",
+        type: "segment",
+        default: 90,
+        options: [
+          { value: 90, label: "90° right" },
+          { value: 180, label: "180°" },
+          { value: 270, label: "90° left" },
+        ],
+      },
+      pages("Which pages should turn? Leave empty for all."),
+      password,
+    ],
+    outputs: ["Rotated PDF"],
+  }),
+  tool({
+    id: "crop",
+    name: "Crop PDF",
+    short: "Crop",
+    group: "organize",
+    icon: "crop",
+    tagline: "Trim margins, keep the content.",
+    description: "Cut equal margins from every edge, or open the visual cropper to draw an exact region. Text is never re-rendered.",
+    how: "It sets each page's crop box; content outside it is hidden, not deleted. Use Redact to remove content for good.",
+    accept: PDF_ACCEPT,
+    keywords: ["trim", "margins", "cut", "white space"],
+    fields: [
+      { key: "top", label: "Top", type: "number", default: 5, min: 0, max: 45, step: 0.5, suffix: "%", width: "half" },
+      { key: "bottom", label: "Bottom", type: "number", default: 5, min: 0, max: 45, step: 0.5, suffix: "%", width: "half" },
+      { key: "left", label: "Left", type: "number", default: 5, min: 0, max: 45, step: 0.5, suffix: "%", width: "half" },
+      { key: "right", label: "Right", type: "number", default: 5, min: 0, max: 45, step: 0.5, suffix: "%", width: "half" },
+      pages(),
+      password,
+    ],
+    outputs: ["Cropped PDF"],
+  }),
+  tool({
+    id: "n-up",
+    name: "N-up PDF",
+    short: "N-up",
+    group: "organize",
+    icon: "nup",
+    tagline: "Many pages, fewer sheets.",
+    description: "Place 2, 4, 6, 9 or 16 pages on each sheet. Ideal for handouts, proof sheets and saving paper.",
+    how: "Source pages are embedded as vector form XObjects and scaled onto new sheets.",
+    accept: PDF_ACCEPT,
+    keywords: ["impose", "multiple pages", "handout", "2-up", "4-up", "print"],
+    fields: [
+      { key: "perSheet", label: "Pages per sheet", type: "segment", default: 2, options: [2, 4, 6, 9, 16].map((n) => ({ value: n, label: `${n}-up` })) },
+      { key: "paper", label: "Sheet size", type: "select", default: "A4P", options: PAPER, width: "half" },
+      { key: "margin", label: "Gutter", type: "number", default: 10, min: 0, max: 40, suffix: "pt", width: "half" },
+      { key: "border", label: "Draw cell borders", type: "toggle", default: false },
+      pages(),
+      password,
+    ],
+    outputs: ["Imposed PDF"],
+  }),
+  tool({
+    id: "booklet",
+    name: "PDF Booklet",
+    short: "Booklet",
+    group: "organize",
+    icon: "booklet",
+    tagline: "Print-ready folded booklets.",
+    description:
+      "Impose pages in booklet order so a stack of sheets folds into a zine, programme or small book. Long-edge and short-edge duplex supported.",
+    how: "Pages are padded to a multiple of four and placed two per side in saddle-stitch order.",
+    accept: PDF_ACCEPT,
+    keywords: ["impose", "zine", "fold", "saddle stitch", "print"],
+    fields: [
+      {
+        key: "binding",
+        label: "Duplex flip",
+        type: "segment",
+        default: "long",
+        options: [
+          { value: "long", label: "Long edge" },
+          { value: "short", label: "Short edge" },
+        ],
+        help: "Match your printer's duplex setting. Short edge turns every back side upside down.",
+      },
+      { key: "paper", label: "Sheet size", type: "select", default: "A4L", options: PAPER.filter((p) => String(p.value).endsWith("L")), width: "half" },
+      { key: "margin", label: "Gutter", type: "number", default: 0, min: 0, max: 30, suffix: "pt", width: "half" },
+      { key: "guides", label: "Add fold guides", type: "toggle", default: false },
+      password,
+    ],
+    outputs: ["Booklet-imposed PDF"],
+  }),
+
+  /* ------------------------------------------------------------ Optimize */
+  tool({
+    id: "compress",
+    name: "Compress PDF",
+    short: "Compress",
+    group: "optimize",
+    icon: "compress",
+    tagline: "Smaller files that still look right.",
+    description: "Recompress photographs, downsample oversized images and pack objects into compressed streams. Pick a level for where the file is going.",
+    how: "Images are decoded and re-encoded with your browser's codecs; vector text and line art are never touched.",
+    accept: PDF_ACCEPT,
+    popular: true,
+    keywords: ["shrink", "reduce size", "optimize", "email", "smaller"],
+    fields: [
+      {
+        key: "level",
+        label: "Compression level",
+        type: "cards",
+        default: "balanced",
+        options: [
+          { value: "light", label: "Light", hint: "300 dpi · print" },
+          { value: "balanced", label: "Balanced", hint: "150 dpi · recommended" },
+          { value: "high", label: "Strong", hint: "110 dpi · ebook" },
+          { value: "extreme", label: "Extreme", hint: "72 dpi · smallest" },
+        ],
+        help: "Stronger levels soften photographs. Text and vector graphics keep full quality.",
+      },
+      { key: "grayscale", label: "Convert images to greyscale", type: "toggle", default: false, advanced: true },
+      password,
+    ],
+    outputs: ["Compressed PDF", "Before/after size report"],
+  }),
+  tool({
+    id: "repair",
+    name: "Repair PDF",
+    short: "Repair",
+    group: "optimize",
+    icon: "repair",
+    tagline: "Rescue a file that will not open.",
+    description: "Rebuild broken cross-reference tables and damaged object streams. It reports which recovery path worked.",
+    how: "qpdf, compiled to WebAssembly, reconstructs the file in your browser; pdf-lib is the fallback.",
+    accept: PDF_ACCEPT,
+    keywords: ["fix", "corrupt", "damaged", "recover", "broken"],
+    fields: [password],
+    outputs: ["Recovered PDF", "Recovery notes"],
+  }),
+  tool({
+    id: "ocr",
+    name: "OCR PDF",
+    short: "OCR",
+    group: "optimize",
+    icon: "ocr",
+    tagline: "Turn scans into searchable text.",
+    description: "Recognise text on every page and lay an invisible, selectable text layer over the original. Search, copy and ask questions afterwards.",
+    how: "Tesseract runs as WebAssembly on this device. Language data is served by this site, downloaded once and cached by your browser; no third-party service is involved.",
+    accept: PDF_ACCEPT,
+    popular: true,
+    keywords: ["scan", "searchable", "text layer", "tesseract", "recognize"],
+    fields: [
+      { key: "language", label: "Document language", type: "select", default: "eng", options: OCR_LANGUAGES, width: "half" },
+      {
+        key: "dpi",
+        label: "Render quality",
+        type: "select",
+        default: 300,
+        options: [
+          { value: 150, label: "150 dpi · fast" },
+          { value: 200, label: "200 dpi" },
+          { value: 300, label: "300 dpi · recommended" },
+          { value: 400, label: "400 dpi · small print" },
+        ],
+        width: "half",
+      },
+      { key: "skipText", label: "Skip pages that already have text", type: "toggle", default: true },
+      { key: "alsoText", label: "Also export a plain-text file", type: "toggle", default: false },
+      pages(),
+      password,
+    ],
+    outputs: ["Searchable PDF", "Optional .txt transcript"],
+    notes: "OCR is processor-heavy. Large documents take a while; keep this tab open.",
+  }),
+  tool({
+    id: "pdfa",
+    name: "PDF to PDF/A",
+    short: "PDF/A",
+    group: "optimize",
+    icon: "pdfa",
+    tagline: "An archival copy built to last.",
+    description:
+      "Add the identification, sRGB output intent and metadata PDF/A requires. If fonts are missing, rasterise the pages for a copy that is guaranteed self-contained.",
+    how: "It checks every font. Fully embedded documents keep their text; others can be rendered to images at archival resolution.",
+    accept: PDF_ACCEPT,
+    keywords: ["archive", "long term", "compliance", "iso", "preservation"],
+    fields: [
+      {
+        key: "conformance",
+        label: "Conformance",
+        type: "segment",
+        default: "2B",
+        options: [
+          { value: "1B", label: "PDF/A-1b" },
+          { value: "2B", label: "PDF/A-2b" },
+          { value: "3B", label: "PDF/A-3b" },
+        ],
+      },
+      {
+        key: "mode",
+        label: "When fonts are not embedded",
+        type: "select",
+        default: "auto",
+        options: [
+          { value: "auto", label: "Rasterise only if needed" },
+          { value: "preserve", label: "Keep text, report the problem" },
+          { value: "rasterize", label: "Always rasterise" },
+        ],
+      },
+      password,
+    ],
+    outputs: ["PDF/A document", "Font report"],
+  }),
+  tool({
+    id: "flatten",
+    name: "Flatten PDF",
+    short: "Flatten",
+    group: "optimize",
+    icon: "flatten",
+    tagline: "Freeze the page exactly as it looks.",
+    description: "Bake form fields and annotations into the page, or rasterise every page so nothing can shift on another machine.",
+    how: "Form mode keeps vector text; image mode renders each page with pdf.js at the resolution you choose.",
+    accept: PDF_ACCEPT,
+    keywords: ["rasterize", "freeze", "annotations", "forms", "print"],
+    fields: [
+      {
+        key: "mode",
+        label: "Flatten",
+        type: "segment",
+        default: "forms",
+        options: [
+          { value: "forms", label: "Forms & annotations" },
+          { value: "raster", label: "Whole pages to images" },
+        ],
+      },
+      {
+        key: "dpi",
+        label: "Resolution",
+        type: "select",
+        default: 200,
+        options: [
+          { value: 150, label: "150 dpi · screen" },
+          { value: 200, label: "200 dpi · balanced" },
+          { value: 300, label: "300 dpi · print" },
+        ],
+        when: { key: "mode", equals: "raster" },
+      },
+      password,
+    ],
+    outputs: ["Flattened PDF"],
+    notes: "Image mode makes text unsearchable. Keep the original.",
+  }),
+
+  /* ------------------------------------------------------------- Convert */
+  tool({
+    id: "jpg-to-pdf",
+    name: "Image to PDF",
+    short: "Image → PDF",
+    group: "convert",
+    icon: "image",
+    tagline: "Photos and scans into one document.",
+    description: "Combine JPG, PNG, WebP, GIF, TIFF, AVIF or BMP files into a PDF. Each image becomes a page, centred and scaled without distortion.",
+    how: "JPEG and PNG are embedded without re-encoding; phone photos are turned the right way up from their EXIF orientation.",
+    accept: IMAGE_ACCEPT,
+    multiple: true,
+    maxFiles: 100,
+    popular: true,
+    keywords: ["jpg", "jpeg", "png", "photo", "picture", "image", "heic"],
+    fields: [
+      { key: "pageSize", label: "Page size", type: "select", default: "fit", options: IMAGE_PAGE_SIZES, width: "half" },
+      { key: "orientation", label: "Orientation", type: "select", default: "auto", options: ORIENTATIONS, width: "half", when: { key: "pageSize", notEquals: "fit" } },
+      { key: "margin", label: "Margin", type: "number", default: 0, min: 0, max: 100, suffix: "pt", width: "half" },
+      { key: "dpi", label: "Source DPI", type: "number", default: 96, min: 48, max: 600, help: "Sets the page size when “Fit to image” is selected.", width: "half", advanced: true },
+    ],
+    outputs: ["PDF with one image per page"],
+  }),
+  tool({
+    id: "scan-to-pdf",
+    name: "Scan to PDF",
+    short: "Scan → PDF",
+    group: "convert",
+    icon: "scan",
+    tagline: "Clean up phone photos of paper.",
+    description: "Convert photographed pages to a tidy PDF, with greyscale, contrast and white-point correction to make text stand out.",
+    how: "Pixels are adjusted with an OffscreenCanvas in a background thread, then compressed as JPEG.",
+    accept: IMAGE_ACCEPT,
+    multiple: true,
+    maxFiles: 100,
+    keywords: ["camera", "phone", "document scanner", "photo", "grayscale"],
+    fields: [
+      { key: "grayscale", label: "Convert to greyscale", type: "toggle", default: true },
+      { key: "contrast", label: "Contrast", type: "range", default: 1.2, min: 0.5, max: 2.5, step: 0.05, format: "number" },
+      { key: "whiten", label: "Whiten paper", type: "toggle", default: true, help: "Stretch levels so the page background becomes white." },
+      { key: "pageSize", label: "Page size", type: "select", default: "a4", options: IMAGE_PAGE_SIZES, width: "half" },
+      { key: "orientation", label: "Orientation", type: "select", default: "auto", options: ORIENTATIONS, width: "half" },
+      { key: "margin", label: "Margin", type: "number", default: 0, min: 0, max: 100, suffix: "pt", width: "half" },
+    ],
+    outputs: ["Cleaned scan PDF"],
+  }),
+  tool({
+    id: "word-to-pdf",
+    name: "Word to PDF",
+    short: "Word → PDF",
+    group: "convert",
+    icon: "word",
+    tagline: "DOCX in, tidy PDF out.",
+    description: "Convert Word documents to PDF with headings, paragraphs, lists, tables, images and page breaks, set in selectable text.",
+    how: "It reads the DOCX XML and typesets it with embedded fonts. Complex layouts (floating shapes, text boxes) are simplified.",
+    accept: WORD_ACCEPT,
+    keywords: ["docx", "word", "office", "document"],
+    fields: [{ key: "paper", label: "Paper", type: "select", default: "auto", options: [{ value: "auto", label: "From document" }, ...DOC_PAPER], width: "half" }],
+    outputs: ["PDF"],
+    notes: "Legacy .doc, .rtf and OpenDocument files are not supported. Save as .docx first.",
+  }),
+  tool({
+    id: "powerpoint-to-pdf",
+    name: "PowerPoint to PDF",
+    short: "Slides → PDF",
+    group: "convert",
+    icon: "powerpoint",
+    tagline: "Slides that travel well.",
+    description: "Turn PPTX presentations into a PDF with one page per slide, keeping text boxes, pictures and slide backgrounds in place.",
+    how: "Slide XML is read in your browser and each shape is placed at its original position.",
+    accept: SLIDE_ACCEPT,
+    keywords: ["pptx", "slides", "presentation", "office", "deck"],
+    fields: [{ key: "notes", label: "Add speaker notes pages", type: "toggle", default: fals

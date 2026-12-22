@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # Pinned so CI lints with the same clippy as local runs. Bump on purpose.
+      - name: Rust 1.97.0 with the WebAssembly target
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
+          rustup default 1.97.0
+      - name: No outside crates
+        run: node scripts/check-no-deps.mjs
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Native tests
+        run: cargo test --workspace
+      - name: Build the WebAssembly modules
+        run: node scripts/build-wasm.mjs
+      - name: Size check (Cloudflare serves files up to 25 MiB)
+        run: node scripts/size-check.mjs target/modules/tools-core.wasm target/modules/tools-core-pdf.wasm target/modules/tools-core-ocr.wasm
+      # Test data only: the English language file the site ships, too large
+      # to keep in the repository.
+      - name: Fetch the English language file for the OCR test
+        run: |
+          mkdir -p "$RUNNER_TEMP/npm" "$RUNNER_TEMP/tessdata"
+          cd "$RUNNER_TEMP/npm"
+          npm pack --silent "@tesseract.js-data/eng@1"
+          tar -xzf tesseract.js-data-eng-*.tgz
+          cp package/4.0.0_best_int/eng.traineddata.gz "$RUNNER_TEMP/tessdata/"
+      - name: JavaScript tests against the built modules
+        env:
+          TOOLS_OCR_TESSDATA: ${{ runner.temp }}/tessdata
+        run: node --test tests/*.test.mjs
+      - name: Package
+        run: node scripts/package.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tools-core
+          path: dist/
+          retention-days: 30
+
+  # Every push to main publishes the built package to the `dist` branch, so
+  # the site can pin a commit of it without needing Rust to build.
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: rust
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tools-core
+          path: dist
+      - name: Commit to the dist branch
+        env:
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dist
+          git init -q -b dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Build of ${SHA}"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" dist
