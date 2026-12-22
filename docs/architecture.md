@@ -34,13 +34,13 @@ Errors are `ToolError`s with a stable `code` and a message written for the perso
 
 ### Tools core (Rust and WebAssembly)
 
-Byte-level work (sniffing, ZIP, JSON and CSV, checksums, QR codes, PNG and TIFF, lossless metadata removal and more) is done by Tools' own Rust library, and logic is still moving there. It lives in the separate `tools-core` repository; its build is committed in `vendor/tools-core/`.
+Byte-level work (sniffing, ZIP, JSON and CSV, checksums, QR codes, PNG and TIFF, lossless metadata removal and more) is done by Tools' own Rust library, and logic is still moving there. It lives in `core/`, and its build is committed in `core/modules/`, so the site builds and deploys without Rust.
 
 - `core.ts` loads it. `loadCore()` is awaited before every tool, so engine code can call `core(op, args)` synchronously.
 - A failure throws a `CoreError` with a stable `kind`, such as `json_syntax`. The tool turns it into a `ToolError` with words for the person.
 - PDF drawing (`tools-core-pdf.wasm`) and OCR (`tools-core-ocr.wasm`) are separate modules, loaded on first use, so other tools don't download them.
 - `pdf/draw.ts` draws pages. Fonts a PDF names but doesn't embed are drawn with Liberation, and a page fetches only the faces it needs.
-- To update it, copy the files from the `dist` branch of `tools-core` into `vendor/tools-core/` and run the tests, which check each `.wasm` against `manifest.json`.
+- To change it, edit `core/`, run `npm run core:build` and commit both. Unit tests compare the source with the fingerprint in `manifest.json`, and CI rebuilds the modules and compares them byte for byte.
 
 ### Shared engine code
 
@@ -70,7 +70,7 @@ Keep helpers pure where possible. Pure code runs in Vitest under Node; anything 
 
 ## Assets
 
-`npm run vendor` fills `public/vendor` (generated, not committed) from `vendor/` and npm packages: the Tools core, pdf.js, OCR language data, qpdf and fonts. Everything is served from Tools' own origin, so the Content Security Policy can stay strict.
+`npm run vendor` fills `public/vendor` (generated, not committed) from `core/modules/`, `vendor/` and npm packages: the Tools core, pdf.js, OCR language data, qpdf and fonts. Everything is served from Tools' own origin, so the Content Security Policy can stay strict.
 
 ## Tests
 

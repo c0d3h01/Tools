@@ -17,6 +17,8 @@ npm ci
 npm run dev        # copies engine assets, then serves http://localhost:4321
 ```
 
+Changing the Rust core in `core/` also needs [rustup](https://rustup.rs). See [core/README.md](core/README.md).
+
 ## Make the change
 
 [AGENTS.md](AGENTS.md) has the commands, the code layout and the project's rules. They apply to everyone, not only coding agents. It links to the guides for the engine, new tools and visual work.
