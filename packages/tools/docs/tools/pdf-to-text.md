@@ -22,5 +22,5 @@ const result = await runTool("pdf-to-text", "report.pdf");
 ```
 
 ```sh
-npx @c0d3h01/tools pdf-to-text report.pdf
+tools pdf-to-text report.pdf
 ```

@@ -25,5 +25,5 @@ const result = await runTool("n-up", "report.pdf", { perSheet: 4 });
 ```
 
 ```sh
-npx @c0d3h01/tools n-up report.pdf --per-sheet 4
+tools n-up report.pdf --per-sheet 4
 ```

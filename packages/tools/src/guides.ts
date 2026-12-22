@@ -92,7 +92,7 @@ function commandLine(tool: PackageTool): string {
     if (v === true) return flag;
     return `${flag} ${quoteArg(Array.isArray(v) ? v.join(",") : typeof v === "object" ? JSON.stringify(v) : String(v))}`;
   });
-  return ["npx @c0d3h01/tools", tool.id, ...exampleFiles(tool).map(quoteArg), ...args].join(" ");
+  return ["tools", tool.id, ...exampleFiles(tool).map(quoteArg), ...args].join(" ");
 }
 
 function javascript(tool: PackageTool): string {

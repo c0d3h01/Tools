@@ -20,5 +20,5 @@ const result = await runTool("powerpoint-to-pdf", "talk.pptx");
 ```
 
 ```sh
-npx @c0d3h01/tools powerpoint-to-pdf talk.pptx
+tools powerpoint-to-pdf talk.pptx
 ```

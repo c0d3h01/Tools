@@ -20,5 +20,5 @@ const result = await runTool("unlock", "report.pdf", { password: "its password" 
 ```
 
 ```sh
-npx @c0d3h01/tools unlock report.pdf --password 'its password'
+tools unlock report.pdf --password 'its password'
 ```

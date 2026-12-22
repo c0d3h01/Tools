@@ -32,5 +32,5 @@ const result = await runTool("watermark", "report.pdf", { text: "DRAFT", opacity
 ```
 
 ```sh
-npx @c0d3h01/tools watermark report.pdf --text DRAFT --opacity 0.2
+tools watermark report.pdf --text DRAFT --opacity 0.2
 ```

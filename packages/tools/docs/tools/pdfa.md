@@ -22,5 +22,5 @@ const result = await runTool("pdfa", "report.pdf", { conformance: "2B" });
 ```
 
 ```sh
-npx @c0d3h01/tools pdfa report.pdf --conformance 2B
+tools pdfa report.pdf --conformance 2B
 ```

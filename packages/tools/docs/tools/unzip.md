@@ -18,5 +18,5 @@ const result = await runTool("unzip", "archive.zip");
 ```
 
 ```sh
-npx @c0d3h01/tools unzip archive.zip
+tools unzip archive.zip
 ```

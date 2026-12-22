@@ -25,5 +25,5 @@ const result = await runTool("crop-image", "photo.jpg", { mode: "ratio", ratio: 
 ```
 
 ```sh
-npx @c0d3h01/tools crop-image photo.jpg --mode ratio --ratio 16:9
+tools crop-image photo.jpg --mode ratio --ratio 16:9
 ```

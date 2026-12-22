@@ -22,5 +22,5 @@ const result = await runTool("booklet", "report.pdf");
 ```
 
 ```sh
-npx @c0d3h01/tools booklet report.pdf
+tools booklet report.pdf
 ```

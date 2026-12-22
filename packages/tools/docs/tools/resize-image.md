@@ -24,5 +24,5 @@ const result = await runTool("resize-image", "photo.jpg", { mode: "pixels", widt
 ```
 
 ```sh
-npx @c0d3h01/tools resize-image photo.jpg --mode pixels --width 1200
+tools resize-image photo.jpg --mode pixels --width 1200
 ```

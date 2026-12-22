@@ -22,5 +22,5 @@ const result = await runTool("rotate-image", "photo.jpg", { angle: 90 });
 ```
 
 ```sh
-npx @c0d3h01/tools rotate-image photo.jpg --angle 90
+tools rotate-image photo.jpg --angle 90
 ```

@@ -25,5 +25,5 @@ const result = await runTool("crop", "report.pdf", { top: 10, bottom: 10, left: 
 ```
 
 ```sh
-npx @c0d3h01/tools crop report.pdf --top 10 --bottom 10 --left 5 --right 5
+tools crop report.pdf --top 10 --bottom 10 --left 5 --right 5
 ```

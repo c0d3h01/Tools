@@ -23,5 +23,5 @@ const result = await runTool("compress-image", "photo.jpg", { targetKB: 200 });
 ```
 
 ```sh
-npx @c0d3h01/tools compress-image photo.jpg --target-k-b 200
+tools compress-image photo.jpg --target-k-b 200
 ```

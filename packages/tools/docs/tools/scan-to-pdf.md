@@ -25,5 +25,5 @@ const result = await runTool("scan-to-pdf", "receipt.jpg");
 ```
 
 ```sh
-npx @c0d3h01/tools scan-to-pdf receipt.jpg
+tools scan-to-pdf receipt.jpg
 ```

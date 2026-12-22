@@ -21,5 +21,5 @@ const result = await runTool("base64", "logo.png", { dataUri: true });
 ```
 
 ```sh
-npx @c0d3h01/tools base64 logo.png --data-uri
+tools base64 logo.png --data-uri
 ```

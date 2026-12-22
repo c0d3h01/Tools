@@ -20,5 +20,5 @@ const result = await runTool("word-to-pdf", "letter.docx");
 ```
 
 ```sh
-npx @c0d3h01/tools word-to-pdf letter.docx
+tools word-to-pdf letter.docx
 ```

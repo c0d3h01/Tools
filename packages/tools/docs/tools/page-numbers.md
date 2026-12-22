@@ -28,5 +28,5 @@ const result = await runTool("page-numbers", "report.pdf", { format: "page-n-of-
 ```
 
 ```sh
-npx @c0d3h01/tools page-numbers report.pdf --format page-n-of-total --skip-first
+tools page-numbers report.pdf --format page-n-of-total --skip-first
 ```

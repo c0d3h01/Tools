@@ -22,5 +22,5 @@ const result = await runTool("hash-file", "download.iso");
 ```
 
 ```sh
-npx @c0d3h01/tools hash-file download.iso
+tools hash-file download.iso
 ```

@@ -23,5 +23,5 @@ const result = await runTool("jpg-to-pdf", ["page-1.jpg", "page-2.png"], { pageS
 ```
 
 ```sh
-npx @c0d3h01/tools jpg-to-pdf page-1.jpg page-2.png --page-size a4
+tools jpg-to-pdf page-1.jpg page-2.png --page-size a4
 ```
