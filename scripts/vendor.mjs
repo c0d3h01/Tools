@@ -3,7 +3,8 @@
 // Tools draws PDF pages with (vendor/fonts) into public/vendor so the site
 // serves them from its own origin. public/vendor is generated and is not
 // committed. The Rust core isn't here: the build bundles it from core/modules.
-import { cp, mkdir, readdir, rm, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { cp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,17 @@ const pkg = (name) => dirname(require.resolve(`${name}/package.json`));
 async function copy(from, to, filter) {
   await mkdir(dirname(to), { recursive: true });
   await cp(from, to, { recursive: true, filter });
+}
+
+/** Adds a hash of its contents to a folder's name, and returns the new name. */
+async function addHash(name) {
+  const dir = join(out, name);
+  const files = (await readdir(dir, { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name));
+  const hash = createHash("sha256");
+  for (const file of files.sort()) hash.update(file.slice(dir.length).replaceAll("\\", "/")).update("\0").update(await readFile(file));
+  const hashed = `${name}.${hash.digest("hex").slice(0, 10)}`;
+  await rename(dir, join(out, hashed));
+  return hashed;
 }
 
 async function main() {
@@ -57,6 +69,12 @@ async function main() {
       if (exists) await copy(file, join(out, "fonts", `${face}-${weight.replace(/\D+$/, "").replace(/^(\d+).*/, "$1")}.ttf`));
     }
   }
+
+  // Browsers keep these files for good, so changed contents need a new
+  // address. src/engine/vendored.ts looks the names up.
+  const folders = {};
+  for (const name of (await readdir(out)).sort()) folders[name] = await addHash(name);
+  await writeFile(join(out, "folders.json"), JSON.stringify(folders, null, 2) + "\n");
   console.log("vendor assets copied to public/vendor");
 }
 

@@ -9,6 +9,7 @@ import { bundle, file, formatBytes, named, pct, stem } from "../util/files";
 import { decodeBitmap, encode, sniffImage, toEmbeddable, type Embeddable } from "../util/image";
 import { parsePageList } from "../util/pages";
 import type { InputFile, OutputFile, ToolOptions, ToolRun } from "../types";
+import { vendorUrl } from "../vendored";
 
 /* --------------------------------------------------------- images → PDF */
 
@@ -347,7 +348,7 @@ export function setQpdfLoader(fn: () => Promise<QpdfModule>) {
 async function loadQpdf(): Promise<QpdfModule> {
   if (qpdfLoader) return qpdfLoader();
   const mod = (await import("@neslinesli93/qpdf-wasm")).default as unknown as (o: object) => Promise<QpdfModule>;
-  return mod({ locateFile: () => "/vendor/qpdf/qpdf.wasm", noInitialRun: true, print: () => {}, printErr: () => {} });
+  return mod({ locateFile: () => vendorUrl("qpdf/qpdf.wasm"), noInitialRun: true, print: () => {}, printErr: () => {} });
 }
 
 export const repair: ToolRun = async ([f], options, ctx) => {

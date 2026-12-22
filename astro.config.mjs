@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import svelte from "@astrojs/svelte";
 import { defineConfig } from "astro/config";
 
@@ -10,6 +11,15 @@ function buildCommit() {
     return execSync("git rev-parse HEAD", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
   } catch {
     return "";
+  }
+}
+
+// Written by `npm run vendor`, which has to run before a build.
+function vendorFolders() {
+  try {
+    return JSON.parse(readFileSync(new URL("public/vendor/folders.json", import.meta.url), "utf8"));
+  } catch {
+    throw new Error("Engine assets are missing. Run `npm run vendor` first.");
   }
 }
 
@@ -60,6 +70,7 @@ export default defineConfig({
     server: { watch: { ignored: ["**/core/target/**"] } },
     define: {
       __BUILD_COMMIT__: JSON.stringify(buildCommit()),
+      __VENDOR_FOLDERS__: JSON.stringify(vendorFolders()),
     },
     worker: {
       format: "es",

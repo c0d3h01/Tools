@@ -1,7 +1,7 @@
 // Loads the built module and calls through it, as the site does.
 // Build them first: npm run core:build
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -194,8 +194,9 @@ function readPgm(bytes) {
 // repository. `npm run vendor` copies them into public/vendor/ocr, and CI
 // fetches English into TOOLS_OCR_TESSDATA; without either this test is
 // skipped.
-const vendored = fileURLToPath(new URL("../../public/vendor/ocr", import.meta.url));
-const tessdata = process.env.TOOLS_OCR_TESSDATA ?? (existsSync(join(vendored, "eng.traineddata.gz")) ? vendored : undefined);
+const vendor = fileURLToPath(new URL("../../public/vendor", import.meta.url));
+const ocrFolder = existsSync(vendor) && readdirSync(vendor).find((name) => name.startsWith("ocr."));
+const tessdata = process.env.TOOLS_OCR_TESSDATA ?? (ocrFolder ? join(vendor, ocrFolder) : undefined);
 test("OCR reads a page with the English language file", { skip: !tessdata && "run npm run vendor, or set TOOLS_OCR_TESSDATA" }, async () => {
   const ocr = createCore();
   await ocr.init(await readFile(ocrWasm));

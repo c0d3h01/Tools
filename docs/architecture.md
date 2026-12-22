@@ -70,7 +70,7 @@ Keep helpers pure where possible. Pure code runs in Vitest under Node; anything 
 
 ## Assets
 
-`npm run vendor` fills `public/vendor` (generated, not committed) from `vendor/` and npm packages: pdf.js, OCR language data, qpdf and fonts. The Rust core is bundled from `core/modules/` instead, by `src/engine/modules.ts`, under names that contain a content hash. A page therefore always gets the modules its JavaScript was built with, even when the browser has cached an older deploy. Everything is served from Tools' own origin, so the Content Security Policy can stay strict.
+`npm run vendor` fills `public/vendor` (generated, not committed) from `vendor/` and npm packages: pdf.js, OCR language data, qpdf and fonts. Each folder's name gets a hash of its contents, and `src/engine/vendored.ts` turns a path into its address, so browsers keep files for good but never use an outdated one. Never hard-code a `/vendor/` address. The Rust core is bundled from `core/modules/` instead, by `src/engine/modules.ts`, under names that contain a content hash. A page therefore always gets the modules its JavaScript was built with, even when the browser has cached an older deploy. Everything is served from Tools' own origin, so the Content Security Policy can stay strict.
 
 ## Tests
 

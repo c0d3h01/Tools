@@ -2,6 +2,7 @@ import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
 import { ToolError, needPassword } from "../errors";
 import type { InputFile } from "../types";
+import { vendorUrl } from "../vendored";
 
 /*
  * pdf.js access for tools that need text positions. Pages are drawn by
@@ -14,10 +15,10 @@ type PdfjsModule = typeof import("pdfjs-dist");
 
 let loader: () => Promise<PdfjsModule> = async () => {
   const mod = await import("pdfjs-dist");
-  mod.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs";
+  mod.GlobalWorkerOptions.workerSrc = vendorUrl("pdfjs/pdf.worker.min.mjs");
   return mod;
 };
-let assetBase = "/vendor/pdfjs/";
+let assetBase = vendorUrl("pdfjs/");
 let cached: Promise<PdfjsModule> | null = null;
 
 /** Tests swap in the legacy Node build. */

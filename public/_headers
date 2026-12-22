@@ -10,8 +10,9 @@
 /_assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Every folder here has a hash of its contents in its name (scripts/vendor.mjs).
 /vendor/*
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=31536000, immutable
   Access-Control-Allow-Origin: *
 
 /fonts/*
