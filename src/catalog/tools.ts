@@ -138,7 +138,6 @@ export const TOOLS: Tool[] = [
     multiple: true,
     minFiles: 2,
     maxFiles: 50,
-    popular: true,
     keywords: ["combine", "join", "append", "concatenate"],
     fields: [
       { key: "addBookmarks", label: "Add file bookmarks", type: "toggle", default: true, help: "Create a navigable bookmark for each source document." },
@@ -158,7 +157,6 @@ export const TOOLS: Tool[] = [
       "Break a PDF into ranges, single pages, fixed-size chunks, or top-level bookmarks. Multi-part results arrive with a ZIP for one-click download.",
     how: "Each part is a new document built from copied pages; the original is untouched.",
     accept: PDF_ACCEPT,
-    popular: true,
     keywords: ["separate", "divide", "extract", "chunks", "ranges"],
     fields: [
       {
@@ -329,7 +327,6 @@ export const TOOLS: Tool[] = [
     description: "Recompress photographs, downsample oversized images and pack objects into compressed streams. Pick a level for where the file is going.",
     how: "Images are decoded and re-encoded with your browser's codecs; vector text and line art are never touched.",
     accept: PDF_ACCEPT,
-    popular: true,
     keywords: ["shrink", "reduce size", "optimize", "email", "smaller"],
     fields: [
       {
@@ -374,7 +371,6 @@ export const TOOLS: Tool[] = [
     description: "Recognise text on every page and lay an invisible, selectable text layer over the original. Search and copy the text afterwards.",
     how: "Tools' own OCR engine, written in Rust, runs as WebAssembly on this device. Language data is served by this site, downloaded once and cached by your browser; no third-party service is involved.",
     accept: PDF_ACCEPT,
-    popular: true,
     keywords: ["scan", "searchable", "text layer", "recognize", "ocr"],
     fields: [
       { key: "language", label: "Document language", type: "select", default: "eng", options: OCR_LANGUAGES, width: "half" },
@@ -491,7 +487,6 @@ export const TOOLS: Tool[] = [
     accept: IMAGE_ACCEPT,
     multiple: true,
     maxFiles: 100,
-    popular: true,
     keywords: ["jpg", "jpeg", "png", "photo", "picture", "image", "heic"],
     fields: [
       { key: "pageSize", label: "Page size", type: "select", default: "fit", options: IMAGE_PAGE_SIZES, width: "half" },
@@ -613,7 +608,6 @@ export const TOOLS: Tool[] = [
     description: "Export pages as JPG, PNG or WebP at up to 400 dpi. One page returns a single image; several pages return a ZIP.",
     how: "Tools' own engine draws each page in a background thread, and your browser encodes the images.",
     accept: PDF_ACCEPT,
-    popular: true,
     keywords: ["jpg", "jpeg", "png", "webp", "image", "export", "render"],
     fields: [
       {
@@ -656,7 +650,6 @@ export const TOOLS: Tool[] = [
     description: "Rebuild headings, paragraphs, bold and italic runs and page breaks as a Word document you can edit. Best results come from PDFs with a text layer.",
     how: "Text positions and font sizes from pdf.js are grouped into lines and paragraphs, then written as WordprocessingML.",
     accept: PDF_ACCEPT,
-    popular: true,
     keywords: ["docx", "word", "editable", "convert", "text"],
     fields: [{ key: "images", label: "Include page images", type: "toggle", default: false, help: "Adds a picture of each page after its text, for layouts text alone cannot capture." }, password],
     outputs: ["DOCX"],
@@ -813,7 +806,6 @@ export const TOOLS: Tool[] = [
     description: "Stamp text or an image across a document with precise position, opacity, rotation and scale. Apply to all pages or a selection.",
     how: "The mark is drawn into each page's content with real transparency, not a flattened image.",
     accept: PDF_ACCEPT,
-    popular: true,
     keywords: ["stamp", "draft", "confidential", "logo", "brand"],
     fields: [
       {
@@ -876,7 +868,6 @@ export const TOOLS: Tool[] = [
     description: "Encrypt with AES-256 and choose exactly what readers may do: print, copy, edit, annotate or fill forms.",
     how: "Encryption runs locally with Web Crypto random keys. Your password never leaves this page.",
     accept: PDF_ACCEPT,
-    popular: true,
     keywords: ["password", "encrypt", "lock", "permissions", "secure", "aes"],
     fields: [
       { key: "userPassword", label: "Open password", type: "password", placeholder: "Required to open the PDF", required: true, width: "half", help: "Share this with the people who should read it." },
@@ -923,7 +914,6 @@ export const TOOLS: Tool[] = [
     description: "Search for terms or patterns, then rasterise the affected pages so hidden text is truly gone. A report records what was removed.",
     how: "Matches are found with pdf.js text positions. Affected pages are rebuilt as images with the areas blacked out, so no text survives underneath.",
     accept: PDF_ACCEPT,
-    popular: true,
     keywords: ["black out", "censor", "hide", "sensitive", "gdpr", "pii"],
     fields: [
       { key: "terms", label: "Words to find and redact", type: "textarea", placeholder: "One term per line\nAccount number\nJane Doe", help: "Each term is matched on every page, ignoring case.", width: "full" },
@@ -1034,7 +1024,6 @@ export const TOOLS: Tool[] = [
     accept: IMAGE_ACCEPT,
     multiple: true,
     maxFiles: 50,
-    popular: true,
     keywords: ["reduce", "shrink", "smaller", "optimize", "jpg", "png", "webp", "kb", "photo", "upload limit"],
     fields: [
       { key: "quality", label: "Quality", type: "range", default: 0.75, min: 0.3, max: 0.95, step: 0.05, format: "percent" },
@@ -1286,7 +1275,6 @@ export const TOOLS: Tool[] = [
     short: "Checksum",
     group: "files",
     icon: "hash",
-    popular: true,
     tagline: "Check a download is exactly what it should be.",
     description: "Work out the SHA-256, SHA-1, SHA-512, MD5 or CRC32 checksum of any file, compare it with the value from a download page, or check that several files are identical.",
     how: "SHA digests use your browser's built-in Web Crypto; Tools' own engine computes MD5 and CRC32 in a background thread. Files of any size up to 512 MB stay on this device.",
@@ -1322,7 +1310,6 @@ export const TOOLS: Tool[] = [
     short: "ZIP",
     group: "files",
     icon: "archive",
-    popular: true,
     tagline: "Put many files into one ZIP.",
     description: "Put any files into one ZIP to email or upload them together. Photos and PDFs are stored as they are; text and documents are compressed.",
     how: "Tools' own engine builds the archive in a background thread. Files that are already compressed are stored without recompressing, which is faster and no bigger.",
@@ -1499,7 +1486,6 @@ export const TOOLS: Tool[] = [
     short: "QR code",
     group: "files",
     icon: "qr",
-    popular: true,
     tagline: "A link or note anyone can scan.",
     description: "Turn a link, Wi-Fi details, contact or any text into a QR code. Download a PNG for documents and an SVG that stays sharp at any size.",
     how: "The code is generated in a background thread with no tracking and no redirect: it holds exactly what you type.",
@@ -1545,7 +1531,6 @@ export const TOOLS: Tool[] = [
 ];
 
 export const TOOL_MAP: Record<string, Tool> = Object.fromEntries(TOOLS.map((t) => [t.id, t]));
-export const POPULAR_TOOLS = TOOLS.filter((t) => t.popular);
 
 export function toolsByGroup(group: GroupId): Tool[] {
   return TOOLS.filter((t) => t.group === group);
@@ -1555,26 +1540,6 @@ export function getTool(id: string): Tool {
   const t = TOOL_MAP[id];
   if (!t) throw new Error(`Unknown tool: ${id}`);
   return t;
-}
-
-const IMAGE_EXT = ["jpg", "jpeg", "png", "webp", "gif", "tif", "tiff", "bmp", "avif"];
-
-/** Tools that accept a file with this extension, best match first. */
-/** Tools that take any file at all. */
-const ANY_FILE = () => ["hash-file", "zip-files", "base64"].map(getTool);
-
-export function toolsForExtension(ext: string): Tool[] {
-  const e = ext.toLowerCase();
-  if (e === "pdf") return TOOLS.filter((t) => t.accept.startsWith(".pdf"));
-  if (IMAGE_EXT.includes(e)) return TOOLS.filter((t) => t.id === "jpg-to-pdf" || t.group === "images" || t.id === "scan-to-pdf");
-  if (e === "docx") return [getTool("word-to-pdf"), ...ANY_FILE()];
-  if (e === "pptx") return [getTool("powerpoint-to-pdf"), ...ANY_FILE()];
-  if (e === "xlsx") return [getTool("excel-to-pdf"), ...ANY_FILE()];
-  if (e === "csv" || e === "tsv") return [getTool("csv-to-json"), getTool("excel-to-pdf"), ...ANY_FILE()];
-  if (e === "json" || e === "geojson") return [getTool("format-json"), getTool("json-to-csv"), ...ANY_FILE()];
-  if (e === "zip") return [getTool("unzip"), ...ANY_FILE()];
-  if (e === "html" || e === "htm") return [getTool("html-to-pdf"), ...ANY_FILE()];
-  return ANY_FILE();
 }
 
 export const toolHref = (id: string) => `/tools/${id}/`;

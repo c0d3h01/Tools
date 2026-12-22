@@ -1,23 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { GROUP_MAP, TOOLS, toolHref } from "~/catalog/tools";
-import { highlight, search, subsequence, type SearchTool } from "~/lib/search";
+import { search, subsequence, type SearchTool } from "~/lib/search";
 
 const tools: SearchTool[] = TOOLS.map((t) => ({
-  id: t.id,
   href: toolHref(t.id),
   name: t.name,
   tagline: t.tagline,
   description: t.description,
-  group: t.group,
-  groupName: GROUP_MAP[t.group].name,
-  icon: t.icon,
-  runtime: t.runtime,
-  keywords: [t.short, ...t.keywords].join(" ").toLowerCase(),
-  input: "PDF",
-  files: 1,
-  outputs: t.outputs,
+  keywords: [t.short, GROUP_MAP[t.group].name, ...t.keywords].join(" ").toLowerCase(),
 }));
-const ids = (q: string, g?: Parameters<typeof search>[2]) => search(tools, q, g).map((h) => h.tool.id);
+const ids = (q: string) => search(tools, q).map((h) => h.tool.href.split("/")[2]);
 
 describe("search", () => {
   it("puts a name prefix first", () => {
@@ -40,24 +32,10 @@ describe("search", () => {
     expect(subsequence("cmprs", "compresspdf")).toBe(true);
     expect(ids("cmprs")).toContain("compress");
   });
-  it("filters by group", () => {
-    const r = search(tools, "pdf", "security");
-    expect(r.length).toBeGreaterThan(0);
-    expect(r.every((h) => h.tool.group === "security")).toBe(true);
+  it("lists every tool for an empty query, in catalogue order", () => {
+    expect(ids(" ")).toEqual(TOOLS.map((t) => t.id));
   });
   it("returns nothing for nonsense", () => {
     expect(ids("zzqxv")).toEqual([]);
-  });
-});
-
-describe("highlight", () => {
-  it("marks every match, case-insensitively", () => {
-    expect(highlight("PDF to Word", "word")).toEqual([
-      { text: "PDF to ", match: false },
-      { text: "Word", match: true },
-    ]);
-  });
-  it("returns the text unmarked for an empty query", () => {
-    expect(highlight("Merge PDF", " ")).toEqual([{ text: "Merge PDF", match: false }]);
   });
 });

@@ -121,7 +121,7 @@ const outcome = (page) =>
 
 // Each flow starts on a loaded page and drives what people do there.
 const FLOWS = [
-  { name: "flow-search", path: "/", steps: async (page) => {
+  { name: "flow-search", path: "/about/", steps: async (page) => {
     await page.keyboard.press("/");
     await page.waitForTimeout(800);
     await page.keyboard.type("compress", { delay: 80 });
@@ -129,18 +129,13 @@ const FLOWS = [
     await page.keyboard.press("Escape");
   } },
   { name: "flow-quickdrop", path: "/", steps: async (page) => {
-    await pick(page).setInputFiles(data("sample.pdf"));
+    await page.locator("[data-pick-input]").setInputFiles(data("sample.pdf"));
   } },
   { name: "flow-faq", path: "/", steps: async (page) => {
-    await page.locator(".faq__item summary").first().click();
-  } },
-  { name: "flow-drawer", path: "/tools/merge/", steps: async (page) => {
-    await page.locator("header").getByRole("button", { name: /^Tools/ }).first().click();
-    await page.waitForTimeout(1000);
-    await page.keyboard.press("Escape");
+    await page.locator(".faq summary").first().click();
   } },
   { name: "flow-theme", path: "/about/", steps: async (page) => {
-    await page.locator("header .theme-toggle, header [aria-label*=theme i]").first().click();
+    await page.locator("[data-theme-toggle]").first().click();
   } },
   { name: "flow-compress-image", path: "/tools/compress-image/", steps: async (page) => {
     await pick(page).setInputFiles(data("sample-image.png"));

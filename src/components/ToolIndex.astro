@@ -1,149 +1,171 @@
 ---
 import Icon from "./Icon.astro";
-import ToolMark from "./ToolMark.astro";
 import { GROUPS, TOOLS, toolHref, toolsByGroup } from "~/catalog/tools";
+import type { Tool } from "~/catalog/types";
 
 /*
- * Every tool, grouped by job and set in columns, with a filter on top.
- * Server-rendered, so it works without JavaScript; the script adds
- * filtering and ↑ ↓ Enter navigation.
+ * Every tool, grouped by job. Plain links, so it works without JavaScript;
+ * the script adds two ways to narrow the list: type, or choose a file. A
+ * chosen or dropped file leaves only the tools that accept it, and travels
+ * to the one picked next.
  */
 interface Props {
-  /** Focus the filter when the page opens (the tools index). */
-  autofocus?: boolean;
+  /** Show what each tool does under its name (the tools index). */
+  detailed?: boolean;
 }
-const { autofocus = false } = Astro.props;
+const { detailed = false } = Astro.props;
+// "*" takes any file; a tool that never takes one gets nothing.
+const extensions = (t: Tool) =>
+  t.maxFiles === 0 ? "" : t.accept === "" ? "*" : t.accept.split(",").filter((a) => a.startsWith(".")).map((a) => a.slice(1)).join(" ");
 ---
-<div class="tool-index" data-tool-index data-autofocus={autofocus ? "" : undefined}>
-  <label class="tool-filter">
-    <Icon name="search" size={16} />
-    <span class="visually-hidden">Filter tools</span>
-    <input
-      class="tool-filter__input"
-      type="search"
-      placeholder={`Filter ${TOOLS.length} tools: compress, word, jpg…`}
-      autocomplete="off"
-      spellcheck="false"
-      aria-controls="tool-list"
-      data-tool-filter
-    />
-    <span class="tool-filter__keys" aria-hidden="true"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move <kbd class="kbd">Enter</kbd> open</span>
-  </label>
+<div class="tool-index" data-tool-index>
+  <div class="tool-bar">
+    <label class="tool-filter">
+      <Icon name="search" size={18} />
+      <span class="visually-hidden">Search tools</span>
+      <input class="tool-filter__input" type="search" placeholder={`Search ${TOOLS.length} tools`} autocomplete="off" spellcheck="false" aria-controls="tool-list" data-tool-filter />
+      <kbd class="kbd" aria-hidden="true">/</kbd>
+    </label>
+    <button class="btn btn--primary btn--lg" type="button" data-pick>Choose a file</button>
+    <input type="file" multiple hidden data-pick-input />
+  </div>
+  <p class="tool-status" role="status" data-status>Or drop a file anywhere to see which tools can open it.</p>
 
-  <div class="tool-list" id="tool-list" data-tool-list>
+  <div class:list={["tool-list", detailed && "tool-list--detailed"]} id="tool-list" data-tool-list>
     {GROUPS.map((g) => (
-      <section class="tool-group" id={g.id} data-group={g.id} data-section aria-labelledby={`${g.id}-title`}>
-        <h2 class="tool-group__title" id={`${g.id}-title`}>{g.name} <span class="tool-group__count">{toolsByGroup(g.id).length}</span></h2>
+      <section class="tool-group" id={g.id} data-section aria-labelledby={`${g.id}-title`}>
+        <h2 class="tool-group__title" id={`${g.id}-title`}>{g.name}</h2>
         <ul class="list-plain">
           {toolsByGroup(g.id).map((t) => (
             <li>
-              <a class="tool-row" href={toolHref(t.id)} data-tool={t.id} data-keywords={[t.name, t.short, g.name, ...t.keywords].join(" ").toLowerCase()}>
-                <ToolMark id={t.id} />
+              <a class="tool-row" href={toolHref(t.id)} data-tool={t.id} data-words={[t.name, t.short, g.name, ...t.keywords].join(" ").toLowerCase()} data-ext={extensions(t)} data-max={t.maxFiles}>
                 <span class="tool-row__name">{t.name}</span>
-                <span class="tool-row__tagline">{t.tagline}</span>
-                {t.runtime !== "device" && <span class="tool-row__tag" title="Uses Cloudflare Browser Run for web pages">Web</span>}
+                {detailed && <span class="tool-row__tagline">{t.tagline}{t.runtime !== "device" && " Uses the internet."}</span>}
               </a>
             </li>
           ))}
         </ul>
       </section>
     ))}
-    <p class="tool-list__empty" data-empty hidden>Nothing matches. Try a file type, like “word”, “jpg” or “excel”.</p>
   </div>
 </div>
 
 <script>
-  /* Opening a tool morphs the row's icon and name into the tool page's head,
-     which carries the names `tool-icon` and `tool-name` (motion.css). Only the
-     one row being left or returned to is named, so the list snapshots nothing
-     else. Browsers without cross-document view transitions skip it. */
-  const toolOf = (url?: string | null) => (url ? new URL(url).pathname.match(/^\/tools\/([^/]+)\/$/)?.[1] : undefined);
-  function name(id?: string) {
-    for (const el of document.querySelectorAll<HTMLElement>("[data-vt]")) {
-      el.style.viewTransitionName = "";
-      el.removeAttribute("data-vt");
-    }
-    const row = id && document.querySelector<HTMLElement>(`.tool-row[data-tool="${id}"]`);
-    if (!row) return;
-    for (const [el, vt] of [[row.querySelector<HTMLElement>(".icon"), "tool-icon"], [row.querySelector<HTMLElement>(".tool-row__name"), "tool-name"]] as const) {
-      if (!el) continue;
-      el.style.viewTransitionName = vt;
-      el.setAttribute("data-vt", "");
-    }
+  import type { Picked } from "~/lib/files";
+
+  const root = document.querySelector<HTMLElement>("[data-tool-index]")!;
+  const input = root.querySelector<HTMLInputElement>("[data-tool-filter]")!;
+  const picker = root.querySelector<HTMLInputElement>("[data-pick-input]")!;
+  const pick = root.querySelector<HTMLButtonElement>("[data-pick]")!;
+  const status = root.querySelector<HTMLElement>("[data-status]")!;
+  const rows = [...root.querySelectorAll<HTMLAnchorElement>(".tool-row")];
+  const sections = [...root.querySelectorAll<HTMLElement>("[data-section]")];
+  const words = new Map(rows.map((r) => [r, r.dataset.words!.split(/[^a-z0-9]+/)]));
+  const invitation = status.textContent!;
+  let files: File[] = [];
+  let active: HTMLAnchorElement | null = null;
+
+  const visible = () => rows.filter((r) => !r.parentElement!.hidden);
+
+  function select(row: HTMLAnchorElement | null) {
+    active?.removeAttribute("data-active");
+    active = row;
+    row?.setAttribute("data-active", "");
+    row?.scrollIntoView({ block: "nearest" });
   }
-  addEventListener("pageswap", (e) => {
-    if (e.viewTransition) name(toolOf(e.activation?.entry.url));
-  });
-  addEventListener("pagereveal", (e) => {
-    if (!e.viewTransition) return name();
-    name(toolOf(navigation.activation?.from?.url));
-    e.viewTransition.finished.finally(() => name());
-  });
 
-  for (const root of document.querySelectorAll<HTMLElement>("[data-tool-index]")) {
-    const input = root.querySelector<HTMLInputElement>("[data-tool-filter]")!;
-    const list = root.querySelector<HTMLElement>("[data-tool-list]")!;
-    const rows = [...root.querySelectorAll<HTMLAnchorElement>(".tool-row")];
-    const sections = [...root.querySelectorAll<HTMLElement>("[data-section]")];
-    const empty = root.querySelector<HTMLElement>("[data-empty]")!;
-    let active: HTMLAnchorElement | null = null;
+  /** Whether a tool can open every chosen file, and that many at once. */
+  function takes(row: HTMLAnchorElement) {
+    const ext = row.dataset.ext!.split(" ");
+    return files.length <= Number(row.dataset.max) && files.every((f) => ext[0] === "*" || ext.includes(f.name.split(".").pop()!.toLowerCase()));
+  }
 
-    const visible = () => rows.filter((r) => !r.closest("li")!.hidden);
+  function update() {
+    const query = input.value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    for (const r of rows) r.parentElement!.hidden = !(query.every((q) => words.get(r)!.some((w) => w.startsWith(q))) && (!files.length || takes(r)));
+    for (const s of sections) s.hidden = !s.querySelector("li:not([hidden])");
+    const shown = visible();
+    const chosen = files.length === 1 ? files[0]!.name : `${files.length} files`;
+    status.textContent = !shown.length
+      ? files.length && !query.length
+        ? `No tool can open ${files.length === 1 ? chosen : "these files together"}.`
+        : "Nothing matches. Try a file type, like “word” or “jpg”."
+      : files.length
+        ? `${chosen}: choose what to do with ${files.length === 1 ? "it" : "them"}.`
+        : invitation;
+    pick.textContent = files.length ? "Clear file" : "Choose a file";
+    select(query.length ? shown[0] ?? null : null);
+  }
 
-    function select(row: HTMLAnchorElement | null, from: "pointer" | "key") {
-      active?.removeAttribute("data-active");
-      active = row;
-      row?.setAttribute("data-active", "");
-      if (row && from === "key") row.scrollIntoView({ block: "nearest" });
+  function choose(list: Iterable<File>) {
+    files = [...list];
+    if (files.length) input.value = "";
+    update();
+  }
+
+  /** Carries the files to the tool's page, so they aren't chosen twice. */
+  async function carry(href: string) {
+    const { handOff, readFile } = await import("~/lib/files");
+    let read: Picked[];
+    try {
+      read = await Promise.all(files.map((f) => readFile(f)));
+    } catch (e) {
+      status.textContent = (e as Error).message;
+      return;
     }
+    // Private browsing can block storage; the person picks the file again.
+    await handOff(read).catch(() => {});
+    location.href = href;
+  }
 
-    function filter() {
-      const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      let shown = 0;
-      for (const r of rows) {
-        const hit = words.every((w) => r.dataset.keywords!.includes(w));
-        r.closest("li")!.hidden = !hit;
-        if (hit) shown++;
-      }
-      for (const s of sections) s.hidden = !s.querySelector("li:not([hidden])");
-      empty.hidden = shown > 0;
-      select(words.length ? visible()[0] ?? null : null, "key");
-    }
-
-    input.addEventListener("input", filter);
-    root.addEventListener("keydown", (e) => {
-      const items = visible();
+  input.addEventListener("input", update);
+  pick.addEventListener("click", () => (files.length ? choose([]) : picker.click()));
+  picker.addEventListener("change", () => {
+    choose(picker.files ?? []);
+    picker.value = "";
+  });
+  root.addEventListener("click", (e) => {
+    const row = (e.target as HTMLElement).closest<HTMLAnchorElement>(".tool-row");
+    if (!row || !files.length || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    void carry(row.href);
+  });
+  root.addEventListener("keydown", (e) => {
+    const items = visible();
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       if (!items.length) return;
-      const i = active ? items.indexOf(active) : -1;
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        const next = e.key === "ArrowDown" ? items[Math.min(items.length - 1, i + 1)] : items[Math.max(0, i - 1)];
-        select(next!, "key");
-        if (document.activeElement !== input) next!.focus();
-      } else if (e.key === "Enter" && document.activeElement === input && active) {
-        e.preventDefault();
-        active.click();
-      } else if (e.key === "Escape" && document.activeElement === input && input.value) {
-        input.value = "";
-        filter();
-      }
-    });
-
-    if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      list.addEventListener("pointerover", (e) => {
-        const row = (e.target as HTMLElement).closest<HTMLAnchorElement>(".tool-row");
-        if (row && row !== active) select(row, "pointer");
-      });
-      list.addEventListener("pointerleave", () => {
-        if (document.activeElement !== input || !input.value) select(null, "pointer");
-      });
+      e.preventDefault();
+      const focused = items.indexOf(document.activeElement as HTMLAnchorElement);
+      const i = focused >= 0 ? focused : active ? items.indexOf(active) : -1;
+      const next = items[e.key === "ArrowDown" ? Math.min(items.length - 1, i + 1) : Math.max(0, i - 1)]!;
+      select(next);
+      if (focused >= 0) next.focus();
+    } else if (e.key === "Enter" && e.target === input && active) {
+      e.preventDefault();
+      active.click();
+    } else if (e.key === "Escape" && e.target === input && input.value) {
+      e.preventDefault();
+      input.value = "";
+      update();
     }
-    list.addEventListener("focusin", (e) => {
-      const row = (e.target as HTMLElement).closest<HTMLAnchorElement>(".tool-row");
-      if (row) select(row, "key");
-    });
-    if (input.value) filter();
-    // Desktop only: on a phone, focusing would throw up the keyboard.
-    if (root.hasAttribute("data-autofocus") && matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
-  }
+  });
+
+  // The whole page takes a dropped file, so there is no target to aim for.
+  const holdsFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files");
+  addEventListener("dragover", (e) => {
+    if (!holdsFiles(e)) return;
+    e.preventDefault();
+    root.dataset.over = "";
+  });
+  addEventListener("dragleave", (e) => {
+    if (!e.relatedTarget) delete root.dataset.over;
+  });
+  addEventListener("drop", (e) => {
+    delete root.dataset.over;
+    if (!holdsFiles(e)) return;
+    e.preventDefault();
+    choose(e.dataTransfer!.files);
+  });
+
+  if (input.value) update(); // restored by the browser on Back
 </script>

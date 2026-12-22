@@ -1,0 +1,126 @@
+---
+import Icon from "./Icon.astro";
+import { TOOLS } from "~/catalog/tools";
+
+/*
+ * Search from any page: "/", Ctrl/⌘+K or a [data-search] button. On a page
+ * that shows the tool list, the keys go to the list's own field instead.
+ * The tools come from /search-index.json the first time search is wanted.
+ */
+---
+<dialog class="search" data-search-dialog aria-label="Search tools">
+  <div class="search__field">
+    <Icon name="search" size={18} />
+    <input class="search__input" type="search" placeholder={`Search ${TOOLS.length} tools`} aria-label="Search tools" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" />
+    <button class="search__close" type="button" data-search-close>Close</button>
+  </div>
+  <div class="search__results" id="search-results" role="listbox" aria-label="Tools"></div>
+  <p class="search__status" role="status"></p>
+</dialog>
+
+<script>
+  import { search, type SearchTool } from "~/lib/search";
+
+  const dialog = document.querySelector<HTMLDialogElement>("[data-search-dialog]")!;
+  const input = dialog.querySelector("input")!;
+  const list = dialog.querySelector<HTMLElement>("#search-results")!;
+  const status = dialog.querySelector<HTMLElement>("[role=status]")!;
+  let tools: SearchTool[] | null = null;
+  let loading: Promise<void> | null = null;
+  let active = 0;
+
+  function load() {
+    loading ??= fetch("/search-index.json")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((data: SearchTool[]) => {
+        tools = data;
+      })
+      .catch(() => {
+        loading = null;
+      });
+    return loading;
+  }
+
+  function select(i: number) {
+    const rows = list.children;
+    rows[active]?.setAttribute("aria-selected", "false");
+    active = i;
+    const row = rows[i];
+    if (!row) return input.removeAttribute("aria-activedescendant");
+    row.setAttribute("aria-selected", "true");
+    row.scrollIntoView({ block: "nearest" });
+    input.setAttribute("aria-activedescendant", row.id);
+  }
+
+  function render() {
+    if (!tools) {
+      status.textContent = loading ? "Loading tools…" : "Search couldn't load. Check your connection and try again.";
+      return;
+    }
+    const hits = search(tools, input.value);
+    list.replaceChildren(
+      ...hits.map(({ tool }, i) => {
+        const a = document.createElement("a");
+        a.className = "search__item";
+        a.id = `search-${i}`;
+        a.href = tool.href;
+        a.role = "option";
+        a.tabIndex = -1;
+        a.ariaSelected = "false";
+        const name = document.createElement("span");
+        name.className = "search__name";
+        name.textContent = tool.name;
+        const about = document.createElement("span");
+        about.className = "search__about";
+        about.textContent = tool.tagline;
+        a.append(name, about);
+        return a;
+      }),
+    );
+    status.textContent = hits.length ? "" : `No tool matches “${input.value.trim()}”. Try a file type, like “word” or “jpg”.`;
+    active = 0;
+    select(0);
+  }
+
+  async function open() {
+    const field = document.querySelector<HTMLInputElement>("[data-tool-filter]");
+    if (field) return void field.focus();
+    if (dialog.open) return;
+    input.value = "";
+    dialog.showModal();
+    const wait = load();
+    render();
+    await wait;
+    render();
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest("[data-search]")) void open();
+    else if (t === dialog || t.closest("[data-search-close]")) dialog.close();
+  });
+  document.addEventListener("keydown", (e) => {
+    const typing = (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]");
+    if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey)) {
+      e.preventDefault();
+      if (dialog.open) dialog.close();
+      else void open();
+    }
+  });
+  // Fetch the list when someone reaches for the button, before they press it.
+  for (const type of ["pointerover", "focusin"]) {
+    document.addEventListener(type, (e) => (e.target as HTMLElement).closest?.("[data-search]") && void load(), { passive: true });
+  }
+
+  input.addEventListener("input", render);
+  input.addEventListener("keydown", (e) => {
+    const n = list.children.length;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (n) select((active + (e.key === "ArrowDown" ? 1 : n - 1)) % n);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      (list.children[active] as HTMLAnchorElement | undefined)?.click();
+    }
+  });
+</script>

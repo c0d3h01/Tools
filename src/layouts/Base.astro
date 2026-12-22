@@ -1,10 +1,8 @@
 ---
 import "~/styles/global.css";
-import CommandPalette from "~/components/CommandPalette.svelte";
 import Footer from "~/components/Footer.astro";
 import Header from "~/components/Header.astro";
-import ToolsDrawer from "~/components/ToolsDrawer.astro";
-import Toaster from "~/components/Toaster.svelte";
+import Search from "~/components/Search.astro";
 
 interface Props {
   title: string;
@@ -50,38 +48,15 @@ const ogImage = new URL("/og.png", Astro.site).toString();
         const dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
         document.documentElement.dataset.theme = dark ? "dark" : "light";
       } catch {}
-      // A cross-page fade can be skipped by the browser (a fast second click,
-      // a busy page). The page still loads; swallow the expected rejections.
-      const quiet = (e) => {
-        e.viewTransition?.ready.catch(() => {});
-        e.viewTransition?.finished.catch(() => {});
-        e.viewTransition?.updateCallbackDone?.catch(() => {});
-      };
-      addEventListener("pageswap", quiet);
-      addEventListener("pagereveal", quiet);
-      // Some skipped fades reject a promise no event hands us (a navigation
-      // the browser does not animate). Those are expected; keep them quiet.
-      addEventListener("unhandledrejection", (e) => {
-        const r = e.reason;
-        if (r instanceof DOMException && /transition/i.test(r.message)) e.preventDefault();
-      });
     </script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <Header />
-    <ToolsDrawer />
     <main id="main" tabindex="-1">
       <slot />
     </main>
     <Footer />
-    <CommandPalette client:idle />
-    <Toaster client:idle />
-    <script>
-      // Safari on iOS only applies :active on a tap once the page listens for
-      // touches. Without it the press feedback in motion.css never shows on
-      // an iPhone; the listener itself does nothing.
-      document.addEventListener("touchstart", () => {}, { passive: true });
-    </script>
+    <Search />
   </body>
 </html>

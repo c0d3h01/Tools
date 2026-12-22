@@ -1,31 +1,12 @@
-/*
- * Tool search: ranking and match highlighting for the search panel.
- * Pure functions so they can be unit-tested without a browser.
- */
-import type { GroupId, Runtime } from "~/catalog/types";
+/* Tool search: ranking for the search dialog. Pure, so it can be tested without a browser. */
 
 export interface SearchTool {
-  id: string;
   href: string;
   name: string;
   tagline: string;
   description: string;
-  group: GroupId;
-  groupName: string;
-  icon: string;
-  runtime: Runtime;
-  /** Lower-case short name and keywords, space separated. */
+  /** Lower-case short name, group and keywords, space separated. */
   keywords: string;
-  input: string;
-  /** How many files it takes: 0 none, 1 one, more for a batch. */
-  files: number;
-  outputs: string[];
-}
-
-export interface SearchIndex {
-  groups: { id: GroupId; name: string; label: string; count: number }[];
-  popular: string[];
-  tools: SearchTool[];
 }
 
 export interface Hit {
@@ -53,7 +34,7 @@ function scoreTool(tool: SearchTool, query: string): number | null {
   if (!q.length) return 0;
   const name = tool.name.toLowerCase();
   const nameWords = name.split(/[\s/-]+/);
-  const tags = `${tool.keywords} ${tool.groupName} ${tool.input}`.toLowerCase().split(/[^a-z0-9]+/);
+  const tags = tool.keywords.split(/[^a-z0-9]+/);
   const body = `${tool.tagline} ${tool.description}`.toLowerCase().split(/[^a-z0-9]+/);
   let total = 0;
   for (const w of q) {
@@ -71,40 +52,12 @@ function scoreTool(tool: SearchTool, query: string): number | null {
   return total / q.length;
 }
 
-/** Ranked matches, optionally limited to one group. Ties keep catalogue order. */
-export function search(tools: SearchTool[], query: string, group?: GroupId | null): Hit[] {
+/** Ranked matches. Ties keep catalogue order, and an empty query returns every tool. */
+export function search(tools: SearchTool[], query: string): Hit[] {
   const out: Hit[] = [];
   for (const tool of tools) {
-    if (group && tool.group !== group) continue;
     const score = scoreTool(tool, query);
     if (score !== null) out.push({ tool, score });
   }
   return out.sort((a, b) => a.score - b.score);
-}
-
-export interface Segment {
-  text: string;
-  match: boolean;
-}
-
-/** Split `text` into runs, marking the parts that match a query word. */
-export function highlight(text: string, query: string): Segment[] {
-  const q = words(query).sort((a, b) => b.length - a.length);
-  if (!q.length) return [{ text, match: false }];
-  const lower = text.toLowerCase();
-  const marks = new Array<boolean>(text.length).fill(false);
-  for (const w of q) {
-    let at = lower.indexOf(w);
-    while (at !== -1) {
-      for (let i = at; i < at + w.length; i++) marks[i] = true;
-      at = lower.indexOf(w, at + w.length);
-    }
-  }
-  const out: Segment[] = [];
-  for (let i = 0; i < text.length; i++) {
-    const last = out[out.length - 1];
-    if (last && last.match === marks[i]) last.text += text[i];
-    else out.push({ text: text[i]!, match: marks[i]! });
-  }
-  return out;
 }
