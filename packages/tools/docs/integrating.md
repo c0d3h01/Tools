@@ -16,20 +16,10 @@ Put any of the 50 tools inside your own website, app, script or AI agent. The wo
 
 ## Install
 
-You need Node 22 or later. The package isn't on npm yet, so build it from the repository first:
+You need Node 22 or later. In your project's folder, run:
 
 ```sh
-git clone https://github.com/c0d3h01/Tools
-cd Tools
-npm ci
-npm run vendor
-npm pack ./packages/tools
-```
-
-That makes a `.tgz` file. Install it in your own project:
-
-```sh
-npm install /path/to/Tools/c0d3h01-tools-0.1.0.tgz
+npm install @c0d3h01/tools
 ```
 
 Your project now has the library, `@c0d3h01/tools`, and a command. Run the command inside your project as `npx tools`. To see that it works:
@@ -233,8 +223,8 @@ Put a password in a file and pass `--options options.json`, because other users 
 {
   "mcpServers": {
     "tools": {
-      "command": "/path/to/your-project/node_modules/.bin/tools",
-      "args": ["mcp", "--root", "/path/to/documents"]
+      "command": "npx",
+      "args": ["-y", "@c0d3h01/tools", "mcp", "--root", "/path/to/documents"]
     }
   }
 }

@@ -15,16 +15,6 @@ Everything runs on your side, in your user's browser or in your own process. The
 
 ## Install
 
-> **Not on npm yet.** Until the first release, the `npm install` and `npx` commands with this name won't work. Build the package from this repository instead:
->
-> ```sh
-> git clone https://github.com/c0d3h01/Tools && cd Tools
-> npm ci && npm run vendor && npm pack ./packages/tools
-> npm install /path/to/Tools/c0d3h01-tools-0.1.0.tgz   # in your own project
-> ```
->
-> Then run `npx tools` where this page says `npx @c0d3h01/tools`.
-
 ```sh
 npm install @c0d3h01/tools
 ```
