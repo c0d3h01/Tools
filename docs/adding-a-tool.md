@@ -76,7 +76,18 @@ Name outputs with `named(input, "suffix", ext)` so downloads read well. The rule
 - Add a case to `cases()` in `tests/e2e/run.mjs`, then run `npx astro build && node tests/e2e/run.mjs grayscale-pdf`.
 - Open the tool page at phone width and check that the form reads well.
 
-## 5. Update the README
+## 5. Add it to the package
+
+The npm package picks the tool up from the catalog. It also needs:
+
+- an entry in `packages/tools/src/choosing.ts`: what the tool is for, and what it can't do. AI agents choose by it, so be exact.
+- options for an example in `EXAMPLES` in `packages/tools/src/guides.ts`, if it has a required option.
+- a check in `packages/tools/test/tools.mjs`.
+- its values in `EXTRAS` in `packages/tools/src/catalog.ts`, if an editor sets an option that isn't a form field.
+
+Then run `npm run sdk:build`, commit the guides it writes to `packages/tools/docs`, and run `npm run sdk:test`.
+
+## 6. Update the README
 
 Add the tool to the table in the README and correct the tool counts there and in `AGENTS.md`.
 

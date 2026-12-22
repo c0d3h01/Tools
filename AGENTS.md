@@ -15,6 +15,8 @@ Node 22 or later. `npm run vendor` copies engine assets into `public/vendor`; ru
 | End-to-end, everything in Chromium | `npm run test:e2e` (needs a build) |
 | End-to-end, some tools | `node tests/e2e/run.mjs merge compress-image` (needs a build) |
 | Rebuild the Rust core | `npm run core:build` (needs rustup) |
+| Build the npm package and its guides | `npm run sdk:build` |
+| Test the npm package as installed | `npm run sdk:test` (about 25 seconds) |
 | Core tests; lint | `npm run core:test`; `npm run core:lint` |
 | Icons and social image | `npm run assets` |
 
@@ -31,6 +33,7 @@ Node 22 or later. `npm run vendor` copies engine assets into `public/vendor`; ru
 - `src/components/ToolRunner.svelte`: renders any tool's form from its catalog entry.
 - `src/components/editors/`: the interactive editors (crop, redact, page picking). Their geometry is in `core/crates/editor`.
 - `src/styles/tokens.css`: every colour, size, font and motion value.
+- `packages/tools/`: the npm package: library, command, MCP server and the guides that tell agents which tool to use.
 - `worker/`: the Cloudflare Worker behind `/api`.
 - `core/`: the Rust core and its JavaScript side. `core/modules/` is its committed build; never edit that by hand.
 
@@ -38,6 +41,7 @@ Read the guide for the area you're changing:
 
 - Engine or Worker: [docs/architecture.md](docs/architecture.md)
 - Rust core: [core/README.md](core/README.md) and [core/docs/writing-a-library.md](core/docs/writing-a-library.md)
+- The npm package: [docs/architecture.md](docs/architecture.md#the-npm-package)
 - New tool: [docs/adding-a-tool.md](docs/adding-a-tool.md)
 - Anything visual: [docs/design-principles.md](docs/design-principles.md) and [docs/design-system.md](docs/design-system.md)
 
@@ -50,6 +54,7 @@ Read the guide for the area you're changing:
 - **Long loops** call `throwIfAborted(ctx.signal)` and `ctx.progress(...)`.
 - **Several outputs** go through `bundle()`, so the person also gets one ZIP.
 - **Core.** Commit the rebuilt `core/modules/` with any change to `core/`. `npm test` and CI both fail if they differ.
+- **Package guides.** `packages/tools/docs/tools` and `choosing.md` are generated: change the catalog or `packages/tools/src/choosing.ts`, then run `npm run sdk:build`.
 - **Tests.** Pure logic gets a Vitest test. A new tool gets a case in `tests/e2e/run.mjs`.
 - **Visual changes** need screenshots at 1440px and 390px, in light and dark.
 - **Interface copy.** Plain words, sentence case, active verbs. Buttons say what happens ("Compress image") and results echo it.
