@@ -10,6 +10,7 @@ Node 22 or later. `npm run vendor` copies engine assets into `public/vendor`; ru
 | --- | --- |
 | Dev server | `npm run dev` → http://localhost:4321 |
 | Types, Svelte and token lint | `npm run check` |
+| Everything, before a merge | `npm run verify` (add `-- --core` for the Rust core too) |
 | Unit tests | `npm test`, or one file: `npx vitest run tests/unit/photo.test.ts` |
 | Build | `npx astro build` |
 | End-to-end, everything in Chromium | `npm run test:e2e` (needs a build) |
@@ -53,7 +54,7 @@ Read the guide for the area you're changing:
 - **Errors.** Throw `ToolError` or `invalid(...)` with a sentence that says what to do next, so a raw exception never reaches the page.
 - **Long loops** call `throwIfAborted(ctx.signal)` and `ctx.progress(...)`.
 - **Several outputs** go through `bundle()`, so the person also gets one ZIP.
-- **Core.** Commit the rebuilt `core/modules/` with any change to `core/`. `npm test` and CI both fail if they differ.
+- **Core.** Commit the rebuilt `core/modules/` with any change to `core/`. `npm test` fails if they differ.
 - **Package guides.** `packages/tools/docs/tools` and `choosing.md` are generated: change the catalog or `packages/tools/src/choosing.ts`, then run `npm run sdk:build`.
 - **Tests.** Pure logic gets a Vitest test. A new tool gets a case in `tests/e2e/run.mjs`.
 - **Visual changes** need screenshots at 1440px and 390px, in light and dark.
@@ -64,4 +65,4 @@ Read the guide for the area you're changing:
 
 - One commit per change, with an imperative subject under 72 characters and a short body saying why.
 - No co-author trailers, session links or "generated with" lines.
-- `npm run check` and `npm test` pass before a push. CI also builds and runs the e2e suite.
+- `npm run check` and `npm test` pass before a push, and `npm run verify` before a merge. GitHub only runs lints, so nothing else catches a failing test.
