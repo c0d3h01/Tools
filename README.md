@@ -34,6 +34,10 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md). How the code fits together is in 
 - **Security problem?** Report it privately, as described in [SECURITY.md](SECURITY.md).
 - **Releases** and what changed in each are on the [releases page](https://github.com/c0d3h01/tools/releases). The version you're using is shown at the bottom of every page.
 
+## Sponsor
+
+Tools has no ads, tracking or paid tier. If it saves you time, you can [sponsor it on GitHub](https://github.com/sponsors/c0d3h01), monthly or once.
+
 ## Run your own copy
 
 Tools is a static Astro site with a small Cloudflare Worker for web capture. You need Node 22 or later.

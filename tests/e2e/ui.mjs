@@ -142,6 +142,8 @@ async function checkList(page, base, device, check) {
     return h.scrollWidth <= h.clientWidth + 1 && [...h.querySelectorAll("a, button")].every((e) => e.getBoundingClientRect().right <= innerWidth);
   });
   check(`${device} header fits on one line`, fits);
+  const sponsor = await page.locator('a[href^="https://github.com/sponsors/"]:visible').count();
+  check(`${device} a visible link goes to GitHub Sponsors`, sponsor > 0);
   const covered = await page.evaluate(coveredIn, ".header");
   check(`${device} every header link is clickable`, covered.length === 0, covered.slice(0, 3).join("; "));
   if (device === "desktop") {
