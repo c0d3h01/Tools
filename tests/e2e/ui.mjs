@@ -134,8 +134,8 @@ async function checkWorkbench(page, base, check) {
   check("desktop with files chosen the run button is ready and in view", ready.inView && ready.beside && ready.enabled, JSON.stringify(ready));
 }
 
-/** The header fits on one line, and the tool list filters and works from the keyboard. */
-async function checkHeader(page, base, device, check) {
+/** The header fits on one line, and the tool list narrows by typing and by file. */
+async function checkList(page, base, device, check) {
   await page.goto(base + "/", { waitUntil: "networkidle" });
   const fits = await page.evaluate(() => {
     const h = document.querySelector(".header__inner");
@@ -144,113 +144,76 @@ async function checkHeader(page, base, device, check) {
   check(`${device} header fits on one line`, fits);
   const covered = await page.evaluate(coveredIn, ".header");
   check(`${device} every header link is clickable`, covered.length === 0, covered.slice(0, 3).join("; "));
+  if (device === "desktop") {
+    const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll(".tool-row")].map((r) => r.getBoundingClientRect().bottom)));
+    check(`${device} every tool is on the first screen`, bottom <= 900, `${Math.round(bottom)}px`);
+  }
 
-  // Filter, move with the arrows, open with Enter.
-  await page.goto(base + "/tools/", { waitUntil: "networkidle" });
-  const filter = page.locator("[data-tool-filter]");
-  await filter.click();
-  await filter.fill("word");
-  const shown = await page.$$eval(".tool-row", (rows) => rows.filter((r) => !r.closest("li").hidden).map((r) => r.dataset.tool));
-  check(`${device} the tool list filters as you type`, shown.includes("pdf-to-word") && shown.includes("word-to-pdf") && !shown.includes("merge"), shown.join(","));
+  const shown = () => page.$$eval(".tool-row", (rows) => rows.filter((r) => !r.closest("li").hidden).map((r) => r.dataset.tool));
+  // "/" goes to the list's own field; type, move with the arrows, open with Enter.
+  await page.keyboard.press("/");
+  await page.keyboard.type("word");
+  const words = await shown();
+  check(`${device} the tool list filters as you type`, words.includes("pdf-to-word") && words.includes("word-to-pdf") && !words.includes("merge") && !words.includes("protect"), words.join(","));
   await page.keyboard.press("ArrowDown");
   const target = await page.$eval(".tool-row[data-active]", (r) => r.getAttribute("href"));
-  await page.locator("[data-tool-filter]").focus();
   await Promise.all([page.waitForURL((u) => u.pathname === target), page.keyboard.press("Enter")]);
   check(`${device} arrows and Enter open a tool from the list`, new URL(page.url()).pathname === target, target);
 
-  // Hovering a row marks it active (its name is underlined), in any column.
-  if (device === "desktop") {
-    await page.goto(base + "/tools/", { waitUntil: "networkidle" });
-    await page.hover('.tool-row[data-tool="compress"]');
-    const hovered = await page.evaluate(() => document.querySelector('.tool-row[data-tool="compress"]').hasAttribute("data-active"));
-    check(`${device} hovering a row marks it active`, hovered);
-  }
+  // A chosen file leaves the tools that open it, and goes along to the next page.
+  await page.goto(base + "/", { waitUntil: "networkidle" });
+  const pdf = join(root, "testdata", "sample.pdf");
+  await page.locator("[data-pick-input]").setInputFiles([pdf, pdf]);
+  const several = await shown();
+  check(`${device} two PDFs leave the tools that take several PDFs`, several.includes("merge") && several.includes("zip-files") && !several.includes("split") && !several.includes("resize-image"), several.join(","));
+  await page.locator("[data-pick]").click();
+  const all = await shown();
+  check(`${device} clearing the file brings every tool back`, all.length > 40, String(all.length));
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.items.add(new File([new Uint8Array([1, 2, 3])], "photo.PNG", { type: "image/png" }));
+    document.querySelector("footer").dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true }));
+  });
+  const image = await shown();
+  check(`${device} a picture dropped anywhere leaves the picture tools`, image.includes("resize-image") && image.includes("jpg-to-pdf") && !image.includes("merge"), image.join(","));
+  await Promise.all([page.waitForURL((u) => u.pathname === "/tools/resize-image/"), page.locator('.tool-row[data-tool="resize-image"]').click()]);
+  const carried = await page.waitForSelector(".file-row", { timeout: 5000 }).then((e) => e.textContent(), () => "");
+  check(`${device} the file travels to the tool`, carried.includes("photo.PNG"), carried.trim());
 }
 
-// Motion runs on springs, which settle in their own time; wait for the
-// drawer's own transitions to finish instead of guessing a duration.
-const settled = (page) =>
-  page.waitForFunction(() => ![".drawer__panel", ".drawer__scrim"].some((s) => document.querySelector(s)?.getAnimations().some((a) => a.playState === "running")), null, { timeout: 3000 });
-
-/** The tools drawer: opens from the header, switches groups, links work, Escape closes it. */
-async function checkDrawer(page, base, device, check) {
-  await page.goto(base + "/tools/merge/", { waitUntil: "networkidle" });
-  const trigger = page.locator("[data-drawer-trigger]");
-  await trigger.click();
-  await page.waitForSelector('[data-drawer][data-state="open"]', { state: "attached" });
-  await settled(page);
-  const open = await page.evaluate(() => {
-    const panel = document.querySelector(".drawer__panel").getBoundingClientRect();
-    return {
-      expanded: document.querySelector("[data-drawer-trigger]").getAttribute("aria-expanded"),
-      inView: panel.width > 200 && panel.height > 200 && panel.right <= innerWidth + 1 && panel.left >= -1,
-    };
-  });
-  check(`${device} the tools drawer opens on screen`, open.expanded === "true" && open.inView, JSON.stringify(open));
-  const covered = await page.evaluate(async () => {
-    const out = [];
-    for (const e of document.querySelectorAll(".drawer__panel a[href], .drawer__panel button")) {
-      if (!e.getClientRects().length || getComputedStyle(e).visibility === "hidden") continue;
-      e.scrollIntoView({ block: "nearest", behavior: "instant" });
-      await new Promise((r) => requestAnimationFrame(r));
-      const r = e.getBoundingClientRect();
-      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      if (!(hit && (hit === e || e.contains(hit)))) out.push(`"${e.textContent.trim().slice(0, 30)}" under ${hit ? `${hit.tagName.toLowerCase()}.${String(hit.className).split(" ")[0]}` : "nothing"}`);
-    }
-    return out;
-  });
-  check(`${device} every drawer link is clickable`, covered.length === 0, covered.slice(0, 3).join("; "));
-
-  if (device === "desktop") {
-    const selected = await page.$eval('[data-drawer-tab][aria-selected="true"]', (t) => t.dataset.drawerTab);
-    check(`${device} the drawer opens on the current tool's group`, selected === "organize", selected);
-    await page.keyboard.press("ArrowDown");
-    const next = await page.$eval('[data-drawer-tab][aria-selected="true"]', (t) => t.dataset.drawerTab);
-    const shown = await page.$eval("[data-drawer-panel][data-active]", (p) => p.dataset.drawerPanel);
-    check(`${device} arrow keys switch drawer groups`, next !== "organize" && shown === next, `${next} / ${shown}`);
-  }
-
-  await page.keyboard.press("Escape");
-  await page.waitForFunction(() => document.querySelector("[data-drawer]").hidden, null, { timeout: 3000 }).catch(() => {});
-  const closed = await page.evaluate(() => ({
-    hidden: document.querySelector("[data-drawer]").hidden,
-    focus: document.activeElement?.hasAttribute("data-drawer-trigger"),
-  }));
-  check(`${device} Escape closes the drawer and returns focus`, closed.hidden && closed.focus, JSON.stringify(closed));
-
-  await trigger.click();
-  await page.waitForSelector('[data-drawer][data-state="open"]', { state: "attached" });
-  await page.waitForTimeout(450);
-  const link = page.locator('.drawer__tool[href="/tools/compress/"]');
-  if (device !== "desktop") await link.scrollIntoViewIfNeeded();
-  else await page.hover('[data-drawer-tab="optimize"]');
-  await Promise.all([page.waitForURL((u) => u.pathname === "/tools/compress/"), link.click()]);
-  check(`${device} a drawer link opens its tool`, new URL(page.url()).pathname === "/tools/compress/");
-}
-
-/** The search panel: grouped results, category filter, keyboard, and a clean close. */
+/** Search from a page without the list: opens on "/", finds, moves, opens and closes. */
 async function checkSearch(page, base, device, check) {
-  await page.goto(`${base}/`, { waitUntil: "networkidle" });
+  await page.goto(`${base}/about/`, { waitUntil: "networkidle" });
   await page.keyboard.press("/");
-  await page.waitForSelector("dialog.palette[open] .palette__item", { timeout: 5000 });
+  await page.waitForSelector("dialog.search[open] .search__item", { timeout: 5000 });
   await page.keyboard.type("word");
-  await page.waitForTimeout(150);
-  const words = await page.$$eval(".palette__item .palette__name", (els) => els.map((e) => e.textContent.trim()));
-  check(`${device} search finds tools by name`, words.includes("PDF to Word") && words.includes("Word to PDF") && !words.includes("Protect PDF"), words.slice(0, 6).join(", "));
-  await page.locator('.palette__filter[data-group="security"]').click();
-  await page.locator(".palette__input").fill("");
-  await page.waitForTimeout(150);
-  const groups = await page.$$eval(".palette__item", (els) => [...new Set(els.map((e) => e.dataset.group))]);
-  check(`${device} search filters by category`, groups.length === 1 && groups[0] === "security", groups.join(","));
-  if (await page.locator(".palette__preview").isVisible()) {
-    const same = await page.evaluate(() => document.querySelector(".preview__name")?.textContent === document.querySelector('.palette__item[aria-selected="true"] .palette__name')?.textContent);
-    check(`${device} search preview follows the selection`, same);
-  }
+  const names = await page.$$eval(".search__name", (els) => els.map((e) => e.textContent));
+  check(`${device} search finds tools by name`, names.includes("PDF to Word") && names.includes("Word to PDF") && !names.includes("Protect PDF"), names.slice(0, 6).join(", "));
   await page.keyboard.press("ArrowDown");
-  const target = await page.$eval('.palette__item[aria-selected="true"]', (e) => e.getAttribute("href"));
+  const target = await page.$eval('.search__item[aria-selected="true"]', (e) => e.getAttribute("href"));
   await Promise.all([page.waitForURL((u) => u.pathname === target, { timeout: 5000 }), page.keyboard.press("Enter")]);
   check(`${device} Enter opens the selected result`, new URL(page.url()).pathname === target, target);
 
+  await page.goto(`${base}/about/`, { waitUntil: "networkidle" });
+  const button = page.locator("[data-search]").first();
+  await button.click();
+  await page.waitForSelector("dialog.search[open]");
+  await page.keyboard.press("Escape");
+  const closed = await page.evaluate(() => ({ closed: !document.querySelector("dialog.search").open, focus: document.activeElement?.hasAttribute("data-search") }));
+  const usable = (await page.evaluate(blockedControls)).length === 0;
+  check(`${device} search closes, returns focus and leaves the page usable`, closed.closed && closed.focus && usable, JSON.stringify(closed));
+}
+
+/** The theme switch changes the page and is remembered. */
+async function checkTheme(page, base, device, check) {
+  await page.goto(`${base}/`, { waitUntil: "networkidle" });
+  const theme = () => page.evaluate(() => [document.documentElement.dataset.theme, document.querySelector("[data-theme-toggle]").getAttribute("aria-pressed")].join(" "));
+  const before = await theme();
+  await page.locator("[data-theme-toggle]").click();
+  const after = await theme();
+  await page.reload({ waitUntil: "networkidle" });
+  const kept = await theme();
+  check(`${device} the theme switches and is remembered`, before === "light false" && after === "dark true" && kept === after, [before, after, kept].join(" → "));
 }
 
 async function main() {
@@ -268,23 +231,6 @@ async function main() {
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
 
-
-      // A minified CSS time must reach Web Animations as milliseconds.
-      if (device === "desktop" && !REDUCED) {
-        await page.goto(base + "/", { waitUntil: "networkidle" });
-        await page.evaluate(() => {
-          document.documentElement.style.setProperty("--spring-smooth-duration", ".515s");
-          const animate = Element.prototype.animate;
-          Element.prototype.animate = function (keyframes, options) {
-            if (options?.pseudoElement === "::view-transition-new(root)") window.__themeDuration = options.duration;
-            return animate.call(this, keyframes, options);
-          };
-        });
-        await page.locator("header .theme-toggle").first().click();
-        await page.waitForFunction(() => window.__themeDuration != null);
-        const duration = await page.evaluate(() => window.__themeDuration);
-        check("theme reveal uses milliseconds", duration === 515, "duration=" + duration);
-      }
       for (const path of [...PAGES, MISSING]) {
         const res = await page.goto(base + path, { waitUntil: "networkidle" });
         if (!(res?.ok() || (path === MISSING && res?.status() === 404))) {
@@ -300,18 +246,9 @@ async function main() {
       }
 
       if (device === "desktop") await checkWorkbench(page, base, check);
-      await checkHeader(page, base, device, check);
-      await checkDrawer(page, base, device, check);
+      await checkList(page, base, device, check);
       await checkSearch(page, base, device, check);
-
-      // The search palette closes cleanly and leaves the page usable.
-      await page.goto(`${base}/tools/`, { waitUntil: "networkidle" });
-      await page.locator("[data-palette]:visible").first().click();
-      await page.waitForSelector("dialog.palette[open]");
-      await page.keyboard.press("Escape");
-      const paletteClosed = await page.evaluate(() => !document.querySelector("dialog.palette")?.open);
-      const stillUsable = (await page.evaluate(blockedControls)).length === 0;
-      check(`${device} palette closes and the page stays usable`, paletteClosed && stillUsable);
+      await checkTheme(page, base, device, check);
 
       check(`${device} no page errors`, errors.length === 0, errors[0]?.slice(0, 160));
       await context.close();

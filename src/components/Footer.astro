@@ -16,12 +16,11 @@ const external = (href: string) => href.startsWith("http");
     <nav class="site-footer__links" aria-label="Site">
       {links.map((l) => <a href={l.href} rel={external(l.href) ? "noopener" : undefined}>{l.label}</a>)}
     </nav>
-    <nav class="site-footer__links site-footer__links--quiet" aria-label="Legal">
+    <nav class="site-footer__links" aria-label="Legal">
       {LEGAL_PAGES.map((l) => <a href={l.href}>{l.label}</a>)}
     </nav>
     <p class="site-footer__meta">
-      © {year} {SITE.copyrightHolder} · <a href={SITE.licenseUrl} rel="noopener">{SITE.license}</a> ·
-      <a href={SITE.releases} rel="noopener">v{BUILD.version}</a>{BUILD.commit && <> <a href={BUILD.commitUrl} rel="noopener" aria-label={`Build commit ${BUILD.commit}`}><code>{BUILD.commit}</code></a></>}
+      © {year} {SITE.copyrightHolder} · <a href={SITE.licenseUrl} rel="noopener">{SITE.license}</a> · <a href={SITE.releases} rel="noopener">v{BUILD.version}</a>{BUILD.commit && <> <a href={BUILD.commitUrl} rel="noopener" aria-label={`Build commit ${BUILD.commit}`}><code>{BUILD.commit}</code></a></>}
     </p>
   </div>
 </footer>

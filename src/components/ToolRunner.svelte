@@ -8,6 +8,7 @@
   import ToolMark from "./ToolMark.svelte";
   import Modal from "./Modal.svelte";
   import Results from "./Results.svelte";
+  import Toaster from "./Toaster.svelte";
   import { defaultOptions, fieldVisible } from "~/catalog/tools";
   import type { Tool } from "~/catalog/types";
   import { haptic } from "~/lib/haptics";
@@ -291,6 +292,8 @@
     </div>
   </form>
 </Modal>
+
+<Toaster />
 
 <style>
   /* One column on phones and tablets: files, then options, then the run

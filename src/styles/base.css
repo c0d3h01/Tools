@@ -13,17 +13,6 @@
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    scroll-behavior: smooth;
-    /* Anything scrolled to the top lands below the sticky top bar. */
-    scroll-padding-top: calc(var(--topbar-h) + var(--space-3));
-    /* Keep the scrollbar's room when the tools sheet locks scrolling, so the
-       page doesn't slide sideways on screens with classic scrollbars. */
-    scrollbar-gutter: stable;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
   }
   body,
   h1, h2, h3, h4, h5, p, figure, blockquote, dl, dd, ul, ol {

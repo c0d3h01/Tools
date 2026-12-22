@@ -66,7 +66,6 @@ export interface Tool {
   keywords: string[];
   outputs: string[];
   runtime: Runtime;
-  popular?: boolean;
   /** A dedicated interactive panel replaces or augments the generic form. */
   special?: "metadata" | "fill-form";
   tips?: string[];

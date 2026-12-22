@@ -3,27 +3,17 @@ import ToolIndex from "~/components/ToolIndex.astro";
 import { TOOLS } from "~/catalog/tools";
 import Base from "~/layouts/Base.astro";
 ---
-<Base title="All tools" description={`All ${TOOLS.length} Tools tools for PDFs and images: organize, edit, convert, compress, secure and ask questions, in your browser.`}>
+<Base title="All tools" description={`All ${TOOLS.length} tools for PDFs, images and files: organize, edit, convert, compress and secure them in your browser.`}>
   <div class="page tools-page">
-    <header class="tools-page__head">
-      <h1 class="page-title">All {TOOLS.length} tools</h1>
-      <p class="lede">Everything runs on this device. Tools marked Web capture public pages with Cloudflare Browser Run.</p>
-    </header>
-    <ToolIndex autofocus />
+    <h1 class="page-title">All tools</h1>
+    <ToolIndex detailed />
   </div>
 </Base>
 
 <style>
   .tools-page {
     display: grid;
-    gap: var(--space-8);
-    padding-block: var(--space-12) var(--space-20);
-  }
-  .tools-page__head {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .tools-page__head .lede {
-    margin: 0;
+    gap: var(--space-6);
+    padding-top: var(--space-8);
   }
 </style>
