@@ -43,6 +43,8 @@ pub fn call(op: &str, args: &Value) -> Result<Value<'static>> {
             crate::ops_data::call(op, args)
         }
         #[cfg(feature = "basic")]
+        _ if op.starts_with("editor.") => crate::ops_editor::call(op, args),
+        #[cfg(feature = "basic")]
         _ if op.starts_with("hash.") => crate::ops_hash::call(op, args),
         #[cfg(feature = "basic")]
         _ if op.starts_with("image.") => crate::ops_image::call(op, args),

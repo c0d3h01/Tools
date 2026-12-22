@@ -14,6 +14,10 @@ name = "tools-data"
 version = "0.1.0"
 
 [[package]]
+name = "tools-editor"
+version = "0.1.0"
+
+[[package]]
 name = "tools-flate"
 version = "0.1.0"
 
@@ -107,6 +111,7 @@ version = "0.1.0"
 dependencies = [
  "tools-crypto",
  "tools-data",
+ "tools-editor",
  "tools-image",
  "tools-ocr",
  "tools-pdf",
