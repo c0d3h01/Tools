@@ -94,6 +94,8 @@ const extensions = (t: Tool) =>
         ? `${chosen}: choose what to do with ${files.length === 1 ? "it" : "them"}.`
         : invitation;
     pick.textContent = files.length ? "Clear file" : "Choose a file";
+    pick.classList.toggle("btn--primary", !files.length);
+    root.toggleAttribute("data-chosen", files.length > 0);
     select(query.length ? shown[0] ?? null : null);
   }
 

@@ -1,6 +1,4 @@
 ---
-import Icon from "~/components/Icon.astro";
-import ToolMark from "~/components/ToolMark.astro";
 import ToolRunner from "~/components/ToolRunner.svelte";
 import { GROUP_MAP, TOOLS, toolHref, toolsByGroup } from "~/catalog/tools";
 import type { Tool } from "~/catalog/types";
@@ -15,14 +13,8 @@ interface Props {
 }
 const { tool } = Astro.props;
 const group = GROUP_MAP[tool.group];
-const related = toolsByGroup(tool.group).filter((t) => t.id !== tool.id).slice(0, 6);
+const related = toolsByGroup(tool.group).filter((t) => t.id !== tool.id);
 const site = Astro.site?.origin ?? "";
-
-// Where the work happens: the chip in the head and the info heading.
-const runtime = {
-  device: { label: "On your device", heading: "How it works", icon: "lock" },
-  cloud: { label: "Web", heading: "Web capture", icon: "external" },
-}[tool.runtime];
 
 const jsonLd = [
   {
@@ -47,56 +39,70 @@ const jsonLd = [
 ---
 <Base title={tool.name} description={`${tool.tagline} ${tool.description}`.slice(0, 300)} jsonLd={jsonLd}>
   <div class="page tool-page">
-    <header class="tool-head" data-group={tool.group} data-current-group={tool.group}>
-      <span class="tool-head__icon"><ToolMark id={tool.id} size={48} tile /></span>
-      <div class="tool-head__text">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="/tools/">Tools</a><Icon name="chevron" size={14} /><a href={`/tools/#${group.id}`}>{group.name}</a>
-        </nav>
-        <h1>{tool.name}</h1>
-        <p class="tool-head__tagline">{tool.tagline}</p>
-      </div>
-      <p class="runtime-chip" data-runtime={tool.runtime}><Icon name={runtime.icon} size={14} /> {runtime.label}</p>
+    <header class="tool-head">
+      <h1 class="page-title">{tool.name}</h1>
+      <p>{tool.tagline}</p>
     </header>
 
-    <section class="tool-work" aria-label={tool.name}>
-      <ToolRunner client:load tool={tool} />
-    </section>
+    <ToolRunner client:load tool={tool} />
 
-    <section class="tool-info" aria-label="About this tool">
-      <div>
-        <h2>What it does</h2>
+    <div class="tool-info">
+      <section class="prose" aria-labelledby="about-title">
+        <h2 id="about-title">About this tool</h2>
         <p>{tool.description}</p>
-        {tool.outputs.length > 0 && (
-          <ul class="checklist list-plain">
-            {tool.outputs.map((o) => (
-              <li><Icon name="check" size={16} /> {o}</li>
-            ))}
-          </ul>
-        )}
-        {tool.notes && <p class="notice">{tool.notes}</p>}
-      </div>
-      <div>
-        <h2>{runtime.heading}</h2>
-        <p class="tool-info__how">{tool.how}</p>
-      </div>
-      {tool.tips && tool.tips.length > 0 && (
-        <div>
-          <h2>Tips</h2>
-          <ul class="tips">{tool.tips.map((t) => <li>{t}</li>)}</ul>
-        </div>
-      )}
-    </section>
-
-    {related.length > 0 && (
-      <section class="related" data-group={tool.group} aria-labelledby="related-title">
-        <h2 class="related__title" id="related-title">More in {group.name}</h2>
-        <ul class="list-plain related__list">
-          {related.map((t) => (
-            <li><a class="tool-row" href={toolHref(t.id)}><ToolMark id={t.id} /><span class="tool-row__name">{t.name}</span><span class="tool-row__tagline">{t.tagline}</span></a></li>
-          ))}
-        </ul>
+        <p>{tool.how}</p>
+        {tool.notes && <p>{tool.notes}</p>}
+        {tool.tips && tool.tips.length > 0 && <ul>{tool.tips.map((t) => <li>{t}</li>)}</ul>}
       </section>
-    )}
+      <nav aria-labelledby="related-title">
+        <h2 id="related-title">More in {group.name}</h2>
+        <ul class="list-plain related">
+          {related.map((t) => <li><a class="tool-row" href={toolHref(t.id)}><span class="tool-row__name">{t.name}</span></a></li>)}
+        </ul>
+      </nav>
+    </div>
   </div>
 </Base>
+
+<style>
+  .tool-page {
+    padding-top: var(--space-8);
+  }
+  .tool-head {
+    margin-bottom: var(--space-6);
+  }
+  .tool-head p {
+    color: var(--color-text-muted);
+  }
+  .tool-info {
+    display: grid;
+    gap: var(--space-10);
+    margin-top: var(--space-16);
+  }
+  .tool-info h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+  }
+  .prose {
+    color: var(--color-text-soft);
+  }
+  .prose h2 {
+    color: var(--color-text);
+  }
+  .prose p,
+  .prose ul {
+    margin-top: var(--space-2);
+  }
+  .related {
+    columns: 2;
+    column-gap: var(--space-6);
+  }
+  /* The same columns as the workbench above. */
+  @media (min-width: 64rem) {
+    .tool-info {
+      grid-template-columns: minmax(0, 1fr) var(--rail-width);
+      gap: var(--space-10);
+    }
+  }
+</style>

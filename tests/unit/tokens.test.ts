@@ -39,9 +39,8 @@ function contrast(a: string, b: string): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-const TEXT = ["--color-text", "--color-text-soft", "--color-text-muted", "--color-text-subtle", "--color-accent-text", "--color-link", "--color-link-hover", "--color-danger", "--color-success", "--color-warning"];
+const TEXT = ["--color-text", "--color-text-soft", "--color-text-muted", "--color-link", "--color-link-hover", "--color-danger", "--color-success", "--color-warning"];
 const SURFACES = ["--color-page", "--color-surface", "--color-sunken"];
-const GROUPS = ["organize", "optimize", "convert", "edit", "security", "images", "files"];
 
 describe.each([
   ["light", light],
@@ -51,21 +50,17 @@ describe.each([
     expect(contrast(resolve(theme, text), resolve(theme, surface))).toBeGreaterThanOrEqual(4.5);
   });
 
-  // Group inks colour icons on their tint and, in tags, short labels.
-  it.each(GROUPS.flatMap((g) => [...SURFACES, `--group-${g}-tint`].map((s) => [`--group-${g}-text`, s] as const)))("%s on %s is at least 4.5:1", (text, surface) => {
-    expect(contrast(resolve(theme, text), resolve(theme, surface))).toBeGreaterThanOrEqual(4.5);
-  });
-
   it.each([
     ["--color-on-accent", "--color-accent"],
     ["--color-on-accent", "--color-accent-strong"],
-    ["--color-accent-text", "--color-accent-tint"],
     ["--color-text", "--color-accent-tint"],
+    ["--color-text-muted", "--color-accent-tint"],
+    ["--color-text", "--color-sunken-strong"],
+    ["--color-text-muted", "--color-sunken-strong"],
     ["--color-text", "--color-selection"],
-    ["--color-on-chrome", "--color-chrome"],
-    ["--color-on-chrome-muted", "--color-chrome"],
+    ["--color-text", "--color-danger-tint"],
+    ["--color-text", "--color-warning-tint"],
     ["--color-on-inverse", "--color-inverse"],
-    ["--color-on-danger", "--color-danger"],
   ])("%s on %s is at least 4.5:1", (fg, bg) => {
     expect(contrast(resolve(theme, fg), resolve(theme, bg))).toBeGreaterThanOrEqual(4.5);
   });

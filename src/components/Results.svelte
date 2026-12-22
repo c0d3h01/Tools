@@ -1,6 +1,5 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
-  import ToolMark from "./ToolMark.svelte";
   import RichText from "./RichText.svelte";
   import { TOOL_MAP, toolHref } from "~/catalog/tools";
   import type { ToolResult } from "~/engine/types";
@@ -8,7 +7,7 @@
   import { download, handOff } from "~/lib/files";
   import { toast } from "~/lib/toast.svelte";
 
-  let { result, toolId, onreset, resetLabel = "Start over" }: { result: ToolResult; toolId: string; onreset: () => void; resetLabel?: string } = $props();
+  let { result, toolId, onreset }: { result: ToolResult; toolId: string; onreset: () => void } = $props();
 
   // A look at the first picture made, so a QR code or favicon can be checked before downloading.
   const previewFile = $derived(result.files.find((f) => /^image\/(png|jpeg|webp|svg\+xml)$/.test(f.type) && f.bytes.length < 8 * 1024 * 1024));
@@ -31,7 +30,6 @@
     }
   }
 
-
   const NEXT = ["compress", "merge", "protect", "page-numbers", "watermark", "ocr", "pdf-to-word", "split", "rotate"];
   const pdfs = $derived(result.files.filter((f) => f.type === "application/pdf"));
   const next = $derived(NEXT.filter((id) => id !== toolId && TOOL_MAP[id]).map((id) => TOOL_MAP[id]!).slice(0, 6));
@@ -53,13 +51,7 @@
 
 <section class="results" aria-labelledby="results-title">
   <div class="results__main">
-    <div class="results__head">
-      <span class="results__seal" aria-hidden="true"><Icon name="check" size={26} /></span>
-      <div>
-        <h2 id="results-title" class="results__title" tabindex="-1">{result.files.length === 1 ? "Your file is ready" : result.files.length > 1 ? `${result.files.length} files are ready` : "Done"}</h2>
-        <p class="muted">Made on this device. Nothing was uploaded.</p>
-      </div>
-    </div>
+    <h2 id="results-title" class="results__title" tabindex="-1">{result.files.length === 1 ? "Your file is ready" : result.files.length > 1 ? `${result.files.length} files are ready` : "Done"}</h2>
 
     {#if previewFile}
       <figure class="preview">
@@ -70,15 +62,12 @@
     {#if result.files.length}
       <ul class="downloads list-plain">
         {#each result.files as f, i (f.name + i)}
-          <li class="download" style:--i={i}>
-            <span class="download__icon"><Icon name="file" size={20} /></span>
+          <li class="download">
             <span class="download__text">
               <span class="download__name" title={f.name}>{f.name}</span>
               <span class="download__size">{formatBytes(f.bytes.length)}</span>
             </span>
-            <span class="download__actions">
-              <button class={["btn", i === 0 ? "btn--primary" : "btn--ghost", "btn--sm"]} type="button" onclick={() => download(f)}><Icon name="download" size={16} /> Download</button>
-            </span>
+            <button class={["btn", i === 0 ? "btn--primary" : "btn--ghost"]} type="button" onclick={() => download(f)}>Download</button>
           </li>
         {/each}
       </ul>
@@ -98,7 +87,7 @@
             {#if r.copy}
               <dd class="report__copy">
                 <code class="report__code">{r.value}</code>
-                <button class="btn btn--ghost btn--sm" type="button" onclick={() => copy(r.value, i)} aria-label={`Copy ${r.label}`}>
+                <button class="btn btn--ghost" type="button" onclick={() => copy(r.value, i)} aria-label={`Copy ${r.label}`}>
                   <Icon name={copied === i ? "check" : "copy"} size={16} />
                   <span class="swap"><span data-off={copied === i ? "" : undefined}>Copy</span><span data-off={copied === i ? undefined : ""}>Copied</span></span>
                 </button>
@@ -112,79 +101,48 @@
     {/if}
 
     {#if result.data !== undefined}
-      <button class="btn btn--sm btn--ghost results__json" type="button" onclick={json}><Icon name="export" size={16} /> Download details (JSON)</button>
+      <button class="btn btn--ghost results__json" type="button" onclick={json}>Download details (JSON)</button>
     {/if}
 
     {#if pdfs.length && next.length}
       <div class="continue">
-        <p class="label">Keep going with this file</p>
+        <h3>Do more with this file</h3>
         <div class="continue__list">
           {#each next as t (t.id)}
-            <button class="btn btn--ghost btn--sm" type="button" data-group={t.group} onclick={() => continueWith(t.id)}><ToolMark id={t.id} size={16} /> {t.short}</button>
+            <button class="link-button" type="button" onclick={() => continueWith(t.id)}>{t.name}</button>
           {/each}
         </div>
       </div>
     {/if}
 
-    <button class="btn btn--ghost results__reset" type="button" onclick={onreset}><Icon name="refresh" size={16} /> {resetLabel}</button>
+    <button class="btn btn--ghost results__reset" type="button" onclick={onreset}>Start over</button>
   </div>
 </section>
 
 <style>
-  /* The payoff of every run: the results rise into place instead of
-     replacing the form in one frame. Reduced motion keeps the fade only
-     (the spring durations drop to 0). */
   .results {
     display: grid;
-    gap: var(--space-6);
-    transition:
-      opacity var(--duration-base) var(--ease-out),
-      transform var(--motion-move);
-    @starting-style {
-      opacity: 0;
-      transform: translateY(8px);
-    }
+    gap: var(--space-8);
   }
   .results__main,
   .results__side {
     display: grid;
     align-content: start;
-    gap: var(--space-6);
+    gap: var(--space-5);
     min-width: 0;
   }
   /* From 64rem the results keep the workbench's shape: what was made on
-     the left, the report and the next steps in the rail on the right. */
+     the left, the report and the next steps on the right. */
   @media (min-width: 64rem) {
     .results {
       grid-template-columns: minmax(0, 1fr) var(--rail-width);
-      gap: var(--space-8);
+      gap: var(--space-10);
       min-height: var(--workbench-height);
     }
-    .results__side {
-      align-self: start;
-      gap: var(--space-5);
-      padding-left: var(--space-6);
-      border-left: var(--border-thin) solid var(--color-divider);
-    }
-  }
-  .results__head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-  }
-  .results__seal {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 3.25rem;
-    height: 3.25rem;
-    border-radius: var(--radius-round);
-    background: var(--color-success-tint);
-    color: var(--color-success);
-    animation: seal-in var(--duration-slow) var(--ease-out);
   }
   .results__title {
-    font-size: var(--text-2xl);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
   }
   .results__title:focus {
     outline: none;
@@ -192,88 +150,28 @@
   .downloads {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
   }
   .download {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-    border: var(--border-thin) solid var(--color-divider);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    /* Several files follow one another in, 40ms apart (at most six steps). */
-    transition:
-      opacity var(--duration-base) var(--ease-out) calc(min(var(--i, 0), 6) * 40ms),
-      transform var(--motion-move) calc(min(var(--i, 0), 6) * 40ms);
-    @starting-style {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-  }
-  .download__icon {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: var(--radius-sm);
-    background: var(--color-sunken-strong);
-    color: var(--color-text-soft);
+    padding-block: var(--space-3);
+    border-bottom: var(--border-thin) solid var(--color-divider);
   }
   .download__text {
     display: grid;
-    flex: 1 1 10rem;
+    flex: 1;
     min-width: 0;
   }
   .download__name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-medium);
   }
   .download__size {
-    font-size: var(--text-xs);
     color: var(--color-text-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .download__actions {
-    display: flex;
-    gap: var(--space-2);
-  }
-  @media (max-width: 30rem) {
-    .download__actions {
-      width: 100%;
-    }
-    .download__actions :global(.btn) {
-      flex: 1;
-    }
-  }
-  .report {
-    display: grid;
-    margin: 0;
-    padding: var(--space-1) var(--space-4);
-    border-radius: var(--radius-md);
-    background: var(--color-sunken);
-  }
-  .report__row {
-    display: grid;
-    grid-template-columns: minmax(7rem, 1fr) 2fr;
-    gap: var(--space-4);
-    padding: var(--space-2-5) 0;
     font-size: var(--text-sm);
-  }
-  .report__row + .report__row {
-    border-top: var(--border-thin) solid var(--color-divider);
-  }
-  .report dt {
-    color: var(--color-text-muted);
-  }
-  .report dd {
-    margin: 0;
-    font-weight: var(--weight-semibold);
-    overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
   }
   /* A fixed box from the first frame: the picture's size is only known once
@@ -281,37 +179,52 @@
   .preview {
     display: grid;
     place-items: center;
-    height: calc(16rem + 2 * var(--space-4));
-    margin: 0;
+    height: 18rem;
     padding: var(--space-4);
     border-radius: var(--radius-lg);
-    background: var(--color-sunken);
+    background: var(--color-sunken-strong);
   }
   .preview img {
-    max-width: 100%;
     max-height: 16rem;
     object-fit: contain;
+  }
+  .report {
+    display: grid;
+  }
+  .report__row {
+    display: grid;
+    grid-template-columns: minmax(7rem, 1fr) 2fr;
+    gap: var(--space-4);
+    padding-block: var(--space-2);
+    font-size: var(--text-sm);
+  }
+  .report dt {
+    color: var(--color-text-muted);
+  }
+  .report dd {
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  /* A checksum or code reads on its own line, under its label. */
+  .report__row[data-copy] {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
   }
   .report__copy {
     display: flex;
     align-items: flex-start;
     gap: var(--space-3);
   }
+  .report__copy .btn {
+    flex: none;
+  }
   .report__code {
     flex: 1;
     min-width: 0;
     max-height: 10rem;
     overflow: auto;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-regular);
-    line-height: 1.6;
     white-space: pre-wrap;
-    overflow-wrap: anywhere;
     user-select: all;
-  }
-  .report__copy .btn {
-    flex: none;
   }
   /* Both labels share one cell, so the button is always as wide as
      "Copied" and the code beside it never re-wraps on a click. */
@@ -323,11 +236,6 @@
   }
   .swap > [data-off] {
     visibility: hidden;
-  }
-  /* A checksum or code reads on its own line, under its label. */
-  .report__row[data-copy] {
-    grid-template-columns: 1fr;
-    gap: var(--space-1);
   }
   .report__row[data-tone="good"] dd {
     color: var(--color-success);
@@ -341,39 +249,25 @@
   .results__text {
     max-height: 28rem;
     overflow: auto;
-    padding: var(--space-4) var(--space-5);
-    border: var(--border-thin) solid var(--color-divider);
-    border-radius: var(--radius-md);
   }
   .results__json,
   .results__reset {
     justify-self: start;
   }
-  .continue {
-    display: grid;
-    gap: var(--space-2);
-    padding-top: var(--space-5);
-    border-top: var(--border-thin) solid var(--color-divider);
+  .continue h3 {
+    font-size: var(--text-sm);
   }
   .continue__list {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    column-gap: var(--space-4);
   }
-  @keyframes seal-in {
-    from {
-      transform: scale(0.8) rotate(-20deg);
-      opacity: 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .results__seal {
-      animation-name: seal-fade;
-    }
-  }
-  @keyframes seal-fade {
-    from {
-      opacity: 0;
-    }
+  .link-button {
+    min-height: var(--size-hit);
+    padding: 0;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 </style>

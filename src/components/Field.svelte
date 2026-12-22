@@ -121,13 +121,8 @@
     flex: 1;
   }
   .range output {
-    min-width: 3.5rem;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-    background: var(--color-sunken);
-    text-align: center;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-semibold);
+    min-width: 3rem;
+    text-align: right;
   }
   .color {
     padding: var(--space-1);
@@ -159,15 +154,6 @@
     border-radius: var(--radius-md);
     background: var(--color-surface);
     cursor: pointer;
-    transition:
-      border-color var(--duration-fast) ease,
-      background var(--duration-fast) ease,
-      transform var(--motion-snappy);
-  }
-  /* Pressing in is immediate; letting go springs back. */
-  .choice-card:active {
-    transform: scale(0.98);
-    transition-duration: var(--duration-fast), var(--duration-fast), var(--duration-instant);
   }
   @media (hover: hover) and (pointer: fine) {
     .choice-card:hover {
@@ -191,7 +177,7 @@
     font-weight: var(--weight-semibold);
   }
   .choice-card__hint {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
   }
 </style>

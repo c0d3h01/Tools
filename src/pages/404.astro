@@ -1,35 +1,27 @@
 ---
-import Icon from "~/components/Icon.astro";
 import Base from "~/layouts/Base.astro";
 ---
 <Base title="Page not found" description="This page does not exist.">
-  <section class="page lost">
-    <p class="lost__code">404</p>
-    <h1 class="page-title">We can't find that page</h1>
-    <p class="lede">The address may be mistyped, or the page moved when Tools was rebuilt. Search for the tool you need instead.</p>
-    <div class="lost__actions">
-      <button class="btn btn--primary btn--lg" type="button" data-search><Icon name="search" /> Search tools</button>
-      <a class="btn btn--lg" href="/">Go home</a>
-    </div>
-  </section>
+  <div class="page lost">
+    <h1 class="page-title">This page doesn't exist</h1>
+    <p>The address may be mistyped, or the page may have moved.</p>
+    <p class="lost__actions">
+      <button class="btn btn--primary btn--lg" type="button" data-search>Search tools</button>
+      <a class="btn btn--lg" href="/">See all tools</a>
+    </p>
+  </div>
 </Base>
 
 <style>
   .lost {
     display: grid;
-    justify-items: start;
-    gap: var(--space-4);
-    padding-block: var(--space-16) var(--space-20);
-  }
-  .lost__code {
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    gap: var(--space-3);
+    padding-top: var(--space-8);
   }
   .lost__actions {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-top: var(--space-2);
+    gap: var(--space-2);
+    margin-top: var(--space-3);
   }
 </style>
