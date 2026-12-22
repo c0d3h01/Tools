@@ -9,10 +9,12 @@
   import Results from "./Results.svelte";
   import Toaster from "./Toaster.svelte";
   import { defaultOptions, fieldVisible } from "~/catalog/form";
-  import type { NextTool, RunnerTool } from "~/catalog/types";
+  import type { EditorKind, NextTool, RunnerTool } from "~/catalog/types";
   import { haptic } from "~/lib/haptics";
   import { runTool, warmTool } from "~/engine/client";
+  import { loadCore } from "~/engine/core";
   import { ToolError } from "~/engine/errors";
+  import type { PdfPreview } from "~/engine/preview";
   import type { InputFile, Progress, ToolResult } from "~/engine/types";
   import { accepts, readFile, takeHandOff, type Picked } from "~/lib/files";
   import { toast } from "~/lib/toast.svelte";
@@ -37,6 +39,11 @@
   // Special panels
   let formFields = $state<FormField[] | null>(null);
   let formValues = $state<Record<string, unknown>>({});
+
+  // The editor for tools you use on a picture of the file, and the PDF it shows.
+  const editorKind = $derived(tool.special && tool.special !== "metadata" && tool.special !== "fill-form" ? tool.special : null);
+  let editor = $state.raw<{ Editor: typeof import("./editors/Editor.svelte").default; kind: EditorKind; preview: PdfPreview | null; key: string } | null>(null);
+  let opening = 0;
 
   const hasPasswordField = $derived(tool.fields.some((f) => f.key === "password"));
   const visible = $derived(tool.fields.filter((f) => f.key !== "password" && fieldVisible(f, values)));
@@ -100,7 +107,8 @@
     const f = files[0];
     if (!f || !tool.special) return;
     try {
-      if (tool.special === "metadata") {
+      if (editorKind) await openEditor(f, editorKind);
+      else if (tool.special === "metadata") {
         const { inspectMetadata } = await import("~/engine/tools/document");
         const m = await inspectMetadata(f, String(values.password ?? "") || undefined);
         values = { ...values, title: m.title, author: m.author, subject: m.subject, creator: m.creator, keywords: m.keywords };
@@ -114,6 +122,33 @@
       else error = (e as Error).message;
     }
   }
+
+  /** Loads the editor, and opens the PDF it draws. Without one the form still works. */
+  async function openEditor(f: Picked, kind: EditorKind) {
+    const images = kind === "crop-image" || kind === "turn-image";
+    if (images && editor) return; // It follows the file list by itself.
+    const turn = ++opening;
+    const { openPreview } = await import("~/engine/preview");
+    const [{ default: Editor }, preview] = await Promise.all([
+      import("./editors/Editor.svelte"),
+      images ? null : openPreview(f, String(values.password ?? "") || undefined),
+      loadCore(),
+    ]);
+    if (turn !== opening) return preview?.close();
+    editor?.preview?.close();
+    editor = { Editor, kind, preview, key: images ? tool.id : f.id };
+  }
+
+  function closeEditor() {
+    opening++;
+    editor?.preview?.close();
+    editor = null;
+    delete values.areas; // they belong to the file that was open
+  }
+  // Removing the last file closes what it opened.
+  $effect(() => {
+    if (!files.length) untrack(closeEditor);
+  });
 
   let afterPassword: "run" | "inspect" = "run";
   function promptPassword(wrong: boolean, then: "run" | "inspect") {
@@ -210,6 +245,12 @@
               />
             {/if}
           </section>
+        {/if}
+
+        {#if editor && files.length}
+          {#key editor.key}
+            <editor.Editor kind={editor.kind} toolId={tool.id} {files} preview={editor.preview} bind:values />
+          {/key}
         {/if}
 
         {#if tool.special === "fill-form" && formFields}

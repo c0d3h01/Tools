@@ -46,6 +46,13 @@ The T-square: the letter T as the drafting tool, on a rounded ink tile that reve
 - **Results** keep the same two columns: the files made, then the report and next steps.
 - `[id].astro` passes only the fields named in `RunnerTool`. Add one there when the form needs it.
 
+### Editors (`src/components/editors/`)
+
+- `AreaStage.svelte` is the one component for areas on a picture: a single frame for cropping, or several solid areas for redaction. Handles reach 10px with a mouse and 22px with a finger.
+- Every area is a button. Arrow keys move it, Shift with the arrows sizes it, and Delete removes a redaction area. Say so in the help text below the picture.
+- Always keep a typed way to do the same thing, such as margins or page numbers.
+- A picture takes at most 65% of the screen's height, so a phone can still scroll the page from beside it.
+
 ### Buttons
 
 `btn--primary` for the one main action, `btn--ghost` for the others and `btn--quiet` for icon buttons and toggles. `btn--lg` is for the button that starts or runs a tool. Labels never wrap.

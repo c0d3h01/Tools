@@ -42,6 +42,9 @@ export type Field =
   | (FieldBase & { type: "checks"; default: string[]; options: Option<string>[] })
   | (FieldBase & { type: "asset"; accept: string });
 
+/** Editors that work on a picture of the file. */
+export type EditorKind = "crop-image" | "turn-image" | "crop-page" | "redact" | "pick-pages";
+
 /**
  * Where a tool's work happens.
  *  - device: entirely in the browser; the file never leaves the device.
@@ -65,8 +68,8 @@ export interface Tool {
   keywords: string[];
   outputs: string[];
   runtime: Runtime;
-  /** A dedicated interactive panel replaces or augments the generic form. */
-  special?: "metadata" | "fill-form";
+  /** What the page adds once a file is chosen: values read from it, or an editor (src/components/editors). */
+  special?: "metadata" | "fill-form" | EditorKind;
   tips?: string[];
   notes?: string;
   /** Short sentence describing how the browser does the work. */

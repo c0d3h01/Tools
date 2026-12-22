@@ -29,6 +29,7 @@ Node 22 or later. `npm run vendor` copies engine assets into `public/vendor`; ru
 - `src/engine/registry.ts`: maps a tool id to its implementation, in the Web Worker or on the main thread.
 - `src/engine/tools/*.ts`: the implementations. The other `src/engine` folders are shared helpers.
 - `src/components/ToolRunner.svelte`: renders any tool's form from its catalog entry.
+- `src/components/editors/`: the interactive editors (crop, redact, page picking). Their geometry is in `core/crates/editor`.
 - `src/styles/tokens.css`: every colour, size, font and motion value.
 - `worker/`: the Cloudflare Worker behind `/api`.
 - `core/`: the Rust core and its JavaScript side. `core/modules/` is its committed build; never edit that by hand.
