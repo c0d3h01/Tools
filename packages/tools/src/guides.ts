@@ -86,7 +86,8 @@ function exampleFiles(tool: PackageTool): string[] {
 
 const quoteArg = (s: string) => (/^[\w./:-]+$/.test(s) ? s : `'${s}'`);
 
-function commandLine(tool: PackageTool): string {
+/** A command that runs the tool. */
+export function commandLine(tool: PackageTool): string {
   const args = Object.entries(EXAMPLES[tool.id]?.options ?? {}).map(([k, v]) => {
     const flag = `--${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
     if (v === true) return flag;
@@ -95,7 +96,8 @@ function commandLine(tool: PackageTool): string {
   return ["tools", tool.id, ...exampleFiles(tool).map(quoteArg), ...args].join(" ");
 }
 
-function javascript(tool: PackageTool): string {
+/** The same example as a call to the library. */
+export function javascript(tool: PackageTool): string {
   const files = exampleFiles(tool);
   const list = files.length === 1 ? JSON.stringify(files[0]) : `[${files.map((f) => JSON.stringify(f)).join(", ")}]`;
   const options = EXAMPLES[tool.id]?.options;

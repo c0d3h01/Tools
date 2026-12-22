@@ -132,6 +132,8 @@ export async function saveFiles(result: ToolResult, folder = ".", settings: Save
  */
 export async function copyBrowserFiles(folder: string): Promise<{ folder: string; languages: string[]; fonts: string[] }> {
   await cp(realpathSync(engineFolder), folder, { recursive: true });
+  // For pages without a bundler: import { runTool } from "/tools-engine/tools.js"
+  await cp(join(dist, "browser.js"), join(folder, "tools.js"));
   const languages = ["eng"];
   for (const code of LANGUAGES) {
     const path = code === "eng" ? null : packageFile(`@tesseract.js-data/${code}`, join("4.0.0_best_int", `${code}.traineddata.gz`));

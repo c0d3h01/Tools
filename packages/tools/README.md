@@ -11,7 +11,7 @@ Everything runs on your side, in your user's browser or in your own process. The
 | A workflow, or an app in another language | [The `tools` command](#on-the-command-line) |
 | An AI agent | [The MCP server](#for-ai-agents), or the guides in [docs](docs/choosing.md) |
 
-[docs/integrating.md](docs/integrating.md) covers Next.js, Electron, Tauri, Capacitor, React Native, Flutter, GitHub Actions, n8n and Python.
+[Add Tools to your app](docs/integrating.md) is the step-by-step guide, with complete samples for web apps, plain HTML pages, Node, mobile and desktop apps, Python, GitHub Actions and AI agents.
 
 ## Install
 

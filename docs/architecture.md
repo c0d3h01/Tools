@@ -94,7 +94,7 @@ In a browser, `dist/browser.js` is a small loader and the engine is a folder tha
 
 `src/options.ts` checks every option against the catalog. A form can't send a wrong option but code can, and one that is quietly ignored gives a wrong file. The tool guides in `docs/tools` and `docs/choosing.md` are written from the catalog by `npm run sdk:build`, and a unit test fails when they are out of date.
 
-`npm run sdk:test` packs the package, installs it in an empty folder and runs every tool there in Node and in a Vite app in Chromium, along with the command, the MCP server and the types.
+`npm run sdk:test` packs the package, installs it in an empty folder and runs every tool there in Node and in a Vite app in Chromium, along with the command, the MCP server and the types. It also runs the code samples in `packages/tools/docs/integrating.md`, which the site shows at `/developers/`.
 
 ## Tests
 

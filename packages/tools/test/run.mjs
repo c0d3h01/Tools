@@ -28,6 +28,7 @@ const passed = await Promise.all([
   run("every tool in Node", [join(here, "tools.mjs")], { TOOLS_PACKAGE: join(folder, "node_modules/@c0d3h01/tools/dist/node.js") }),
   run("command line and MCP", [join(here, "command-line.mjs"), folder]),
   run("every tool in a browser app", [join(here, "browser.mjs"), folder]),
+  run("the guide's samples", [join(here, "guide.mjs"), folder]),
   run("types", [join(root, "node_modules/typescript/bin/tsc"), "--noEmit", "--strict", "--skipLibCheck", "false", "--module", "nodenext", "--target", "es2023", "--lib", "es2023,dom", join(folder, "types.ts")]),
 ]);
 if (passed.every(Boolean)) await rm(folder, { recursive: true, force: true });
