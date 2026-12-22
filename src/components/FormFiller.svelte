@@ -27,7 +27,7 @@
   <p class="notice notice--warning">This PDF has no fillable fields, so there is nothing to fill in.</p>
 {:else}
   <fieldset class="form-filler">
-    <legend class="label">{editable.length} field{editable.length === 1 ? "" : "s"}</legend>
+    <legend class="muted">{editable.length} field{editable.length === 1 ? "" : "s"}</legend>
     {#each editable as f, i (f.name)}
       <div class="field">
         {#if f.type === "checkbox"}

@@ -575,14 +575,14 @@ export const TOOLS: Tool[] = [
     icon: "html",
     tagline: "Capture a page, keep the layout.",
     description:
-      "Capture a live URL with a real Chrome browser on Cloudflare, or convert an uploaded HTML file on this device. Backgrounds, web fonts and modern CSS are preserved.",
-    how: "Web addresses are rendered by Cloudflare Browser Run. Uploaded HTML is typeset locally unless you choose high fidelity.",
+      "Capture a live URL with a real Chrome browser on Cloudflare, or convert an HTML file on this device. Backgrounds, web fonts and modern CSS are preserved.",
+    how: "Web addresses are rendered by Cloudflare Browser Run. An HTML file is typeset on this device unless you turn on Chrome rendering.",
     accept: HTML_ACCEPT,
     allowNoInput: true,
     runtime: "cloud",
     keywords: ["url", "website", "webpage", "chrome", "html"],
     fields: [
-      { key: "url", label: "Web address", type: "url", placeholder: "https://example.com/article", help: "Leave empty if you uploaded an HTML file.", width: "full" },
+      { key: "url", label: "Web address", type: "url", placeholder: "https://example.com/article", help: "Leave empty if you chose an HTML file.", width: "full" },
       { key: "paper", label: "Paper", type: "select", default: "a4", options: DOC_PAPER.filter((p) => p.value !== "legal"), width: "half" },
       { key: "margin", label: "Margin", type: "number", default: 12, min: 0, max: 50, suffix: "mm", width: "half" },
       { key: "scale", label: "Scale", type: "range", default: 1, min: 0.5, max: 2, step: 0.05, format: "percent" },
@@ -590,7 +590,7 @@ export const TOOLS: Tool[] = [
       { key: "background", label: "Print backgrounds", type: "toggle", default: true, width: "half" },
       {
         key: "fidelity",
-        label: "Render uploaded HTML with Chrome on Cloudflare",
+        label: "Render the HTML file with Chrome on Cloudflare",
         type: "toggle",
         default: false,
         help: "Sends the HTML file to Cloudflare Browser Run for pixel-accurate output. Off keeps it on this device.",

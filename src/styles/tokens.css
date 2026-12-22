@@ -1,272 +1,81 @@
 /* ==========================================================================
    Tools design tokens
    --------------------------------------------------------------------------
-   Quiet, with one accent. Neutral ink on white in light mode, near-white
-   on near-black in dark mode. Ink, the colour of the mark, marks the next action,
-   focus and whatever is selected; success, warning and danger mark state. Each
-   tool group has a soft hue, used only on small icon tiles. Text, headings
-   and lines stay neutral. The system font sets everything; ui-monospace
-   sets keys and figures.
+   Neutral ink on white, or near-white on near-black. Ink marks the next
+   action, focus and whatever is chosen; green, amber and red mark state.
+   The system font sets everything, so there is nothing to download.
    Full guide: docs/design-system.md and docs/design-principles.md.
 
-   Three tiers. Components may only use tiers 2 and 3.
-
-   1. Primitives  --pl-*        raw values.
-   2. Semantic    --color-*, --text-*, --space-*, ...
-                                what a value is for; the dark theme remaps these.
-   3. Component   --button-*, --field-*, --rail-width, ...
-                                per-component knobs built from semantic tokens.
-
-   Every text/background pair in tier 2 meets WCAG 2.2 AA (4.5:1 for text,
-   3:1 for control borders and focus) in both themes. Values are checked by
-   tests/unit/tokens.test.ts; scripts/lint-tokens.mjs rejects raw colours and
-   font sizes anywhere outside this file.
+   The dark theme changes colours only. Every text and background pair meets
+   WCAG 2.2 AA (4.5:1 for text, 3:1 for control borders and focus) in both
+   themes. tests/unit/tokens.test.ts checks the values, and
+   scripts/lint-tokens.mjs rejects raw colours and font sizes elsewhere.
    ========================================================================== */
 
 :root {
-  /* ---------- 1. Primitives ---------------------------------------------- */
+  /* ---------- Colour ------------------------------------------------------- */
 
-  /* Neutrals (light): true greys, no tint. */
-  --pl-white: #ffffff;
-  --pl-grey-25: #fafafa;
-  --pl-grey-50: #ffffff;
-  --pl-grey-100: #f4f4f4;
-  --pl-grey-150: #ebebeb;
-  --pl-grey-200: #e2e2e2;
-  --pl-grey-400: #a3a3a3;
-  --pl-grey-500: #8a8a8a;
-  --pl-grey-600: #5e5e5e;
-  --pl-grey-700: #3d3d3d;
-  --pl-grey-800: #262626;
-  --pl-grey-900: #111111;
-
-  /* Neutrals (dark) */
-  --pl-night-0: #0a0a0a;
-  --pl-night-1: #111111;
-  --pl-night-2: #171717;
-  --pl-night-3: #1f1f1f;
-  --pl-night-rule-1: #262626;
-  --pl-night-rule-2: #6e6e6e;
-  --pl-night-text-1: #ededed;
-  --pl-night-text-2: #cfcfcf;
-  --pl-night-text-3: #a3a3a3;
-  --pl-night-text-4: #949494;
-
-  /* Ink: inverse surfaces, toasts and the logo */
-  --pl-ink: #111111;
-  --pl-ink-night: #ededed;
-
-  /* Accent: ink, the same as the mark. Night turns it near-white, with
-     dark text on the fill. Hover steps toward the page, so it stays visible. */
-  --pl-accent: #111111;
-  --pl-accent-strong: #3d3d3d;
-  --pl-accent-tint: #f0f0f0;
-  --pl-accent-wash: #dcdcdc;
-  --pl-accent-night: #ededed;
-  --pl-accent-night-strong: #c4c4c4;
-  --pl-accent-night-tint: #222222;
-  --pl-accent-night-wash: #3a3a3a;
-
-  /* Kept for success states and the organize group */
-  --pl-green-50: #e8f6ec;
-  --pl-green-500: #16a34a;
-  --pl-green-700: #15803d;
-  --pl-green-night: #4ade80;
-
-  /* Signals */
-  --pl-red: #b91c1c;
-  --pl-red-night: #f87171;
-  --pl-amber: #d97706;
-  --pl-amber-text: #b45309;
-  --pl-amber-night: #fbbf24;
-  --pl-blue: #2563eb;
-
-  /* Tool groups: an ink for the icon and a tint behind it, light and
-     night. Only small icon tiles use them, never a card or a heading. */
-  --pl-tab-green: #1d7a4c;
-  --pl-tab-green-tint: #e6f4ec;
-  --pl-tab-green-night: #6fd3a0;
-  --pl-tab-green-night-tint: #0f261b;
-  --pl-tab-rust: #b03f17;
-  --pl-tab-rust-tint: #fbede6;
-  --pl-tab-rust-night: #f2a07b;
-  --pl-tab-rust-night-tint: #2b1710;
-  --pl-tab-blue: #1b6aa8;
-  --pl-tab-blue-tint: #e6f1fa;
-  --pl-tab-blue-night: #7cb8ef;
-  --pl-tab-blue-night-tint: #0e2133;
-  --pl-tab-violet: #7a3dbd;
-  --pl-tab-violet-tint: #f2ecfb;
-  --pl-tab-violet-night: #c3a1f3;
-  --pl-tab-violet-night-tint: #221634;
-  --pl-tab-amber: #935600;
-  --pl-tab-amber-tint: #faf0df;
-  --pl-tab-amber-night: #f0bf5f;
-  --pl-tab-amber-night-tint: #291e09;
-  --pl-tab-slate: #485870;
-  --pl-tab-slate-tint: #edf0f4;
-  --pl-tab-slate-night: #aebbd0;
-  --pl-tab-slate-night-tint: #1a1f27;
-  --pl-tab-teal: #0d7470;
-  --pl-tab-teal-tint: #e3f4f3;
-  --pl-tab-teal-night: #6fd1cc;
-  --pl-tab-teal-night-tint: #0d2423;
-
-  /* Translucent ink for hairlines and shadows: they pick up whatever sits
-     underneath, so edges read as depth instead of drawn lines. */
-  --pl-ink-a4: rgb(0 0 0 / 0.03);
-  --pl-ink-a6: rgb(0 0 0 / 0.05);
-  --pl-ink-a8: rgb(0 0 0 / 0.07);
-  --pl-ink-a12: rgb(0 0 0 / 0.1);
-  --pl-ink-a20: rgb(0 0 0 / 0.16);
-  --pl-paper-a10: rgb(255 255 255 / 0.1);
-  --pl-paper-a7: rgb(255 255 255 / 0.07);
-
-  /* ---------- 2. Semantic: colour (light theme) -------------------------- */
-
-  --color-page: var(--pl-white);
-  --color-surface: var(--pl-white);
-  --color-sunken: var(--pl-grey-25);
-  --color-sunken-strong: var(--pl-grey-100);
-  --color-inverse: var(--pl-ink);
-  --color-on-inverse: var(--pl-grey-25);
-
-  --color-text: var(--pl-grey-900);
-  --color-text-soft: var(--pl-grey-700);
-  --color-text-muted: var(--pl-grey-600);
-  --color-text-subtle: var(--pl-grey-600);
-
-  --color-divider: var(--pl-grey-150);
-  --color-border: var(--pl-grey-500);
-  --color-border-subtle: var(--pl-grey-200);
-  --color-border-strong: var(--pl-grey-900);
-  /* Translucent edges: hairline rings that sit in a box-shadow. */
-  --color-edge: var(--pl-ink-a8);
-  --color-edge-strong: var(--pl-ink-a12);
-  --color-edge-hover: var(--pl-ink-a20);
-  /* A thin light line on top of dark fills, like a pressed key. */
-  --color-sheen: var(--pl-paper-a10);
-  /* Shadow tints for one-off depth in components. */
-  --color-shade-soft: var(--pl-ink-a6);
-  --color-shade: var(--pl-ink-a20);
-
-  /* Behind a dialog. */
+  --color-page: #ffffff;
+  --color-surface: #ffffff;       /* fields and dialogs */
+  --color-sunken: #fafafa;        /* read-only and disabled fields, notices */
+  --color-sunken-strong: #f4f4f4; /* hover, switch tracks, picture backdrop */
+  --color-inverse: #111111;       /* the logo tile and short messages */
+  --color-on-inverse: #fafafa;
   --color-scrim: rgb(0 0 0 / 0.4);
 
-  /* Graphite chrome: dark toolbars and scrims. */
-  --color-chrome: var(--pl-ink);
-  --color-chrome-raised: var(--pl-grey-800);
-  --color-on-chrome: var(--pl-grey-25);
-  --color-on-chrome-muted: var(--pl-grey-400);
+  --color-text: #111111;
+  --color-text-soft: #3d3d3d;
+  --color-text-muted: #5e5e5e;
+  --color-link: var(--color-text);
+  --color-link-hover: var(--color-text-soft);
 
-  /* The accent: the primary action, focus, selection and the current or
-     chosen item. `-text` is safe for copy on page, surface, sunken and
-     tint; `-tint` is the quiet fill behind a selected row or icon. */
-  --color-accent: var(--pl-accent);
-  --color-accent-strong: var(--pl-accent-strong);
-  --color-accent-text: var(--pl-accent-strong);
-  --color-on-accent: var(--pl-white);
-  --color-accent-tint: var(--pl-accent-tint);
-  --color-focus: var(--pl-accent);
-  --color-selection: var(--pl-accent-wash);
-  --color-link: var(--pl-grey-900);
-  --color-link-hover: var(--color-accent-text);
+  --color-divider: #ebebeb;       /* between rows */
+  --color-border-subtle: #e2e2e2; /* around dialogs */
+  --color-border: #8a8a8a;        /* controls, 3:1 */
 
-  --color-success: var(--pl-green-700);
-  --color-success-tint: var(--pl-green-50);
-  --color-danger: var(--pl-red);
-  --color-on-danger: var(--pl-white);
-  --color-danger-tint: color-mix(in srgb, var(--pl-red) 7%, var(--color-surface));
-  --color-warning: var(--pl-amber-text);
-  --color-warning-tint: color-mix(in srgb, var(--pl-amber) 16%, var(--color-surface));
-  --color-highlight: var(--pl-grey-150);
-  /* Bright status dots for use on --color-inverse (toasts). */
-  --color-dot-success: var(--pl-green-night);
-  --color-dot-danger: var(--pl-red-night);
+  /* The accent is ink: the main action, focus and the chosen item. */
+  --color-accent: #111111;
+  --color-accent-strong: #3d3d3d;
+  --color-on-accent: #ffffff;
+  --color-accent-tint: #f0f0f0;
+  --color-focus: var(--color-accent);
+  --color-selection: #dcdcdc;
 
-  /* Document canvas (previews). Pages stay white in both themes;
-     the desk around them follows the theme. */
-  --color-document: #ffffff;
-  --color-desk: var(--pl-grey-100);
-  --color-redaction: #000000;
-  /* Selection outline and handles drawn on the (always white) page. */
-  --color-page-select: var(--pl-blue);
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-danger-tint: #fdf1f1;
+  --color-warning-tint: #fdf3e7;
 
-  /* Tool groups. `text` colours the icon (and is safe for copy), `tint`
-     sits behind it. Small icon tiles, dots and tags only. */
-  --group-organize-text: var(--pl-tab-green);
-  --group-organize-tint: var(--pl-tab-green-tint);
-  --group-edit-text: var(--pl-tab-rust);
-  --group-edit-tint: var(--pl-tab-rust-tint);
-  --group-convert-text: var(--pl-tab-blue);
-  --group-convert-tint: var(--pl-tab-blue-tint);
-  --group-images-text: var(--pl-tab-violet);
-  --group-images-tint: var(--pl-tab-violet-tint);
-  --group-optimize-text: var(--pl-tab-amber);
-  --group-optimize-tint: var(--pl-tab-amber-tint);
-  --group-security-text: var(--pl-tab-slate);
-  --group-security-tint: var(--pl-tab-slate-tint);
-  --group-files-text: var(--pl-tab-teal);
-  --group-files-tint: var(--pl-tab-teal-tint);
+  /* ---------- Type --------------------------------------------------------- */
 
-  /* ---------- 2. Semantic: typography ------------------------------------ */
-
-  /* The platform's own UI font: tuned by the OS for every size, no download,
-     and nothing between the person and their file. */
-  --font-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-body: var(--font-display);
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
-  /* Small mono labels for keys and figures; sentence case, not caps. */
-  --label-caps: var(--weight-medium) var(--text-2xs) / 1.2 var(--font-mono);
-  --tracking-caps: 0.02em;
 
-  /* Fixed UI scale (rem, so it follows the user's browser font size).
-     The smallest step is 0.75rem = 12px; nothing renders smaller. */
-  --text-2xs: 0.75rem;   /* 12  badges                 */
-  --text-xs: 0.75rem;    /* 12  meta, captions         */
-  --text-sm: 0.875rem;   /* 14  dense UI, field help   */
-  --text-md: 1rem;       /* 16  body                   */
-  --text-lg: 1.25rem;    /* 20  lead, tile titles      */
-  --text-xl: 1.25rem;    /* 20  panel titles           */
-  --text-2xl: 1.5rem;    /* 24  section titles         */
-  --text-3xl: 2rem;      /* 32  page and panel heads  */
-  /* Display scale, above the UI scale: posters only. */
-  --text-4xl: clamp(2rem, 1.5rem + 2.2vw, 3rem);         /* 32 → 48  */
-  --text-5xl: clamp(2.375rem, 1.6rem + 3.4vw, 4rem);     /* 38 → 64  */
-  --text-6xl: clamp(2.75rem, 1.4rem + 5.6vw, 5.75rem);   /* 44 → 92  */
+  /* Four sizes, in rem so they follow the browser's font size. */
+  --text-xs: 0.75rem;   /* 12  key hints only              */
+  --text-sm: 0.875rem;  /* 14  help, details, footer       */
+  --text-md: 1rem;      /* 16  everything else             */
+  --text-lg: 1.25rem;   /* 20  section headings            */
+  --text-3xl: clamp(1.75rem, 1.55rem + 0.9vw, 2.125rem); /* 28 → 34  the page's title */
 
-  --leading-tight: 1.04;
   --leading-snug: 1.25;
-  --leading-normal: 1.55;
-  --leading-relaxed: 1.65;
-
-  /* Tracking follows size, as a type designer's tracking table would:
-     slightly open at 12px (+0.01em), neutral at body size, tighter as text
-     grows (-0.019em at 32px, -0.03em at 92px). One formula, resolved at each
-     element's own font size: 0.035rem - 0.0367em. */
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.6;
+  /* Tighter as text grows, resolved at each element's own size. */
   --tracking-optical: calc(0.035rem - 0.0367em);
-  --tracking-display: var(--tracking-optical);
-  --tracking-poster: calc(var(--tracking-optical) - 0.005em);
-  --tracking-tight: var(--tracking-optical);
-  --tracking-normal: var(--tracking-optical);
-  --tracking-wide: 0.01em;
 
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
-  --weight-bold: 700;
-  --weight-heavy: 700;
 
-  /* ---------- 2. Semantic: space, size, shape ---------------------------- */
+  /* ---------- Space, size, shape ------------------------------------------- */
 
-  /* 4px base. Names are multiples of the base: --space-4 = 16px. */
-  --space-0: 0;
-  --space-px: 1px;
+  /* Multiples of 4px: --space-4 is 16px. */
   --space-0-5: 0.125rem;
   --space-1: 0.25rem;
   --space-1-5: 0.375rem;
   --space-2: 0.5rem;
-  --space-2-5: 0.625rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-5: 1.25rem;
@@ -276,265 +85,81 @@
   --space-12: 3rem;
   --space-16: 4rem;
   --space-20: 5rem;
-  --space-24: 6rem;
-  --space-section: clamp(3rem, 2rem + 4vw, 5.5rem);
 
-  --size-control-sm: 2.25rem; /* 36 */
-  --size-control-md: 2.75rem; /* 44 */
-  --size-control-lg: 3.25rem; /* 52 */
   --size-hit: 2.75rem;        /* 44: minimum touch target */
-  --size-icon-sm: 1rem;
+  --size-control-sm: 2.25rem; /* 36: inside a segmented control */
+  --size-control-md: 2.75rem;
+  --size-control-lg: 3.25rem;
   --size-icon-md: 1.25rem;
-  --size-icon-lg: 1.5rem;
 
-  /* App shell. Header, page and footer share one container: the full width
-     less the gutters, centred only past --shell. Reading width is set on
-     text blocks with --measure, never on the page. */
+  /* The header, every page and the footer share one container. */
   --shell: 80rem;
   --gutter: clamp(1rem, 0.4rem + 2.4vw, 2.5rem);
   --measure: 70ch;
   --topbar-h: 4rem;
-  --tabbar-h: 0rem;            /* no bottom bar: sticky bars sit on the screen edge */
-  --header-h: var(--topbar-h); /* sticky offset for in-page bars */
+  /* The options beside the files, and the height both states keep from
+     64rem, so running a tool never changes the page's length. */
+  --rail-width: 22rem;
+  --workbench-height: 26rem;
 
-  /* Shape follows hierarchy: documents are square-cut, controls and cards
-     are softly rounded, badges are pills. */
-  --radius-none: 0;
-  --radius-paper: 2px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  --radius-xl: 16px;
   --radius-pill: 999px;
   --radius-round: 50%;
-
   --border-thin: 1px;
   --border-thick: 2px;
 
-  /* Elevation: flat by default. Surfaces are hairline rings; only things
-     that float above the page (menus, dialogs, toasts) cast a shadow. */
-  --shadow-ring: 0 0 0 1px var(--color-edge);
-  --shadow-xs: 0 0 0 1px var(--color-edge-strong), 0 1px 2px var(--pl-ink-a6);
-  --shadow-sheet: 0 0 0 1px var(--color-edge);
-  --shadow-stack: var(--shadow-sheet);
-  --shadow-page:
-    0 0 0 1px var(--pl-ink-a6),
-    0 1px 3px var(--pl-ink-a8),
-    0 8px 20px -10px var(--pl-ink-a20);
-  --shadow-float:
-    0 0 0 1px var(--color-edge),
-    0 4px 8px -4px var(--pl-ink-a8),
-    0 20px 44px -16px var(--pl-ink-a20);
-  --shadow-hover:
-    0 0 0 1px var(--color-edge-strong),
-    0 2px 4px var(--pl-ink-a4),
-    0 10px 24px -12px var(--pl-ink-a20);
-  --shadow-press: inset 0 1px 0 var(--color-sheen);
+  --button-height: var(--size-control-md);
+  --button-padding-x: var(--space-4);
 
-  /* Materials. Translucent layers float over content, and the bigger the
-     surface the thicker it reads: more opaque, more blur, deeper shadow.
-     - regular (--material-page, --material-surface): chrome that content
-       scrolls under, the header and the sticky run bar.
-     - thick: floating surfaces, the tools sheet and menu, the palette,
-       dialogs.
-     - dark: small heads-up surfaces over anything, the toasts.
-     Never put one translucent layer on another. People who ask for less
-     transparency or more contrast get solid surfaces instead, and with more
-     contrast an edge as well; see the end of this file. */
-  --material-page: color-mix(in srgb, var(--color-page) 80%, transparent);
-  --material-surface: color-mix(in srgb, var(--color-surface) 82%, transparent);
-  --material-blur: saturate(180%) blur(20px);
-  --material-thick: color-mix(in srgb, var(--color-surface) 88%, transparent);
-  --material-thick-blur: saturate(180%) blur(32px);
-  --material-dark: color-mix(in srgb, var(--color-inverse) 86%, transparent);
-  /* Light catching the top edge of a floating material. */
-  --material-sheen: inset 0 1px 0 var(--pl-paper-a10);
-  --material-edge: transparent;
-  --scrim-blur: blur(3px);
-
-  /* Named layers instead of ad-hoc z-index numbers. */
-  --layer-base: 0;
-  --layer-raised: 1;
   --layer-sticky: 10;
-  --layer-header: 50;
-  --layer-dropdown: 60;
-  --layer-overlay: 90;
-  --layer-modal: 100;
   --layer-toast: 110;
   --layer-skip: 200;
 
-  /* Motion. Strong custom curves: built-in CSS easings are too soft.
-     ease-out for anything entering or answering a press, ease-in-out for
-     things moving on screen, the drawer curve for sheets. Interface motion
-     stays under 300ms; only sheets and dialogs use --duration-slow. */
-  --duration-instant: 100ms;
-  --duration-fast: 160ms;
-  --duration-base: 220ms;
-  --duration-slow: 360ms;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
-  --ease-emphasized: var(--ease-out);
-  --duration-page: 160ms; /* cross-page fade; kept short because it blocks input */
+  /* Only the switch and the progress bar move. */
+  --duration-fast: 150ms;
 
-  /* Springs, generated by src/lib/spring.ts (damping ratio, response):
-     smooth 1 / 0.35 s for anything that moves, snappy 1 / 0.2 s for small
-     controls, bouncy 0.8 / 0.35 s only after a gesture carried momentum.
-     A spring has no set duration: each one's -duration is when it settles.
-     tests/unit/spring.test.ts fails if these drift from the generator. */
-  --spring-smooth: linear(0, 0.0229, 0.079, 0.1535, 0.2365, 0.3213, 0.4036, 0.4808, 0.5516, 0.6153, 0.6717, 0.7213, 0.7644, 0.8016, 0.8334, 0.8606, 0.8836, 0.9031, 0.9195, 0.9332, 0.9447, 0.9543, 0.9623, 0.969, 0.9745, 0.979, 0.9828, 0.9859, 0.9884, 0.9905, 0.9923, 0.9937, 0.9948, 0.9958, 0.9966, 0.9972, 0.9977, 0.9982, 0.9985, 0.9988, 1);
-  --spring-smooth-duration: 515ms;
-  --spring-snappy: linear(0, 0.0229, 0.0789, 0.1533, 0.2362, 0.3209, 0.4031, 0.4803, 0.5511, 0.6147, 0.6712, 0.7208, 0.7639, 0.8011, 0.833, 0.8602, 0.8833, 0.9028, 0.9192, 0.933, 0.9445, 0.9542, 0.9622, 0.9688, 0.9744, 0.9789, 0.9827, 0.9858, 0.9884, 0.9905, 0.9922, 0.9936, 0.9948, 0.9958, 0.9966, 0.9972, 0.9977, 0.9981, 0.9985, 0.9988, 1);
-  --spring-snappy-duration: 294ms;
-  --spring-bouncy: linear(0, 0.0201, 0.0717, 0.1438, 0.2277, 0.3169, 0.4064, 0.4927, 0.5734, 0.6472, 0.7131, 0.771, 0.8209, 0.8633, 0.8986, 0.9277, 0.9511, 0.9696, 0.984, 0.9948, 1.0028, 1.0083, 1.0119, 1.014, 1.015, 1.0151, 1.0146, 1.0137, 1.0126, 1.0113, 1.0099, 1.0086, 1.0073, 1.0061, 1.005, 1.004, 1.0032, 1.0025, 1.0019, 1.0014, 1);
-  --spring-bouncy-duration: 473ms;
-  --motion-move: var(--spring-smooth-duration) var(--spring-smooth);
-  --motion-snappy: var(--spring-snappy-duration) var(--spring-snappy);
-  --motion-press: var(--duration-instant) var(--ease-out);
-
-  /* Breakpoints (documentation only: CSS cannot read custom properties in
-     media queries). Use exactly these widths:
-       sm 40rem / 640px   phone → tablet
-       lg 64rem / 1024px  tablet → desktop: full navigation, the tool
-                          workbench splits into files and options */
-
-  /* ---------- 3. Component tokens ---------------------------------------- */
-
-  --button-height: var(--size-control-md);
-  --button-padding-x: var(--space-4);
-  --button-radius: var(--radius-md);
-  --button-font: var(--weight-semibold) var(--text-sm) / 1 var(--font-body);
-
-  --field-height: var(--size-control-md);
-  --field-bg: var(--color-surface);
-  --field-border: var(--color-border);
-  --field-border-focus: var(--color-focus);
-  --field-radius: var(--radius-md);
-
-  /* Tool workbench: the options rail beside the files, and the height the
-     files pane and the results keep from 64rem, so a run never changes the
-     page's length. */
-  --rail-width: 23rem;
-  --workbench-height: 60dvh;
-
-  --label-font: var(--weight-medium) var(--text-sm) / 1.3 var(--font-body);
+  /* Breakpoints: 40rem (phone to tablet) and 64rem (two panes). CSS can't
+     read custom properties in media queries, so use exactly these. */
 
   color-scheme: light;
 }
 
-/* ---------- Dark theme: remaps tier 2 only -------------------------------- */
-
 :root[data-theme="dark"] {
-  --color-page: var(--pl-night-0);
-  --color-surface: var(--pl-night-1);
-  --color-sunken: var(--pl-night-2);
-  --color-sunken-strong: var(--pl-night-3);
-  --color-inverse: var(--pl-night-text-1);
-  --color-on-inverse: var(--pl-night-0);
+  --color-page: #0a0a0a;
+  --color-surface: #111111;
+  --color-sunken: #171717;
+  --color-sunken-strong: #1f1f1f;
+  --color-inverse: #ededed;
+  --color-on-inverse: #0a0a0a;
+  --color-scrim: rgb(0 0 0 / 0.65);
 
-  --color-text: var(--pl-night-text-1);
-  --color-text-soft: var(--pl-night-text-2);
-  --color-text-muted: var(--pl-night-text-3);
-  --color-text-subtle: var(--pl-night-text-4);
+  --color-text: #ededed;
+  --color-text-soft: #cfcfcf;
+  --color-text-muted: #a3a3a3;
 
-  --color-divider: var(--pl-night-rule-1);
-  --color-border: var(--pl-night-rule-2);
-  --color-border-subtle: var(--pl-night-rule-1);
-  --color-border-strong: var(--pl-night-text-2);
-  --color-edge: var(--pl-paper-a7);
-  --color-edge-strong: var(--pl-paper-a10);
-  --color-edge-hover: rgb(255 255 255 / 0.18);
-  --color-sheen: var(--pl-ink-a8);
-  --color-shade-soft: rgb(0 0 0 / 0.4);
-  --color-shade: rgb(0 0 0 / 0.6);
+  --color-divider: #262626;
+  --color-border-subtle: #303030;
+  --color-border: #6e6e6e;
 
-  --color-chrome: var(--pl-night-1);
-  --color-chrome-raised: var(--pl-night-3);
-  --color-on-chrome: var(--pl-night-text-1);
-  --color-on-chrome-muted: var(--pl-night-text-3);
+  --color-accent: #ededed;
+  --color-accent-strong: #c4c4c4;
+  --color-on-accent: #0a0a0a;
+  --color-accent-tint: #222222;
+  --color-selection: #3a3a3a;
 
-  --color-accent: var(--pl-accent-night);
-  --color-accent-strong: var(--pl-accent-night-strong);
-  --color-accent-text: var(--pl-accent-night);
-  --color-on-accent: var(--pl-night-0);
-  --color-accent-tint: var(--pl-accent-night-tint);
-  --color-focus: var(--pl-accent-night);
-  --color-selection: var(--pl-accent-night-wash);
-  --color-highlight: var(--pl-night-3);
-  --color-link: var(--pl-night-text-1);
-
-  --color-success: var(--pl-green-night);
-  --color-success-tint: color-mix(in srgb, var(--pl-green-night) 12%, var(--pl-night-1));
-  --color-danger: var(--pl-red-night);
-  --color-on-danger: var(--pl-night-1);
-  --color-danger-tint: color-mix(in srgb, var(--pl-red-night) 10%, var(--pl-night-1));
-  --color-warning: var(--pl-amber-night);
-  --color-warning-tint: color-mix(in srgb, var(--pl-amber-night) 10%, var(--pl-night-1));
-
-  --color-desk: var(--pl-night-2);
-
-  --group-organize-text: var(--pl-tab-green-night);
-  --group-organize-tint: var(--pl-tab-green-night-tint);
-  --group-edit-text: var(--pl-tab-rust-night);
-  --group-edit-tint: var(--pl-tab-rust-night-tint);
-  --group-convert-text: var(--pl-tab-blue-night);
-  --group-convert-tint: var(--pl-tab-blue-night-tint);
-  --group-images-text: var(--pl-tab-violet-night);
-  --group-images-tint: var(--pl-tab-violet-night-tint);
-  --group-optimize-text: var(--pl-tab-amber-night);
-  --group-optimize-tint: var(--pl-tab-amber-night-tint);
-  --group-security-text: var(--pl-tab-slate-night);
-  --group-security-tint: var(--pl-tab-slate-night-tint);
-  --group-files-text: var(--pl-tab-teal-night);
-  --group-files-tint: var(--pl-tab-teal-night-tint);
-
-  --shadow-ring: 0 0 0 1px var(--color-edge);
-  --shadow-xs: 0 0 0 1px var(--color-edge-strong), 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-sheet: 0 0 0 1px var(--color-edge), 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-stack: var(--shadow-sheet);
-  --shadow-page: 0 0 0 1px var(--color-edge), 0 10px 24px -12px rgb(0 0 0 / 0.7);
-  --shadow-float: 0 0 0 1px var(--color-edge-strong), 0 24px 60px -24px rgb(0 0 0 / 0.85);
-  --material-sheen: inset 0 1px 0 var(--pl-paper-a7);
-  --shadow-hover: 0 0 0 1px var(--color-edge-hover), 0 10px 28px -14px rgb(0 0 0 / 0.8);
-  --shadow-press: inset 0 1px 0 rgb(255 255 255 / 0.5);
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-danger-tint: #281617;
+  --color-warning-tint: #281f10;
 
   color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    /* Movement stops; fades stay, so changes are still eased in rather
-       than snapping. Every transform runs on a spring token below. */
-    --duration-instant: 0ms;
-    --spring-smooth-duration: 0ms;
-    --spring-snappy-duration: 0ms;
-    --spring-bouncy-duration: 0ms;
-  }
-}
-
-/* Solid materials for people who find translucency hard to read through,
-   and a visible edge too when they have asked for more contrast. */
-@media (prefers-reduced-transparency: reduce) {
-  :root {
-    --material-page: var(--color-page);
-    --material-surface: var(--color-surface);
-    --material-thick: var(--color-surface);
-    --material-thick-blur: none;
-    --material-dark: var(--color-inverse);
-    --material-blur: none;
-    --scrim-blur: none;
-  }
-}
-@media (prefers-contrast: more) {
-  :root {
-    --material-page: var(--color-page);
-    --material-surface: var(--color-surface);
-    --material-thick: var(--color-surface);
-    --material-thick-blur: none;
-    --material-dark: var(--color-inverse);
-    --material-blur: none;
-    --material-edge: var(--color-border-strong);
-    --scrim-blur: none;
+    --duration-fast: 0ms;
   }
 }

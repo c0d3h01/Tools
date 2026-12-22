@@ -4,112 +4,38 @@ import { TOOLS } from "~/catalog/tools";
 import { SITE } from "~/lib/site";
 
 const deviceCount = TOOLS.filter((t) => t.runtime === "device").length;
-const stack = [
-  ["Engine", "Tools' own Rust core compiled to WebAssembly, plus PDF.js, pdf-lib and qpdf"],
-  ["Interface", "Astro and Svelte, in your system's own font"],
-  ["Hosting", "Cloudflare: static files, plus one Worker for web capture"],
-];
 ---
 <Base title="About Tools" description="Why Tools exists, how it works, and who builds it.">
-  <article class="page about-page">
-    <header>
-      <h1 class="page-title">About</h1>
-      <p class="lede">Most online PDF tools ask you to upload a contract, a medical letter or a tax return to someone else's server. Tools works the other way round: it sends the software to your browser, and your document never leaves your device.</p>
-    </header>
+  <article class="page about">
+    <div class="prose">
+      <h1 class="page-title">About Tools</h1>
+      <p class="lede">Most online PDF tools ask you to upload a contract, a medical letter or a tax return to someone else's server. Tools sends the software to your browser instead, so your document stays on your device.</p>
 
-    <section aria-labelledby="how-title">
-      <h2 id="how-title">How it works</h2>
+      <h2>How it works</h2>
       <p>When you open a tool, your browser downloads Tools' engine, the same way it downloads any web page. When you choose a file, it's read into the tab's memory and processed there. The result is handed back to you as a download.</p>
-      <p>{deviceCount} of the {TOOLS.length} tools work this way from start to finish. The rest are clearly labelled. Web capture sends a public web address so Cloudflare can render that page.</p>
+      <p>{deviceCount} of the {TOOLS.length} tools always work this way. HTML to PDF can also send a web address, or an HTML file if you ask it to, for Cloudflare to turn into a PDF.</p>
       <p><a href="/privacy/">Read the privacy policy</a> or <a href="/security/">how we approach security</a>.</p>
-    </section>
 
-    <section aria-labelledby="principles-title">
-      <h2 id="principles-title">What it stands for</h2>
+      <h2>What it stands for</h2>
       <ul>
-        <li><strong>Private.</strong> There's no upload step to secure, because there's no upload.</li>
+        <li><strong>Private.</strong> Your files are processed in your browser. There's no account and no tracking.</li>
         <li><strong>Open.</strong> Every line is public under the Apache 2.0 licence.</li>
-        <li><strong>Free.</strong> No account, no watermark, no size paywall, no trial. Sponsors fund the running costs.</li>
+        <li><strong>Free.</strong> No watermark, no trial and no paid tier. Sponsors fund the running costs.</li>
         <li><strong>Accessible.</strong> Built towards WCAG 2.2 AA; every control works with a keyboard, on a phone as well as a desktop.</li>
       </ul>
-    </section>
 
-    <section aria-labelledby="built-title">
-      <h2 id="built-title">Who builds it</h2>
+      <h2>Who builds it</h2>
       <p>Tools was started by <a href="https://github.com/c0d3h01" rel="noopener">Harshal Sawant</a> and is developed in the open. It isn't owned by a company, and it doesn't sell data, show ads or track you. Anyone can help: <a href={SITE.newIssue} rel="noopener">report a bug</a>, <a href={SITE.discussions} rel="noopener">suggest a tool</a> or <a href="/sponsor/">sponsor the work</a>.</p>
-      <dl class="about-stack">
-        {stack.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
-      </dl>
-    </section>
+      <p>It runs on a Rust core compiled to WebAssembly, with PDF.js, pdf-lib and qpdf, and is hosted on Cloudflare.</p>
 
-    <section aria-labelledby="contact-title">
-      <h2 id="contact-title">Get in touch</h2>
+      <h2>Get in touch</h2>
       <p>For anything sensitive, such as a security or privacy problem, send a <a href={SITE.securityReport} rel="noopener">private report</a>. Only the maintainers can read it.</p>
-    </section>
+    </div>
   </article>
 </Base>
 
 <style>
-  /* The introduction runs across the page; from 64rem the four sections
-     sit two by two, each under a hairline. */
-  .about-page {
-    display: grid;
-    gap: var(--space-10);
-    padding-block: var(--space-12) var(--space-20);
-  }
-  .about-page > header {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .about-page > section {
-    padding-top: var(--space-6);
-    border-top: var(--border-thin) solid var(--color-divider);
-  }
-  @media (min-width: 64rem) {
-    .about-page {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-12);
-    }
-    .about-page > header {
-      grid-column: 1 / -1;
-    }
-  }
-  .about-page h2 {
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-xl);
-  }
-  .about-page p,
-  .about-page li {
-    max-width: var(--measure);
-    color: var(--color-text-soft);
-  }
-  .about-page p {
-    margin: 0 0 var(--space-3);
-  }
-  .about-page ul {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding-left: var(--space-5);
-  }
-  .about-page strong {
-    color: var(--color-text);
-  }
-  .about-stack {
-    display: grid;
-    margin: var(--space-4) 0 0;
-  }
-  .about-stack > div {
-    display: grid;
-    grid-template-columns: 7rem 1fr;
-    gap: var(--space-4);
-    padding-block: var(--space-2-5);
-    border-bottom: var(--border-thin) solid var(--color-divider);
-  }
-  .about-stack dt {
-    color: var(--color-text-muted);
-  }
-  .about-stack dd {
-    margin: 0;
+  .about {
+    padding-top: var(--space-8);
   }
 </style>

@@ -5,7 +5,6 @@
   import Field from "./Field.svelte";
   import FormFiller, { type FormField } from "./FormFiller.svelte";
   import Icon from "./Icon.svelte";
-  import ToolMark from "./ToolMark.svelte";
   import Modal from "./Modal.svelte";
   import Results from "./Results.svelte";
   import Toaster from "./Toaster.svelte";
@@ -46,6 +45,8 @@
   const content = $derived(visible.filter((f) => !f.advanced && f.type === "textarea"));
   const basic = $derived(visible.filter((f) => !f.advanced && f.type !== "textarea"));
   const advanced = $derived(visible.filter((f) => f.advanced));
+  // The one tool that can send a file says when; every other never does.
+  const privacy = $derived(tool.runtime === "device" ? "Nothing is uploaded." : "An HTML file stays on this device unless you turn on Chrome rendering.");
   const needsFiles = $derived(!tool.allowNoInput);
   const ready = $derived(
     (!needsFiles || files.length >= tool.minFiles) &&
@@ -204,7 +205,7 @@
                 multiple={tool.multiple}
                 compact={files.length > 0}
                 label={files.length ? "Add more" : tool.multiple ? "Choose files" : "Choose a file"}
-                hint={tool.multiple ? `Up to ${tool.maxFiles} files${tool.minFiles > 1 ? "; use the arrows to set the order" : ""}. Nothing is uploaded.` : "Processed on this device. Nothing is uploaded."}
+                hint={tool.multiple ? `Up to ${tool.maxFiles} files. ${privacy}` : privacy}
                 {onfiles}
               />
             {/if}
@@ -233,7 +234,7 @@
 
             {#if advanced.length}
               <div class="stack" style="--stack-gap: var(--space-4)">
-                <button class="btn btn--quiet btn--sm advanced-toggle" type="button" aria-expanded={showAdvanced} onclick={() => (showAdvanced = !showAdvanced)}>
+                <button class="btn btn--quiet advanced-toggle" type="button" aria-expanded={showAdvanced} onclick={() => (showAdvanced = !showAdvanced)}>
                   <Icon name="chevron" size={16} /> {showAdvanced ? "Fewer options" : `More options (${advanced.length})`}
                 </button>
                 {#if showAdvanced}
@@ -261,12 +262,12 @@
             <div class={["progress", progress?.value === undefined && "progress--indeterminate"]} role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress?.value !== undefined ? Math.round(progress.value * 100) : undefined}>
               <div class="progress__bar" style:width={progress?.value !== undefined ? `${Math.max(2, progress.value * 100)}%` : undefined}></div>
             </div>
-            <button class="btn btn--ghost btn--sm" type="button" onclick={() => controller?.abort()}>Cancel</button>
+            <button class="btn btn--ghost" type="button" onclick={() => controller?.abort()}>Cancel</button>
           </div>
         {:else}
           <div class="actions">
             <button class="btn btn--primary btn--lg actions__run" type="submit" disabled={!ready}>
-              <ToolMark id={tool.id} size={20} /> {tool.name}
+              {tool.name}
             </button>
             {#if !ready && needsFiles && files.length < tool.minFiles}
               <span class="actions__hint">{tool.minFiles > 1 ? `Add at least ${tool.minFiles} files to continue.` : "Choose a file to continue."}</span>
@@ -286,7 +287,7 @@
       <!-- svelte-ignore a11y_autofocus -->
       <input class="input" id="pdf-password" type="password" autocomplete="off" autofocus bind:value={passwordDraft} />
     </div>
-    <div class="actions">
+    <div class="password-actions">
       <button class="btn btn--primary" type="submit" disabled={!passwordDraft}>Unlock and continue</button>
       <button class="btn btn--quiet" type="button" onclick={() => (askPassword = false)}>Cancel</button>
     </div>
@@ -297,8 +298,8 @@
 
 <style>
   /* One column on phones and tablets: files, then options, then the run
-     button. From 64rem the files take the width and the options sit in a
-     rail beside them, with the run button always in view. */
+     button. From 64rem the files take the width and the options sit beside
+     them, with the run button always in view. */
   .runner__form {
     display: flex;
     flex-direction: column;
@@ -322,8 +323,8 @@
     gap: var(--space-2) var(--space-4);
   }
   .actions__hint {
-    font-size: var(--text-sm);
     color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
   /* The rail's parts join the form's column below 64rem, so the phone run
      bar can stick for the whole length of the form. */
@@ -334,29 +335,22 @@
     .runner__form {
       display: grid;
       grid-template-columns: minmax(0, 1fr) var(--rail-width);
-      gap: var(--space-8);
-    }
-    .runner__main {
+      gap: var(--space-10);
       min-height: var(--workbench-height);
     }
-    /* Until files arrive the drop area grows to fill the pane, its
-       contents centred. */
-    .runner__files:has(> :global(.dropzone:not(.dropzone--compact))) {
-      flex: 1;
-    }
+    /* Until files arrive the drop area fills the pane. */
+    .runner__files:has(> :global(.dropzone:not(.dropzone--compact))),
     .runner__files > :global(.dropzone:not(.dropzone--compact)) {
       flex: 1;
     }
     .runner__rail {
       position: sticky;
-      top: calc(var(--topbar-h) + var(--space-4));
+      top: var(--space-6);
       align-self: start;
       display: flex;
       flex-direction: column;
-      gap: var(--space-5);
-      max-height: calc(100dvh - var(--topbar-h) - var(--space-8));
-      padding-left: var(--space-6);
-      border-left: var(--border-thin) solid var(--color-divider);
+      gap: var(--space-6);
+      max-height: calc(100dvh - 2 * var(--space-6));
     }
     /* The rail is one field wide: a segmented row or a select needs it. */
     .runner__options :global(.fields > .field) {
@@ -367,7 +361,6 @@
     .runner__options {
       min-height: 0;
       overflow-y: auto;
-      overscroll-behavior: contain;
       margin: calc(-1 * var(--space-1));
       padding: var(--space-1);
     }
@@ -375,82 +368,44 @@
       flex-direction: column;
       align-items: stretch;
     }
-    .actions__hint {
-      text-align: center;
-    }
   }
-  /* On phones the main action rides at the bottom of the screen, always in reach. */
+  /* On phones the run button stays at the bottom of the screen, in reach. */
   @media (max-width: 39.99rem) {
     .actions {
       position: sticky;
-      bottom: calc(var(--tabbar-h) + var(--space-5) + env(safe-area-inset-bottom));
+      bottom: 0;
       z-index: var(--layer-sticky);
-      padding: var(--space-2);
-      border-radius: var(--radius-lg);
-      background: var(--material-surface);
-      backdrop-filter: var(--material-blur);
-      box-shadow: 0 0 0 var(--border-thin) var(--material-edge);
+      margin-inline: calc(-1 * var(--gutter));
+      padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
+      background: var(--color-page);
     }
     .actions__run {
       flex: 1 1 100%;
     }
-    .actions__hint {
-      width: 100%;
-      text-align: center;
-    }
+  }
+  .password-actions {
+    display: flex;
+    gap: var(--space-2);
   }
   .running {
     display: grid;
     gap: var(--space-3);
-    padding: var(--space-4);
-    border-radius: var(--radius-md);
-    background: var(--color-sunken);
-  }
-  /* The run button and the progress row take turns in the same spot, so
-     they fade in place rather than move. */
-  .running,
-  .actions {
-    transition: opacity var(--duration-fast) var(--ease-out);
-    @starting-style {
-      opacity: 0;
-    }
-  }
-  /* Extra options drop in under the toggle that revealed them. Collapsing
-     is instant: the person has already moved on. */
-  .fields--more {
-    transition:
-      opacity var(--duration-fast) var(--ease-out),
-      transform var(--motion-snappy);
-    @starting-style {
-      opacity: 0;
-      transform: translateY(-4px);
-    }
   }
   .running__row {
     display: flex;
     justify-content: space-between;
     gap: var(--space-3);
-    font-weight: var(--weight-semibold);
   }
   .running .btn {
     justify-self: start;
   }
   .advanced-toggle {
-    justify-self: start;
-    /* Optical alignment: the chevron lines up with the field labels above, not the button's padding box. */
-    margin-inline-start: calc(-1 * var(--button-padding-x));
-    color: var(--color-text-soft);
+    margin-inline-start: calc(-1 * var(--button-padding-x)); /* lines up with the field labels */
   }
   .advanced-toggle :global(.icon) {
     transform: rotate(90deg);
-    transition: transform var(--motion-snappy);
   }
   .advanced-toggle[aria-expanded="true"] :global(.icon) {
     transform: rotate(-90deg);
-  }
-  .notice {
-    display: flex;
-    gap: var(--space-2);
-    align-items: flex-start;
   }
 </style>
