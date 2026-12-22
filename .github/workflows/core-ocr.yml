@@ -26,10 +26,8 @@ jobs:
         working-directory: core
     steps:
       - uses: actions/checkout@v4
-      - name: Rust 1.97.0
-        run: |
-          rustup toolchain install 1.97.0 --profile minimal
-          rustup default 1.97.0
+      - name: Rust, as pinned in core/rust-toolchain.toml
+        run: rustup toolchain install
       - name: Fetch language files
         run: |
           mkdir -p "$RUNNER_TEMP/npm" "$RUNNER_TEMP/tessdata"
