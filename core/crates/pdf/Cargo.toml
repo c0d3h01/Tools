@@ -1,0 +1,20 @@
+[package]
+name = "tools-pdf"
+description = "Tools: pdf, written from scratch with no outside crates."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+tools-flate = { path = "../flate" }
+tools-crypto = { path = "../crypto" }
+tools-font = { path = "../font" }
+tools-tiff = { path = "../tiff" }
+tools-png = { path = "../png" }
+tools-jpeg = { path = "../jpeg" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"

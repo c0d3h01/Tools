@@ -1,0 +1,311 @@
+import type { Field, Group, GroupId, Option, Tool } from "./types";
+
+/*
+ * The tool catalog: the single source of truth for pages, forms,
+ * search and the engine registry. Every field key here is read by the tool
+ * implementation of the same id in src/engine/tools.
+ */
+
+export const GROUPS: Group[] = [
+  { id: "organize", name: "Organize", label: "Arrange pages", blurb: "Combine, split, reorder and turn pages." },
+  { id: "edit", name: "Edit", label: "Write on pages", blurb: "Number, stamp, fill forms and set details." },
+  { id: "convert", name: "Convert", label: "Change the format", blurb: "Move between PDF, Office, images and the web." },
+  { id: "images", name: "Images", label: "Fix your photos", blurb: "Shrink, resize, crop, turn and clean pictures." },
+  { id: "optimize", name: "Optimize", label: "Make files better", blurb: "Smaller files, repaired files, searchable scans." },
+  { id: "security", name: "Secure", label: "Keep things private", blurb: "Lock, unlock, black out and compare." },
+  { id: "files", name: "Files & data", label: "Work with any file", blurb: "Checksums, ZIP, Base64, JSON, CSV and QR codes." },
+  { id: "ai", name: "Read & ask", label: "Understand the content", blurb: "Summaries, translation and answers with page citations." },
+];
+
+export const GROUP_MAP = Object.fromEntries(GROUPS.map((g) => [g.id, g])) as Record<GroupId, Group>;
+
+const PDF_ACCEPT = ".pdf,application/pdf";
+const IMAGE_ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.tif,.tiff,.bmp,.avif,image/*";
+const WORD_ACCEPT = ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const SLIDE_ACCEPT = ".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const SHEET_ACCEPT = ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
+const HTML_ACCEPT = ".html,.htm,text/html";
+
+const password: Field = {
+  key: "password",
+  label: "Document password",
+  type: "password",
+  placeholder: "Only if the PDF is locked",
+  help: "Used on this device to open an encrypted file. It is never sent anywhere.",
+  advanced: true,
+  width: "half",
+};
+
+const pages = (help = "All pages unless you narrow the range.", extra: Partial<Field> = {}): Field =>
+  ({ key: "pages", label: "Pages", type: "pages", placeholder: "All pages", help, width: "full", ...extra }) as Field;
+
+const POSITIONS: Option<string>[] = [
+  { value: "tl", label: "Top left" },
+  { value: "tc", label: "Top center" },
+  { value: "tr", label: "Top right" },
+  { value: "l", label: "Middle left" },
+  { value: "c", label: "Center" },
+  { value: "r", label: "Middle right" },
+  { value: "bl", label: "Bottom left" },
+  { value: "bc", label: "Bottom center" },
+  { value: "br", label: "Bottom right" },
+];
+
+const FONTS: Option<string>[] = [
+  { value: "Helvetica", label: "Helvetica" },
+  { value: "Times-Roman", label: "Times" },
+  { value: "Courier", label: "Courier" },
+];
+
+const PAPER: Option<string>[] = [
+  { value: "A4P", label: "A4 portrait" },
+  { value: "A4L", label: "A4 landscape" },
+  { value: "LetterP", label: "Letter portrait" },
+  { value: "LetterL", label: "Letter landscape" },
+  { value: "LegalP", label: "Legal portrait" },
+  { value: "A3P", label: "A3 portrait" },
+  { value: "A3L", label: "A3 landscape" },
+];
+
+const IMAGE_PAGE_SIZES: Option<string>[] = [
+  { value: "fit", label: "Fit to image" },
+  { value: "a4", label: "A4" },
+  { value: "letter", label: "Letter" },
+  { value: "a3", label: "A3" },
+];
+
+const ORIENTATIONS: Option<string>[] = [
+  { value: "auto", label: "Auto" },
+  { value: "portrait", label: "Portrait" },
+  { value: "landscape", label: "Landscape" },
+];
+
+const DOC_PAPER: Option<string>[] = [
+  { value: "a4", label: "A4" },
+  { value: "letter", label: "Letter" },
+  { value: "legal", label: "Legal" },
+  { value: "a3", label: "A3" },
+  { value: "a5", label: "A5" },
+];
+
+const LANGUAGES: Option<string>[] = [
+  { value: "auto", label: "Detect automatically" },
+  { value: "en", label: "English" },
+  { value: "es", label: "Spanish" },
+  { value: "fr", label: "French" },
+  { value: "de", label: "German" },
+  { value: "pt", label: "Portuguese" },
+  { value: "it", label: "Italian" },
+  { value: "nl", label: "Dutch" },
+  { value: "hi", label: "Hindi" },
+  { value: "mr", label: "Marathi" },
+  { value: "ja", label: "Japanese" },
+  { value: "ko", label: "Korean" },
+  { value: "zh", label: "Chinese" },
+  { value: "ar", label: "Arabic" },
+  { value: "ru", label: "Russian" },
+  { value: "tr", label: "Turkish" },
+];
+
+/** Tesseract language codes, mirrored from LANGUAGES. */
+const OCR_LANGUAGES: Option<string>[] = [
+  { value: "eng", label: "English" },
+  { value: "spa", label: "Spanish" },
+  { value: "fra", label: "French" },
+  { value: "deu", label: "German" },
+  { value: "por", label: "Portuguese" },
+  { value: "ita", label: "Italian" },
+  { value: "nld", label: "Dutch" },
+  { value: "hin", label: "Hindi" },
+  { value: "mar", label: "Marathi" },
+  { value: "jpn", label: "Japanese" },
+  { value: "kor", label: "Korean" },
+  { value: "chi_sim", label: "Chinese (Simplified)" },
+  { value: "ara", label: "Arabic" },
+  { value: "rus", label: "Russian" },
+  { value: "tur", label: "Turkish" },
+  { value: "eng+hin", label: "English + Hindi" },
+  { value: "eng+mar", label: "English + Marathi" },
+];
+
+const TARGET_LANGUAGES = LANGUAGES.filter((l) => l.value !== "auto");
+
+function tool(config: Omit<Tool, "multiple" | "minFiles" | "maxFiles" | "allowNoInput" | "fields" | "keywords" | "outputs" | "runtime"> & Partial<Tool>): Tool {
+  return {
+    multiple: false,
+    minFiles: 1,
+    maxFiles: 1,
+    allowNoInput: false,
+    fields: [],
+    keywords: [],
+    outputs: [],
+    runtime: "device",
+    ...config,
+  };
+}
+
+export const TOOLS: Tool[] = [
+  /* ------------------------------------------------------------ Organize */
+  tool({
+    id: "merge",
+    name: "Merge PDF",
+    short: "Merge",
+    group: "organize",
+    icon: "merge",
+    tagline: "Combine documents without losing a page.",
+    description:
+      "Drop two or more PDFs in the order you want them. It stitches them into one clean document and adds a bookmark for each source file.",
+    how: "Pages are copied object-for-object with pdf-lib, so text stays selectable and nothing is re-rendered.",
+    accept: PDF_ACCEPT,
+    multiple: true,
+    minFiles: 2,
+    maxFiles: 50,
+    popular: true,
+    keywords: ["combine", "join", "append", "concatenate"],
+    fields: [
+      { key: "addBookmarks", label: "Add file bookmarks", type: "toggle", default: true, help: "Create a navigable bookmark for each source document." },
+      password,
+    ],
+    outputs: ["One merged PDF"],
+    tips: ["Use the arrows next to each file to set the order."],
+  }),
+  tool({
+    id: "split",
+    name: "Split PDF",
+    short: "Split",
+    group: "organize",
+    icon: "split",
+    tagline: "One document in, exactly the parts you need out.",
+    description:
+      "Break a PDF into ranges, single pages, fixed-size chunks, or top-level bookmarks. Multi-part results arrive with a ZIP for one-click download.",
+    how: "Each part is a new document built from copied pages; the original is untouched.",
+    accept: PDF_ACCEPT,
+    popular: true,
+    keywords: ["separate", "divide", "extract", "chunks", "ranges"],
+    fields: [
+      {
+        key: "mode",
+        label: "Split by",
+        type: "segment",
+        default: "ranges",
+        options: [
+          { value: "ranges", label: "Page ranges" },
+          { value: "each", label: "Every page" },
+          { value: "every", label: "Every N pages" },
+          { value: "bookmarks", label: "Bookmarks" },
+        ],
+      },
+      {
+        key: "ranges",
+        label: "Ranges",
+        type: "text",
+        default: "1-2, 3",
+        placeholder: "1-3, 5, 8-10",
+        help: "Comma-separated pages or ranges. Each range becomes a file.",
+        when: { key: "mode", equals: "ranges" },
+        required: true,
+      },
+      { key: "every", label: "Pages per file", type: "number", default: 2, min: 1, max: 500, when: { key: "mode", equals: "every" } },
+      password,
+    ],
+    outputs: ["Separate PDFs", "ZIP archive when there is more than one part"],
+  }),
+  tool({
+    id: "remove-pages",
+    name: "Remove pages",
+    short: "Remove",
+    group: "organize",
+    icon: "remove",
+    tagline: "Take out what does not belong.",
+    description: "Name the pages to delete and it rebuilds the document around them. Everything else stays exactly where it was.",
+    how: "The remaining pages are copied into a fresh document, which also drops resources only the deleted pages used.",
+    accept: PDF_ACCEPT,
+    keywords: ["delete", "drop", "pages", "trim"],
+    fields: [pages("Pages to delete. Use commas for lists and dashes for ranges.", { required: true, placeholder: "e.g. 2, 5-7" }), password],
+    outputs: ["Edited PDF"],
+  }),
+  tool({
+    id: "extract-pages",
+    name: "Extract pages",
+    short: "Extract",
+    group: "organize",
+    icon: "extract",
+    tagline: "Pull out the pages worth keeping.",
+    description: "Choose pages and receive a new PDF containing only those pages, in the order you list them.",
+    how: "Pages are copied in the order you type, so â€œ5, 1-3â€ puts page 5 first.",
+    accept: PDF_ACCEPT,
+    keywords: ["pull", "select", "subset", "copy pages"],
+    fields: [pages("Pages to keep, in order. Leave empty to copy everything.", { required: true, placeholder: "e.g. 1-3, 8" }), password],
+    outputs: ["New PDF with the selected pages"],
+  }),
+  tool({
+    id: "rotate",
+    name: "Rotate PDF",
+    short: "Rotate",
+    group: "organize",
+    icon: "rotate",
+    tagline: "Turn sideways scans the right way up.",
+    description: "Rotate every page or just the ones that need it. Choose 90, 180 or 270 degrees clockwise.",
+    how: "Only the page's /Rotate entry changes, so rotation is lossless and instant.",
+    accept: PDF_ACCEPT,
+    keywords: ["turn", "orientation", "landscape", "portrait", "sideways"],
+    fields: [
+     Ô  Ş–w>   í  øˆ>%  ÿÏ  #DD=Y  ş  wà>®  ÿª  Î? Ş  ¤9 >7   ‡  ¥=ª>   ëÏ? p  f‚„>  ı¿  ¯‘> ıã  Ïs?c  ÿŒ	  –o> ê  Ék>  şz  ”%??  ıG  ÕU)?ç  “   ”Bth³u³ÚÚ¤ßİİÚn•ØBŸpèöÂ7Ì†BËóó·îòrVdzÔ[knºS §VŠºlñ¯b}©JBã¹®.4H±5ø÷^œã£ûo“„SâùşíGRÂè¥UÈhhÛµ“Êò:|WO"Ó¶¿æCæ-ËoxÔ³‰–*æTÍrLõØ!TúÜ®Û=‰Rß´ÿ}m¾,Á`ßÔMƒşÊ¡iÂÁ?„¥I’>Â¿hÜŞ«b2RƒY8¸×ÅÙÃ$pŒ“`™U÷Îœ¦5 ÂK¤ë€Ü^%èŞçµ}uY†`Âyä7cSj%ò1¿l7@M®H6 ˜Bg‚Ç™`¿½·>;‰¬ö&28^p­kz¶×¾ærá8ÖârMGİ[vvâm,¬iã"c>ñdq‰P²
+‚æèêâš}Ğ÷ÅÛ_œE¯I¦=ğIÖ€¶U#–ZÙ0r¿uÉ@àÓŞöÀÈ=ycwkyHCß&õİzkwZN˜qY3LQÁxÄ5¦Æ5Ÿ–É¤·’ÙG½Ëh_e[¹&=¾J¸CW>†ûõÌU§¨l]>Wô.é3İ­!ñinû¡®êê«ÃÜõ	BwÚÿ’¼¼>ĞN•ıÀª\Ók™°Ã™€‘—¼fÕPşŒ®ãQ€7¿örÉíFfmOºNxrlì‚¤Ã¥h‚|« G¸v»•if«¦ÛÈÕbŒâ%µ½_¶"^gWú™–_†¤F·*³;±; º.“´/lèIÚPGÖ{®=Ÿˆ@Z7àˆc`N|NsŞ>6—Ö@t»½€V*BtLİMÓ  0S›CHîå¿ß¬*ê¸9È{¥9Ö[ı‰ê¿®³ÁÜhiOìİİzM4ø4ë]¬^      d  ÿc  ôî= ƒ  = 7  ª¶Ü=U  Î  ÅúB>§  ÿÚ  H‹Æ> ÿn  ø€?  ‘
+  ä%n>	 Š  ÆcŠ>°  °  3,>i    ÷'ı>Ÿ  M  ²^§=  Æ  lßl? ıC  V§U?`  ÿ‰      P  ıv  è*³=&  ¿  úF>  Í  Ä’^>4  ş  )^M>O   .  Lë>,  ÿÙ  äÍK=  ı¢
+  )‘?¶  ÿC  è?   ÿ&  j5ú<  Õ	  GÅ>æ     ÿ† =3  ı  Ù¬> ÿ
+  Á>Ğ  Ô  ŠŠo>œ  ÿ¶	  E}ô= á  ÷í?2  ş  ¿Qn?ˆ  ÿâ  p±[=     ¤}b?4  ık  51b?Ã  -  k{?/  ıâ  8G9? <  ßhô=€  şó  ğã‹>H     º?M  ­  ;§>ÿ  ÿŞ  É;•=Ã  0  > …>J  ıî  Ê¬==Š   U  ·ç=,     Àxò9# şs  ÒK½´   $  jŒõ½ –  “ÎM¼g  şª  ŠR/¼í    ª=}¾ü    :Û	¾a  Ñ  À¿J  0  èóx½«  şn  ßS€¾ ¼   
+ÿ¿K  ƒ  ù>²¾Â  ı      ]  ÿh   À"+=·  	  'T4>†   Å  '–Q>®  ı‹  £<*    ›î>+ N      0   ‰
+  \2€=µ   N  ˆz3=  ü  <í>  0  À›
+>y  ı—  J%?>     pİÿ>F  î  ^s<-  ı1  ?7Ì>  ÿl  P•&?  O  ¥lB?(  z  g?m  ˆ   ÕÜE>>  4  b[S?
+ S
+  ©8? ş9  Ó”>%  ç  Ğİ„>  ‡  Xõr?w  ÿ  A”ÿ=z  x  xÖU?Ñ   á  %ã?  ÿ  ªêŞ=É   @   J3'?‚  V  Šë?Î  ë  Va?Ó  
+  Làh>L  V  oB> ğ  ó¾>Q  E  	ëu>   ‹  §>N  şú       ÿª  û×Z=˜  „  ?QÅ=Ñ  Ø  ñ>Ì  ÿ]
+  ÃØŸ>p   š  +0´>& ÿe  	N‰>K  ık      ô  ÿ  ÃÈ‹=¨    ²í;>ú  ÿ2  –iV>  ı  ı¶Œ>•  X  
+à§>P   3  Òã:>=  Å  …E?ü   :  9Òu>‰     >¢  ıv  ë»'?ß  ÿ’  5|?á  )  Æ§Ë>  ˜  ;Œ?i  ÿ#  ÔgN?  ‡  Ô>Ê>b  4  ôÄ¯=§  6  Ğ’%?O  şü  {.> ÿS  ÒÕ??n  ÿ4  ñÜ>Ã   ´  Úœ,=
+ !  8p´>  ı2  æT9?Œ  ı‡  2ğ>™  )   †x0=ª    ‹g>{  ÿİ  Æ¬.>ø  ı  tÛß=‹      ”©=+ ş“  â$½;ß     F¡=Î  h  6í¼  ¥
+  kò½Ê  	  FL#¾   ı-  Ï)x¾ +  Â:9¾N  
+  ¹E¾  ş¼  úÁ	¿¶  ÿõ  H+Ä¾
+  è  ±é¯¾£  p  \¸•½Q   Ö  -ı¹¾o  İ  ‰º¾ ÿ;	  ¢P6¿   Ô{ÔWªÈä²‘ğ›t{_^ß        I  ¥
+=3   Ñ  :ü=[  Ó  s>¬  @  oÂ=>á   æ  ó,>£  ,  ,‹>¹  ÿ²	  3:ï>†  º  úê>œ  şÒ  rc×>ü  ıÂ
+  `89?  ş  p%?* ÿ¸  ğVè>{  ÿš  º•ª>¸  ×  oë>  ‡  MIà=ª    xì>u  5	  3?†  şK  ÄL?†  +  ÿaê>X  ÿ°  jÚ>  ÿ×  °a>r  ÿ¦  '?ù  ÿ  ã=–>¨  ø  ¶¡>   ş›  Ş? ÿî  V€8>	     "ğ«>°   !  ÉÎ=ù  ÿ  Ç†¿<Ñ   j  æ¡³< f  LğÕ<<  0  ¦RÄ¼z  ş©	  îs½™  ıá  Õ¼Í  ù   ³¾ã    ²¢æ½ü  à  #±„¾}  ÿû  s+®¾£  á
+  H"/¿	 ï  »yÁ¾‘  ÿà  …ø¼ì  ı  NÄ¿Æ  ı   ğ	’½²  ÿ   W ¿  [  ÃaÛ¾   ¸  Ë´¿Š    ¸Iú¾İ  PP®eç´'¿Ì]”ÏÇ<ªŒÅÊì•lqf­?Zÿ2Êm|ÿ=^á¬Ë[´†˜h}t "ˆ‰6EÇ÷6;ÍXÑÀ1œE0šwéÛO*~¢Où:ngÙ¬ì9Pz¶Åº‘iqÄÑâó±D…ö2´ÄÚùäªªêt¬¸:Í]Æ o×]Ğ'cÓƒ,ùÙW.òı«j<åºxÏ—òCµÇÌ$âİÃ…cmğ•Ï ¬ ô2ËÍ*C ¨*Rİ(Î`ì•}Ê¤‹‘Îú%×UÏİNdúÂÂQsöC¡¡E`ê_³6._¯ÑQGIì…ÌÅ°ˆªÙÃç²W6aës0‚÷¯V$4Ó¥¤Š°—7qÖó¸mƒMÇ‰ÇåGÁ  eS??y  şĞ  íÙ-?Û  şt  	kH?i  æ  và? ÿ  nÆ?¥  ]	  ³C>ˆ  v  Á¼n?0  ş+  ßU?    š ?C  ş®  ³=?~  ‘  9àºN      &  ÿ¶  ³iÇ<|  ÿŠ  dNF>1  ıè  /> şt  ª²‘;   i  "¡×>Ê  ÿÿ  ²=?  V  —ß;×  v  "óŸ> şá  §I—>¿  ıv  ñhµ>÷    8?^  ı÷   ‘>  e¨L€cĞ“89âÓ«)cØL§TËfAmwL–œf	R·ç¯À;›®cÈé@ËÌ‘÷¸µÀ|¥:L!VĞ©ÿ´ö˜s®¼İ_’0eş‹$”dvôvF,õUì?™?£æeº#ÇßWó+fË #,l’¼íÁŒµ‚t]ÊFƒ$İ×íš;2Åş^‹;Á€ÓL1®ÖŸ£h\r=âÍSÙzOVë@`’7Å°´Xà)¼MèÎÃ&é‹>0’T^ƒó¢•´{”î8VÎÂÜšt~í~Û|³1Xi€sèä’M!@èî²aTöd@ŠÏ;Â¢¡—R5=rbBÁtÃÕguvQ  ı°  ¶Ÿ<(  *  q^>–  şò  .      ,   ³GŠ=w    Ú>ñ    ²úW<s  şt  ?Wg>×  p  ¤#>ÿ  ÿã
+  û†=   ÿ^  ĞN9> a  Ñw×>à  ó  $0)? ı  X½¦>®  C	  p>     |ú9?* ÿ  š#1?™  F  ú¨Ğ><  ıp  ¾JQ=&  Œ  )óœ>æ  ÿG	  Í+?³   ì
+  ®æ> –  ëÿ>Æ  s  C> ÿ–  0rP?  {      Â  )  ®¢—=  â  0š=]    RØ£<	 ş  ãß›>ó  ı1?;  şL  ì"?*     =2?>Y   <  ¤˜$>©  ş  ±šé>  ™  (™O>§  ş‹  Ém]?	 ş.  ³ê>2  ş¨  Šd¤>    yN>  ÿ¼  r©>î    ~›>#  -  *m´>¾  u  Ue>y    ‡E>  K  ÂòE=  ÿ  fP>)  S  ‚¦=% 
+Á§4‘äÓh$`9w–/á¾ÎÂìq«ÉòpÂ=ı[!˜k,/©ËhŠ÷æ§ê*I3);1¯ñÆ=É$7–í:@GaÉfĞµãÕÙóò`üùBµ:®ê fœX§!0Wp‰ádRÇ#™N"W>{·ÕÉaÜğC@‡âÓVIˆzÇòW>ö”¡ÀÃÌ…ÈA*\YöOç$‡ÍR?ùqiÂşMø!]UÌzÜøólŒ‡£õr‹e­.
+:¸—ó!+?ãê{ææŸø·çSföjì5ó—Æ“©!ŠÏx†Æ{(ëâ„3ÓÌ³@Í(ÎO‘\Ìh,“í¥ø½Ğ  ıï
+  C
+†½  ı$  Œ¾ ıÑ  3_4¾  ş‡  ¥ú¿  c      1   ,
+  èô„=b  @	  X¤^="  İ  ¿>ğ  ~  àÂ²>!    »ôx=„  9  j¸¥> V  S´>  Ò  Ö•©> ş  »ÆY>â  ÿ=  ºŞ>5  ?  ®•??^      b?  :  ×K?  ¿B    !¸÷¾£   "B,¯—ÓSÌH2j^.dà`ñÕâ’9òì¥œ :èùv2C³Ú+fm™B&õ^+ò‘·†oÅëítÓ¬~9¶40òÜĞÈDI¿~a!nÛ4Lm<1Â.ŠxR³
+-†|OV¯&ğ%®(»´§À ¹ã}\L]òEeF‡#¨İ²ŞãDgj!ßwQ¦½Ç[+g®®’r@F+Ó:Ş¸e{ˆèÄWJ¼ŠîğÎ03’÷_ó~$æ<°7eˆµ¤mËİBUrú˜':"f|D½©ˆW€´¢u]¸n›ûØù{«!!YÙ'Œ¹¸Z <:´&øs× ÔD“¥Ù2Áz•W)—èç      ?  ı½  &8¬=ã  ı		  ”Àô=	  î  pKÊ=ë  ÿŠ  €^Æ>  ş‘	  óÆ‰>ï  Ÿ  ~¨>Q   +  ‚"d>(  t  "¢.>#  şœ	  mù?ğ  b  Ë	K>Ş  Á  ×Û>„  ÿ  é˜?e  ö
+  „T?ì  Ú  eJ&>À  ÿ?  U]á=Ï  Ö	  çd>	 `  õS?$ ı>  Ïº†> ™   “6?@  ÿ  ¨I?Ö  ıú   S?" ÿM   æóø>Ö  V  b¸>ô     è0G>U   8  jĞÔ>F  ş¶  Û$
+>N  ı  µ4>v  ı  —n‚>‰  à  Ş…_>ª  şï  Š¹=:  ¹  Ö,û;]   ñ	  (íY½„   
+  ˆ½  ı  )„¾@     n3œ½¨  á  /ß¾‹   Ì	  p±½& Á  ç¤¿¥  Z  Ìÿğ¾ö  @  ßu¿*  ÿù  (Ê4¿
+  f  æL¾S  £	  ·Ú¾x   a
+  û:%¼g  ş                                     Ç      è   )  ØÉ°=Ÿ  ÿ©  ¯¿·=ú  şe
+  ‚…À=  	  ÔdŒ=  ıÑ  É ˜>I  õ  ÓfÔ>â  ÿ  _?s  I  `>v  b  † >	  ÿ9
+   å7?]    –C>ğ    ‡Ÿ>e  şY  ü–Â=q  ş¡   b°k?w  ÿä
+  :á}>j  ıÉ  =?|?Ø  ÿ?  V?N  ÿ8  Ó³h?  =  ‚?a  ­  òr>{  ş  z=%   Š  IÓÏ=C  ÿ  ĞQ?ù  ß  îæ|>¶  ÿ  £?  Î  PTü>ˆ  ¬  îHï=M  ’	  àM¢>É  ÿG  9=š<P  ÿé  KZ÷=C  ÿq  Ñô­<   Š  æ)».  û  £Ó¾°  ı-  :;¾r  ì	  [¾‚  0  Š¬‹¾ğ  ı©
+  ¹»¾   ÿà  zµ¿È   a  ÿ¡ô½ 4  ªş=¿Ñ  ş   Àğ/¿Ü  ı"  ¢jï½&  *  }¿İ  ş
+  o ¾    P
+J'P›¨b€Ï[ª¦k˜ruàN0¯7±öléî
+¾Ã—	êHÃÁj»w  ˆ   4D¿d  ıó   —½L  ÿl   ÉÜU½  '  {.Ü¾W  ¼    U¼¾°  şÌ  µè¾`   Y  S¾<  ò  y<¼V  ıo   MÔƒ†€‰˜5	GÌùåd¨bğ>…h÷‚yµ‰»Z‡Ñ¯Zîkî˜şY 	©—aUşfÂ‰Â)az-†zó'¶|(Ò ¹£û¬«ñİJr'¡1u5ZkHw„9º¹¶Çõˆ8Äfšqóâ…Â™• ı‘_¤AXúH›Œ4iväBc{C	ñoa†ƒ¹js_ŞVÃ}älMZnY«›Ë]Òf5ÿM?íÀ€ê §p5–î%¸"Y‡ÕöXmTÂÊ6=Åx´z{Ë=­3`~°{—È)Öj_HŒ{¬'Ú$Cª#ô_ôÑJVR¨ÿWK—şş¾¸	ª–B? U  µŒ(?à      um?8  ı‚  QE?4  ÿ  çy+=5  şÇ  ÷Ø^?¹  şY	  [Ç3?  -  æİ>º  ÿh  AXî=g   M  3?  ş(  ÕÙ–> şº  <\>Ô  ÿÚ  ’Šç=  M  ïä¾=Û     q—	? “  sù>â  şQ    > ı¶  [è=Í  B  °Ô=É  /  ÍÌ¾=M  ¢      Ö   ·  ²š²=   ÿ@   S>(> ³â
+  ‚QW?İ  ıe  ˆF?Î  ş\  ÆŸB>÷  Ã  Ó=?"  A  =P?ı  ¦  !£»>¼  şW  §~=`  ıE  M>¾  Ö
+  Ÿ¬>  ÿÔ  	(‚=1  ¨  @(Â>;  X  :‘> ç
+  ˜Û|=  %
+  ­Y×=   ïRÉ=6  ı›	  Cà">F  C  "¿ë=N  ÿà
+  ò¸=&  ¤  ƒ¬»  ˜	  ìqƒ½  ÿ|
+  gA½/  e  AH§¾3  ÿ   †z,½‡  ®
+  c³,¾?  şq  ƒ¾(  ş’‚z"O`d63ÌËÅH?†8Å«”J9P(Nï9ü}±ù¶Gpı‘ö¤iPıEiÁc'ƒ±1[…›Ì`(%V'sÇS¡g* ?	!9åôI	_a¾wsÚÙùô/\¨^„¼ÓCì„Ù¡*ÅÜáèVignµŠÍÙ.7” |†KÅF|¢•aÌ1jS#ydœRÔÏÏÛÛHMM'%(ÌúB±&@‰‹Öd0¹>Şv<vL]
+9ñÖÕßéˆ²'a­a¡–ÏëCÉšÃ?«’hbCtîÈÉß€‘Õ¾ÔĞ”ÍÌ »PØò`ô¨­™$ãM¹|h«Æ6Jø8CG€       P  ¶4ÿ<¯  ıh  HÒş<;   Ê  3MJ>  ÿi  ùu<¸      ‰Œ>Œ  ‡  Ú4é>Å   3   5C>  Ù   :>  şQ      Ç  ÿ
+  ç¾A=N   
+  L>ñ  ™  ¼;o>è  ‘  Q.<m  d  ¿Z>) Î  ‚‚>u  şx  ^‘Œ=u   >	  ²‚=Ï  ÿD  Ë];Å  ı,  ùœ>æ  ÿz  ‡V? ı   ^Oé>Ë  şÍ  Q)?  ıÛ   8a{?Ï  ¢
+  ’Ó–>0  şN
+  q.g>   <	  /­<   L	  3ül?Ì   .  ï€‘>  ¯  ;>?‹    dä>ï  ıâ  ÒÄ§>6  ı¶  ã/?é  ş  Éé-;$     €?q  `  HT%>  P  ±>   ã  ]°=%   i  Y>Ø  ª  ºs>  Á   Ñíç;/  ÿ+	  uŒ¼¶  ÿğ  sˆ½  şo  ş/t½	 ÿ  ¿.ƒ¾¯  ÿ-  4^Ï½7   Ù   "Ş¾w  ÿÍ  c¿  ÿ½  [‚Í¾Ä  ï  6Û=¿m  Y  :T¿ô  š  8R¾è  ş,  ÓK¿Ú  ó   …¾ı  ß  ö€h¿d  ì  7GQ¿  ‹
+  –<x¿|  è  ŸÈ\¿Æ  €  >ò&¿…  €  ‰Hs¿{  ÿr  ^S>¾?  i  W|O¿Ç     Ti·¾»  ÿå  ø¥ı¾ô  S  U÷¿ì  â      ­  ı•  o›=,   Ì>>½  j  øğí=Í  şö  |bU>å  ı@  miæ>§  ÿ  Òj5;v  ˜  5F%>C   +  2?Ê   ©   }A?¹  ÿ	  $/?  ÿÃ   J¶?X   ·  yyØ;)    —•$?  ıt
+  ÿÕ>Ô  ı»  YÃê> ÿ  °w? ıu  ›p?v  ı€  Õ­'? z  +¶?b  ±	  ¥?À  U  g 
+? ô  ÏåÅ>d  ú  w»`=‡  e  ™·>ü  ë  ëX?}  4  Sóá>¹  ÿh  mÍõ<F  şL  	m„> [  ˆKW>
+   Ó  ôòØ= ¹  Nı=>   M  6ƒq»r  î   sÿÈ¼Ó  ÿ¹  º 4¾ß  £  Ñ$¾`  ÿ€  dê…¾Ó  Ì  zÃk¾  Í  È¡¸½' *  Dû¾t  ¿  eb=¿G    Gú½Í  ˆ  
+aK¿Y   G  /ˆa¾* ÿ\  MN¿" ÿK  sMj¿   şC  ş½A¿„  ÿ¥  iŠ¾  ¼  ›ˆC¿  ;  @Kã½;  ı      ƒ  ı\  H©=  ÿû  ŞNË=+  ¯
+  (À=²  É  Zµ™>Æ  W  Œv¿>  ƒ  Ù!ñ<¶  "  öâ>  †  øJ/?x   b  Nvº=[  ²  ›Kª>  şª  Ú¡-> ÿQ  Ádÿ>  ş9
+   ª>"  ı  .$B?é  G  İÁG>·   †  ¥¡>±  ı  ¸"t?J  ÿr  wW†>+  ıî      é  ıı  ÆC‘=Ù  ş]  

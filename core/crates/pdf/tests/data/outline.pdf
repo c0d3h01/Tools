@@ -1,0 +1,134 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Outlines 3 0 R /Dests 30 0 R /Names << /Dests 31 0 R >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [10 0 R 11 0 R 12 0 R 13 0 R 14 0 R] /Count 5 /MediaBox [0 0 200 200] >>
+endobj
+3 0 obj
+<< /Type /Outlines /First 4 0 R /Last 9 0 R /Count 5 >>
+endobj
+4 0 obj
+<< /Title (Chapter 1) /Parent 3 0 R /Next 7 0 R /First 5 0 R /Last 6 0 R /Count 2 /Dest [10 0 R /XYZ 0 700 null] /C [1 0 0] /F 2 >>
+endobj
+5 0 obj
+<< /Title (Section 1.1) /Parent 4 0 R /Next 6 0 R /Dest /sec11 >>
+endobj
+6 0 obj
+<< /Title <FEFF00530065006300740069006F006E00200031002E0032002000E9> /Parent 4 0 R /Prev 5 0 R /Dest (sec12) >>
+endobj
+7 0 obj
+<< /Title (Chapter 2) /Parent 3 0 R /Prev 4 0 R /Next 9 0 R /First 8 0 R /Last 8 0 R /Count -2 /A << /S /GoTo /D [13 0 R /Fit] >> /F 1 >>
+endobj
+8 0 obj
+<< /Title (Section 2.1) /Parent 7 0 R /First 20 0 R /Last 20 0 R /Count 1 /A << /S /GoTo /D (sec21) >> >>
+endobj
+9 0 obj
+<< /Title (Website) /Parent 3 0 R /Prev 7 0 R /Next 21 0 R /A << /S /URI /URI (https://example.com/docs) >> >>
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /Contents 20 0 R /Resources << /Font << /F1 40 0 R >> >> >>
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /Contents 21 0 R /Resources << /Font << /F1 40 0 R >> >> >>
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /Contents 22 0 R /Resources << /Font << /F1 40 0 R >> >> >>
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /Contents 23 0 R /Resources << /Font << /F1 40 0 R >> >> >>
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /Contents 24 0 R /Resources << /Font << /F1 40 0 R >> >> >>
+endobj
+20 0 obj
+<< /Title (Deep) /Parent 8 0 R /Dest [11 0 R /FitH 500] >>
+endobj
+21 0 obj
+<< /Title (Lost) /Parent 3 0 R /Prev 9 0 R /Next 4 0 R /Dest [99 0 R /Fit] >>
+endobj
+22 0 obj
+<< /Length 37 >>
+stream
+BT /F1 24 Tf 20 100 Td (Page 3) Tj ET
+endstream
+endobj
+23 0 obj
+<< /Length 37 >>
+stream
+BT /F1 24 Tf 20 100 Td (Page 4) Tj ET
+endstream
+endobj
+24 0 obj
+<< /Length 37 >>
+stream
+BT /F1 24 Tf 20 100 Td (Page 5) Tj ET
+endstream
+endobj
+30 0 obj
+<< /sec11 [11 0 R /XYZ null null null] >>
+endobj
+31 0 obj
+<< /Kids [32 0 R 33 0 R] >>
+endobj
+32 0 obj
+<< /Limits [(aaa) (sec12)] /Names [(aaa) [10 0 R /Fit] (sec12) 34 0 R] >>
+endobj
+33 0 obj
+<< /Limits [(sec2) (zzz)] /Names [(sec21) [14 0 R /XYZ 10 20 2]] >>
+endobj
+34 0 obj
+<< /D [12 0 R /FitB] >>
+endobj
+40 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 41
+0000000000 65535 f
+0000000015 00000 n
+0000000121 00000 n
+0000000231 00000 n
+0000000302 00000 n
+0000000449 00000 n
+0000000530 00000 n
+0000000657 00000 n
+0000000810 00000 n
+0000000931 00000 n
+0000001057 00000 n
+0000001162 00000 n
+0000001267 00000 n
+0000001372 00000 n
+0000001477 00000 n
+0000000000 65535 f
+0000000000 65535 f
+0000000000 65535 f
+0000000000 65535 f
+0000000000 65535 f
+0000001582 00000 n
+0000001657 00000 n
+0000001751 00000 n
+0000001839 00000 n
+0000001927 00000 n
+0000000000 65535 f
+0000000000 65535 f
+0000000000 65535 f
+0000000000 65535 f
+0000000000 65535 f
+0000002015 00000 n
+0000002073 00000 n
+0000002117 00000 n
+0000002207 00000 n
+0000002291 00000 n
+0000000000 65535 f
+0000000000 65535 f
+0000000000 65535 f
+0000000000 65535 f
+0000000000 65535 f
+0000002331 00000 n
+trailer
+<< /Size 41 /Root 1 0 R >>
+startxref
+2402
+%%EOF

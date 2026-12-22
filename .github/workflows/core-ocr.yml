@@ -1,0 +1,47 @@
+name: Core OCR with real language files
+
+# The OCR crate's unit tests use small made-up model files. This workflow
+# checks it against the real language files the site ships, which are too
+# large to keep in the repository. It runs only when the OCR crate changes.
+on:
+  pull_request:
+    paths:
+      - "core/crates/ocr/**"
+      - ".github/workflows/core-ocr.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-ocr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ocr-real-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust 1.97.0
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal
+          rustup default 1.97.0
+      - name: Fetch language files
+        run: |
+          mkdir -p "$RUNNER_TEMP/npm" "$RUNNER_TEMP/tessdata"
+          cd "$RUNNER_TEMP/npm"
+          for lang in ara chi_sim deu eng fra hin ita jpn kor mar nld por rus spa tur; do
+            npm pack --silent "@tesseract.js-data/$lang@1"
+            tar -xzf tesseract.js-data-$lang-*.tgz
+            cp "package/4.0.0_best_int/$lang.traineddata.gz" "$RUNNER_TEMP/tessdata/"
+            rm -rf package
+          done
+          ls -l "$RUNNER_TEMP/tessdata"
+      - name: Recognise text with the real language files
+        env:
+          TOOLS_OCR_TESSDATA: ${{ runner.temp }}/tessdata
+        run: cargo test -p tools-ocr --release --test real_model -- --ignored --nocapture
