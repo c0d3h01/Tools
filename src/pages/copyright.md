@@ -11,7 +11,7 @@ Files you open in Tools are processed in your browser and are never uploaded, so
 
 ## The project's own content
 
-- **Source code** is © its contributors and licensed under the [Apache License 2.0](https://github.com/c0d3h01/tools/blob/main/LICENSE).
+- **Source code** is © its contributors and licensed under the [Apache License 2.0](https://github.com/c0d3h01/tools/blob/master/LICENSE).
 - **Third-party components and fonts** remain the property of their authors and are used under the licences listed on the [Open-source licences](/licenses/) page.
 - **The Tools name and logo** identify this project. See section 7 of the [Terms of use](/terms/) for how you may use them.
 

@@ -21,7 +21,6 @@ We aim to meet the [Web Content Accessibility Guidelines (WCAG) 2.2](https://www
 
 ## Known limitations
 
-- **Drawn signatures need a pointer.** Drawing a signature needs a mouse, pen or finger. You can type your name or upload an image of your signature instead.
 - **PDFs you create aren't tagged.** Files made by Tools don't include the tag structure that screen readers use to read PDFs. Text in them can still be selected and read aloud, except on pages rebuilt as images by redaction or flattening.
 - **Page previews.** Result previews are images. They're labelled with the file name, not the page's content.
 - **Scanned documents.** A scanned PDF is a set of images until you run OCR on it. OCR results can contain errors, so check important text.
