@@ -1,10 +1,10 @@
 # Adding a tool
 
-A tool is three things: a catalog entry, an implementation and tests. Most tools need no UI code, because the form is generated from the catalog.
+A tool is a catalog entry, a mark, an implementation and tests. Most tools need no UI code, because the form is generated from the catalog.
 
-## 1. Decide where it belongs
+## 1. Pick the group
 
-Pick the group a person would look in first, not the one that matches the code:
+Choose the group a person would look in first, not the one that matches the code:
 
 | Group | Holds |
 | --- | --- |
@@ -16,43 +16,42 @@ Pick the group a person would look in first, not the one that matches the code:
 | Secure | Locking, unlocking, redacting, comparing |
 | Files & data | Any file: checksums, archives, encodings, data formats, QR codes |
 
-If a tool fits two, choose the one whose name a non-technical person would say out loud ("I need to make this photo smaller" → Images).
+If two fit, go by how a non-technical person would say it: "I need to make this photo smaller" is Images.
 
-## 2. Add the catalog entry
+## 2. Add the catalog entry and the mark
 
 In `src/catalog/tools.ts`, add a `tool({...})` in its group's section:
 
 ```ts
 tool({
   id: "grayscale-pdf",              // URL: /tools/grayscale-pdf/
-  name: "Grayscale PDF",            // Title case, what it does
+  name: "Grayscale PDF",            // What it does
   short: "Grayscale",               // Fits in a chip
   group: "optimize",
-  icon: "image",                    // A name from src/components/icons.ts (search results for pages); the tool also needs a mark in src/components/marks.ts
+  icon: "image",                    // A name from src/components/icons.ts
   tagline: "Print-ready black and white.",
   description: "One or two plain sentences: what goes in, what comes out.",
   how: "One sentence on how the browser does it, for the curious.",
   accept: PDF_ACCEPT,
   keywords: ["black and white", "monochrome", "print"],
-  fields: [
-    { key: "pages", label: "Pages", type: "pages", default: "", width: "full" },
-  ],
-  outputs: ["Greyscale PDF"],
+  fields: [pages(), password],
+  outputs: ["Grayscale PDF"],
 }),
 ```
 
-Field guidance:
+Then draw its mark in `src/components/marks.ts`, following [Tool marks](design-system.md#tool-marks). `tests/unit/marks.test.ts` fails without one.
 
-- Show at most three fields by default. Put the rest behind `advanced: true`.
-- Use `segment` for two to four short choices, `cards` when each choice needs a hint, `select` for longer lists.
-- Use `when` to hide fields that don't apply.
-- For tools that take any file, set `accept: ""`. To let people paste instead of picking a file, set `allowNoInput: true` and add a `textarea` field with the key `text`; a tool that never takes a file (such as the QR code maker) also sets `minFiles: 0, maxFiles: 0`, which hides the drop area.
-- Long values people paste elsewhere (a checksum, Base64, an HTML snippet) go in the report with `copy: true`, which shows them in monospace with a Copy button.
-- Every default should produce a good result with no changes. Most people press the button straight away.
+Fields:
+
+- Every default should give a good result, because most people press the button straight away.
+- Show at most three fields. Put the rest behind `advanced: true`, and use `when` to hide fields that don't apply.
+- Use `segment` for two to four short choices, `cards` when each choice needs a hint and `select` for longer lists.
+- `accept: ""` takes any file. To let people paste instead, set `allowNoInput: true` and add a `textarea` field with the key `text`. A tool that never takes a file also sets `minFiles: 0, maxFiles: 0`, which hides the drop area.
+- Put long values that people paste elsewhere, such as a checksum, in the report with `copy: true`.
 
 ## 3. Write the implementation
 
-Put it in the matching file in `src/engine/tools/` and export a `ToolRun`:
+Export a `ToolRun` from the matching file in `src/engine/tools/`:
 
 ```ts
 export const grayscalePdf: ToolRun = async ([f], options, ctx) => {
@@ -70,21 +69,18 @@ export const grayscalePdf: ToolRun = async ([f], options, ctx) => {
 };
 ```
 
-Then register it in `src/engine/registry.ts`: `WORKER_TOOLS` if it only needs Tools' Rust core, pdf-lib, qpdf or OffscreenCanvas; `MAIN_TOOLS` if it needs pdf.js text, `DOMParser` or the network. Drawing PDF pages (`pdf/draw.ts`) works in the worker.
+Register it in `src/engine/registry.ts`. Use `WORKER_TOOLS`, unless it needs pdf.js text, `DOMParser` or the network; those go in `MAIN_TOOLS`. Drawing PDF pages (`pdf/draw.ts`) works in the worker.
 
-Rules:
-
-- Throw `invalid("...")` or `new ToolError(code, "...")` with a sentence that tells the person what to do.
-- Use `bundle(outputs, zipName)` when there can be several files.
-- Name outputs with `named(input, "suffix", ext)` so downloads read well.
-- Never send file contents anywhere. If a tool must, set `runtime: "cloud"` and update `src/pages/privacy.md` and the README table.
+Name outputs with `named(input, "suffix", ext)` so downloads read well. The rules on privacy, errors, progress and `bundle()` are in [AGENTS.md](../AGENTS.md#rules).
 
 ## 4. Test it
 
 - Pull the logic into pure functions and test them in `tests/unit/<area>.test.ts`.
-- Add a case to `cases()` in `tests/e2e/run.mjs`, then run `node tests/e2e/run.mjs grayscale-pdf` after `npx astro build`.
-- Open the tool page at phone width and check the form reads well.
+- Add a case to `cases()` in `tests/e2e/run.mjs`, then run `npx astro build && node tests/e2e/run.mjs grayscale-pdf`.
+- Open the tool page at phone width and check that the form reads well.
 
-## 5. Update the docs
+## 5. Update the README
 
-Add the tool to the README's table. If it changes how the engine works, add a line to [architecture.md](architecture.md).
+Add the tool to the table in the README and correct the tool counts there and in `AGENTS.md`.
+
+To rename or retire a tool, also redirect its old address in `public/_redirects`.

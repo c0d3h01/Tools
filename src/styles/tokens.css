@@ -335,7 +335,7 @@
   /* Materials. Translucent layers float over content, and the bigger the
      surface the thicker it reads: more opaque, more blur, deeper shadow.
      - regular (--material-page, --material-surface): chrome that content
-       scrolls under, the header and the sticky run and ask bars.
+       scrolls under, the header and the sticky run bar.
      - thick: floating surfaces, the tools sheet and menu, the palette,
        dialogs.
      - dark: small heads-up surfaces over anything, the toasts.

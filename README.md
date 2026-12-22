@@ -8,13 +8,7 @@ Free, open-source PDF and image tools that run in your browser. Merge, split, co
 
 49 of the 50 tools run entirely in your browser tab. The file is read into the tab's memory, processed there and handed back as a download. Nothing is sent anywhere.
 
-One tool needs a service, and only sends what it must:
-
-| Tool | What is sent | Where |
-| --- | --- | --- |
-| HTML to PDF from a web address, or in high-fidelity mode | The address or the HTML | Cloudflare Browser Run |
-
-OCR language data is served from this site, so OCR also stays on the device.
+The exception is HTML to PDF. Given a web address, or in high-fidelity mode, it sends the address or the HTML to Cloudflare Browser Run.
 
 The full details are in the [privacy policy](https://tools.harshalsawant.com/privacy/).
 
@@ -22,17 +16,17 @@ The full details are in the [privacy policy](https://tools.harshalsawant.com/pri
 
 | Group | Tools |
 | --- | --- |
-| Organise | Merge, split, remove or extract pages, rotate, crop, N-up, booklet |
+| Organize | Merge, split, remove or extract pages, rotate, crop, N-up, booklet |
 | Edit | Watermark, page numbers, metadata, fill a form, export form data |
 | Convert | Word, PowerPoint, Excel, CSV, images and HTML to PDF; PDF to Word, PowerPoint, Excel, images, text and Markdown; extract images |
 | Images | Compress (with a target file size), resize, convert between JPG, PNG and WebP, crop or trim, rotate, remove location and camera data, make a favicon set |
-| Optimise | Compress, repair, OCR, PDF/A, flatten |
-| Security | Protect with AES-256, unlock, redact, compare |
+| Optimize | Compress, repair, OCR, PDF/A, flatten |
+| Secure | Protect with AES-256, unlock, redact, compare |
 | Files & data | Checksums (SHA-256, SHA-1, SHA-512, MD5, CRC32) with verify and compare, make or open a ZIP, Base64 encode and decode, format and validate JSON, CSV to JSON, JSON to CSV, QR codes |
 
 ## Contributing
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md). How the code fits together is in [docs/architecture.md](docs/architecture.md), how to add a tool in [docs/adding-a-tool.md](docs/adding-a-tool.md), and the visual rules in [docs/design-system.md](docs/design-system.md).
+Start with [CONTRIBUTING.md](CONTRIBUTING.md). How the code fits together is in [docs/architecture.md](docs/architecture.md).
 
 ## Problems and requests
 
@@ -42,10 +36,10 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md). How the code fits together is in 
 
 ## Run your own copy
 
-Tools is a static Astro site with a small Cloudflare Worker for web capture. You need Node 22.
+Tools is a static Astro site with a small Cloudflare Worker for web capture. You need Node 22 or later.
 
 ```sh
-npm install
+npm ci
 npm run dev        # http://localhost:4321
 npm run preview    # build and serve with the Worker, including /api
 ```
