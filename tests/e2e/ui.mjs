@@ -250,7 +250,8 @@ async function main() {
     if (!ok) failures.push(name);
   };
   try {
-    for (const [device, options] of Object.entries(DEVICES)) {
+    // Each size has its own browser context, so they can run side by side.
+    const devices = Object.entries(DEVICES).map(async ([device, options]) => {
       const context = await browser.newContext({ ...options, reducedMotion: REDUCED ? "reduce" : "no-preference" });
       const page = await context.newPage();
       const errors = [];
@@ -279,7 +280,8 @@ async function main() {
 
       check(`${device} no page errors`, errors.length === 0, errors[0]?.slice(0, 160));
       await context.close();
-    }
+    });
+    await Promise.all(devices);
   } finally {
     await browser.close();
     stop();
