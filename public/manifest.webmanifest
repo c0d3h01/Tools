@@ -1,7 +1,7 @@
 {
   "name": "Tools: PDF tools on your device",
   "short_name": "Tools",
-  "description": "PDF tools that run in your browser: merge, split, compress, convert, edit, sign, redact, OCR and ask documents questions.",
+  "description": "PDF tools that run in your browser: merge, split, compress, convert, edit, redact and OCR.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
