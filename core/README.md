@@ -12,6 +12,7 @@ workspace (`scripts/check-no-deps.mjs` enforces it in CI).
 | --- | --- |
 | `crates/<name>/` | One crate per library, package name `tools-<name>`. The workspace picks up every folder in `crates/` by itself. |
 | `crates/data/` | Base64, JSON, CSV, file sniffing and ICO for the Files & data tools. |
+| `crates/editor/` | The geometry behind the interactive editors: grabbing, moving, sizing and drawing areas. |
 | `crates/wasm/` | The modules the site loads: `abi.rs` (exports), `value.rs` (wire format), `ops.rs` (operation name to crate). Built three times: `basic` for every tool, `pdf` for drawing PDF pages, `ocr` for recognising text. |
 | `js/tools-core.js` | The JavaScript side: loads the module and encodes calls. No dependencies. |
 | `tests/*.test.mjs` | Node tests of the JavaScript side against the built module. |

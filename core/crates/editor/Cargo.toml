@@ -1,0 +1,14 @@
+[package]
+name = "tools-editor"
+description = "The geometry behind the interactive editors: finding, moving, sizing and drawing areas."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"

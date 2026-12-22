@@ -14,6 +14,8 @@ mod ops_codec;
 #[cfg(feature = "basic")]
 mod ops_data;
 #[cfg(feature = "basic")]
+mod ops_editor;
+#[cfg(feature = "basic")]
 mod ops_hash;
 #[cfg(feature = "basic")]
 mod ops_image;

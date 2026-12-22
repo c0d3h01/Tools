@@ -1,10 +1,10 @@
 {
   "version": "0.1.0",
-  "source": "b12b24823ca32d714fd39f1f9bc7e6d7b841f5a5e778f9ffe63539335e414ae9",
+  "source": "6b2558f38204ef941b791641fbabc76e6fb95f005be7965a441fddd1e68bfdb5",
   "wasm": {
     "file": "tools-core.wasm",
-    "bytes": 694791,
-    "sha256": "b4de634e31e4c39e64bd0f2784c675ca97ca929cff5c0798111cc3dc8d5fb0c6"
+    "bytes": 708257,
+    "sha256": "6567d6b6f00c7f675ce49b92e39e7af4c7ff713c490326a6f35c95e94c9b802c"
   },
   "pdf": {
     "file": "tools-core-pdf.wasm",
