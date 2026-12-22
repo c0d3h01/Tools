@@ -54,7 +54,6 @@ export interface Tool {
   name: string;
   short: string;
   group: GroupId;
-  icon: string;
   tagline: string;
   description: string;
   accept: string;
@@ -73,3 +72,9 @@ export interface Tool {
   /** Short sentence describing how the browser does the work. */
   how: string;
 }
+
+/** The parts of a tool its page needs in the browser. */
+export type RunnerTool = Pick<Tool, "id" | "name" | "accept" | "multiple" | "minFiles" | "maxFiles" | "allowNoInput" | "fields" | "runtime" | "special">;
+
+/** A tool offered as the next step for a finished PDF. */
+export type NextTool = Pick<Tool, "id" | "name" | "maxFiles">;

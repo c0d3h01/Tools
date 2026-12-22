@@ -8,8 +8,8 @@
   import Modal from "./Modal.svelte";
   import Results from "./Results.svelte";
   import Toaster from "./Toaster.svelte";
-  import { defaultOptions, fieldVisible } from "~/catalog/tools";
-  import type { Tool } from "~/catalog/types";
+  import { defaultOptions, fieldVisible } from "~/catalog/form";
+  import type { NextTool, RunnerTool } from "~/catalog/types";
   import { haptic } from "~/lib/haptics";
   import { runTool, warmTool } from "~/engine/client";
   import { ToolError } from "~/engine/errors";
@@ -17,7 +17,7 @@
   import { accepts, readFile, takeHandOff, type Picked } from "~/lib/files";
   import { toast } from "~/lib/toast.svelte";
 
-  let { tool }: { tool: Tool } = $props();
+  let { tool, next }: { tool: RunnerTool; next: NextTool[] } = $props();
 
   let files = $state<Picked[]>([]);
   let values = $state<Record<string, unknown>>(untrack(() => defaultOptions(tool)));
@@ -184,7 +184,7 @@
 
 <div class="runner">
   {#if result}
-    <Results {result} toolId={tool.id} onreset={reset} />
+    <Results {result} {next} toolId={tool.id} onreset={reset} />
   {:else}
     <form
       class="runner__form"
