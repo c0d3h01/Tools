@@ -1,12 +1,12 @@
 /// <reference lib="webworker" />
-import { loadCore } from "./core";
 import { ToolError, serializeError } from "./errors";
-import { WORKER_TOOLS } from "./registry";
+import { WORKER_TOOLS, prepare } from "./registry";
 import type { InputFile, ToolOptions, ToolResult } from "./types";
 
 /*
  * Tool worker. Messages in:  { type: "run", id, tool, files, options, assets }
  *                            { type: "cancel", id }
+ *                            { type: "warm", tool }
  * Messages out: { type: "progress" | "done" | "error", id, ... }
  * Output bytes are transferred, not copied.
  */
@@ -15,7 +15,8 @@ declare const self: DedicatedWorkerGlobalScope;
 
 export type WorkerRequest =
   | { type: "run"; id: number; tool: string; files: InputFile[]; options: ToolOptions; assets: Record<string, InputFile> }
-  | { type: "cancel"; id: number };
+  | { type: "cancel"; id: number }
+  | { type: "warm"; tool: string };
 
 export type WorkerResponse =
   | { type: "progress"; id: number; value?: number; label: string }
@@ -30,14 +31,19 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     running.get(msg.id)?.abort();
     return;
   }
+  if (msg.type === "warm") {
+    // Only a head start: if it fails, the run loads again and reports why.
+    const load = WORKER_TOOLS[msg.tool];
+    if (load) await prepare(load, msg.tool).catch(() => {});
+    return;
+  }
   const controller = new AbortController();
   running.set(msg.id, controller);
   const post = (m: WorkerResponse, transfer: Transferable[] = []) => self.postMessage(m, transfer);
   try {
     const load = WORKER_TOOLS[msg.tool];
     if (!load) throw new ToolError("unsupported", `Unknown tool “${msg.tool}”.`);
-    // Shared helpers such as bundle() call the Rust core synchronously.
-    const [run] = await Promise.all([load(), loadCore()]);
+    const run = await prepare(load, msg.tool);
     const result = await run(msg.files, msg.options, {
       signal: controller.signal,
       assets: msg.assets,

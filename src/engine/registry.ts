@@ -1,3 +1,4 @@
+import { loadCore } from "./core";
 import type { ToolRun } from "./types";
 
 /*
@@ -66,3 +67,17 @@ export const MAIN_TOOLS: Record<string, Loader> = {
   "pdf-to-markdown": () => import("./tools/convert").then((m) => m.pdfToMarkdown),
   "html-to-pdf": () => import("./tools/html").then((m) => m.htmlToPdf),
 };
+
+/** Tools that always draw PDF pages, so they need the core's PDF module as well. */
+export const DRAWS_PAGES: ReadonlySet<string> = new Set(["pdfa", "flatten", "pdf-to-jpg", "ocr", "redact", "compare"]);
+
+/** Loads a tool's code and the parts of the core it always needs, without running it. */
+export async function prepare(load: Loader, tool: string): Promise<ToolRun> {
+  const [run] = await Promise.all([
+    load(),
+    // Shared helpers such as bundle() call the core synchronously.
+    loadCore(),
+    DRAWS_PAGES.has(tool) ? import("./pdf/draw").then((m) => m.loadPdfCore()) : undefined,
+  ]);
+  return run;
+}
