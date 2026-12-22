@@ -116,7 +116,7 @@
     .theme-toggle {
       margin-right: calc(-1 * var(--space-2));
     }
-    .header__sponsor,
+    .header__wide,
     .header__button[data-search] span {
       display: none;
     }

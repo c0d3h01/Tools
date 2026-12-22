@@ -5,7 +5,7 @@ import { SITE } from "~/lib/site";
 
 /*
  * The name, the links, search and the theme switch. Phones have no room for
- * Sponsor, so there it is in the footer only. Pages that already show
+ * Developers and Sponsor, so there they are in the footer only. Pages that already show
  * the tool list have its search field, so they leave out the button.
  */
 const path = Astro.url.pathname;
@@ -20,7 +20,8 @@ const links = [
     <a class="brand" href="/" aria-label="Tools home"><Logo /><span>Tools</span></a>
     <nav class="header__nav" aria-label="Main">
       {links.map((l) => <a class="header__link" href={l.href} aria-current={path === l.href ? "page" : undefined}>{l.label}</a>)}
-      <a class="header__link header__sponsor" href={SITE.sponsor} rel="noopener" aria-label="Sponsor on GitHub">Sponsor</a>
+      <a class="header__link header__wide" href="/developers/" aria-current={path === "/developers/" ? "page" : undefined}>Developers</a>
+      <a class="header__link header__wide" href={SITE.sponsor} rel="noopener" aria-label="Sponsor on GitHub">Sponsor</a>
     </nav>
     {!hasList && <button class="header__button" type="button" data-search aria-haspopup="dialog"><Icon name="search" size={18} /><span>Search</span></button>}
     <button class="header__button theme-toggle" type="button" data-theme-toggle aria-label="Dark theme" aria-pressed="false">

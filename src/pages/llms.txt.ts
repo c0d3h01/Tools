@@ -12,6 +12,7 @@ export const GET: APIRoute = ({ site }) => {
 This site has no API for processing files. To run a tool from code, install the package: it isn't on npm yet, and its page says how to build it from the repository. It has a command (\`tools <tool> <files> --option value --json\`), a library for browsers and Node, and an MCP server (\`tools mcp --root <folder>\`).
 
 - [Choosing a tool](${url("/guides/choosing.md")}): which tool fits which job, limits, and what to do about errors
+- [Add Tools to your app](${url("/developers/")}): setup for websites, servers, mobile apps, workflows and AI agents
 - [Package](https://github.com/c0d3h01/Tools/tree/master/packages/tools): installing and calling it
 
 ${groups

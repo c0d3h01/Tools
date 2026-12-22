@@ -1,0 +1,107 @@
+---
+import { GROUPS, TOOLS, toolHref, toolsByGroup } from "~/catalog/tools";
+import Base from "~/layouts/Base.astro";
+// The package's own guide, so the site and the repository can't disagree.
+import { compiledContent, getHeadings } from "../../packages/tools/docs/integrating.md";
+
+// The list of tools goes between the guide's introduction and its first section.
+const guide = await compiledContent();
+const start = guide.indexOf("<h2");
+const sections = [{ slug: "features", text: "What you can add" }, ...getHeadings().filter((h) => h.depth === 2)];
+---
+<Base title="Add Tools to your app" description={`Add ${TOOLS.length} PDF, image and file tools to your own website, app, workflow or AI agent. They run on your side, with no API key and nothing uploaded.`}>
+  <div class="page guide">
+    <nav class="guide__nav" aria-label="On this page">
+      <p class="guide__nav-title">On this page</p>
+      <ul class="list-plain">{sections.map((s) => <li><a href={`#${s.slug}`}>{s.text}</a></li>)}</ul>
+    </nav>
+    <div class="guide__body">
+      <div class="prose" set:html={guide.slice(0, start)} />
+      <section class="features" aria-labelledby="features">
+        <h2 id="features">What you can add</h2>
+        <p>All {TOOLS.length} tools on this site. Open one to try it and copy its code.</p>
+        <div class="tool-list">
+          {GROUPS.map((g) => (
+            <section class="tool-group" aria-labelledby={`add-${g.id}`}>
+              <h3 class="tool-group__title" id={`add-${g.id}`}>{g.name}</h3>
+              <ul class="list-plain">
+                {toolsByGroup(g.id).map((t) => <li><a class="tool-row" href={`${toolHref(t.id)}#integrate`}><span class="tool-row__name">{t.name}</span></a></li>)}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </section>
+      <div class="prose setup" set:html={guide.slice(start)} />
+    </div>
+  </div>
+</Base>
+
+<script>
+  import "~/lib/copy-code";
+</script>
+
+<style>
+  .guide {
+    display: grid;
+    gap: var(--space-8);
+    padding-top: var(--space-8);
+  }
+  .guide__nav {
+    font-size: var(--text-sm);
+  }
+  .guide__nav-title {
+    font-weight: var(--weight-semibold);
+  }
+  .guide__nav ul {
+    columns: 2;
+    column-gap: var(--space-5);
+  }
+  .guide__nav a {
+    display: block;
+    padding-block: var(--space-2);
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+  .guide__nav a:hover {
+    color: var(--color-text);
+  }
+  @media (min-width: 64rem) {
+    .guide {
+      grid-template-columns: 13rem minmax(0, 1fr);
+      gap: var(--space-10);
+    }
+    .guide__nav {
+      position: sticky;
+      top: var(--space-6);
+      align-self: start;
+    }
+    .guide__nav ul {
+      columns: 1;
+    }
+  }
+  .guide__body {
+    min-width: 0;
+  }
+  .guide__body :global(h1) {
+    font-size: var(--text-3xl);
+    font-weight: var(--weight-semibold);
+  }
+  .guide__body :global(h2) {
+    scroll-margin-top: var(--space-6);
+  }
+  .features {
+    margin-top: var(--space-10);
+  }
+  .features > h2 {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+  }
+  .features > p {
+    max-width: var(--measure);
+    margin-block: var(--space-2) var(--space-6);
+    color: var(--color-text-soft);
+  }
+  .setup {
+    margin-top: var(--space-10);
+  }
+</style>

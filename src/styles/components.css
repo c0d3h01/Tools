@@ -319,6 +319,33 @@
     border-radius: var(--radius-sm);
     background: var(--color-sunken-strong);
   }
+  .prose pre {
+    overflow-x: auto;
+    padding: var(--space-4);
+    border: var(--border-thin) solid var(--color-divider);
+    border-radius: var(--radius-md);
+    background: var(--color-sunken);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+  }
+  .prose pre code {
+    padding: 0;
+    background: none;
+  }
+  .sample {
+    position: relative;
+  }
+  .prose .sample pre {
+    padding-top: var(--space-12); /* clears the Copy button */
+  }
+  .sample__copy {
+    --button-height: var(--space-8);
+    --button-padding-x: var(--space-3);
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    font-size: var(--text-sm);
+  }
   .prose table {
     width: 100%;
     font-size: var(--text-sm);
