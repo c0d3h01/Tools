@@ -1,27 +1,9 @@
 ---
 import { ICONS, type IconName } from "./icons";
 interface Props {
-  name: IconName | string;
+  name: IconName;
   size?: number;
-  label?: string;
-  class?: string;
 }
-const { name, size = 20, label, class: cls = "" } = Astro.props;
-const body = ICONS[name as IconName] ?? ICONS.file;
+const { name, size = 20 } = Astro.props;
 ---
-<svg
-  class:list={["icon", cls]}
-  data-icon={name}
-  width={size}
-  height={size}
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="1.7"
-  stroke-linecap="round"
-  stroke-linejoin="round"
-  role={label ? "img" : undefined}
-  aria-label={label}
-  aria-hidden={label ? undefined : "true"}
-  set:html={body}
-/>
+<svg class="icon" data-icon={name} style={`--_size: ${size}px`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={ICONS[name]} />

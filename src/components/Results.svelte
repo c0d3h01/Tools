@@ -1,13 +1,13 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
   import RichText from "./RichText.svelte";
-  import { TOOL_MAP, toolHref } from "~/catalog/tools";
+  import type { NextTool } from "~/catalog/types";
   import type { ToolResult } from "~/engine/types";
   import { formatBytes } from "~/engine/util/files";
   import { download, handOff } from "~/lib/files";
   import { toast } from "~/lib/toast.svelte";
 
-  let { result, toolId, onreset }: { result: ToolResult; toolId: string; onreset: () => void } = $props();
+  let { result, toolId, next, onreset }: { result: ToolResult; toolId: string; next: NextTool[]; onreset: () => void } = $props();
 
   // A look at the first picture made, so a QR code or favicon can be checked before downloading.
   const previewFile = $derived(result.files.find((f) => /^image\/(png|jpeg|webp|svg\+xml)$/.test(f.type) && f.bytes.length < 8 * 1024 * 1024));
@@ -30,18 +30,15 @@
     }
   }
 
-  const NEXT = ["compress", "merge", "protect", "page-numbers", "watermark", "ocr", "pdf-to-word", "split", "rotate"];
   const pdfs = $derived(result.files.filter((f) => f.type === "application/pdf"));
-  const next = $derived(NEXT.filter((id) => id !== toolId && TOOL_MAP[id]).map((id) => TOOL_MAP[id]!).slice(0, 6));
 
-  async function continueWith(id: string) {
-    const t = TOOL_MAP[id]!;
+  async function continueWith(t: NextTool) {
     try {
       await handOff(pdfs.slice(0, t.maxFiles));
     } catch {
       // Without IndexedDB the next tool simply starts empty.
     }
-    location.href = toolHref(id);
+    location.href = `/tools/${t.id}/`;
   }
   function json() {
     const bytes = new TextEncoder().encode(JSON.stringify(result.data, null, 2));
@@ -109,7 +106,7 @@
         <h3>Do more with this file</h3>
         <div class="continue__list">
           {#each next as t (t.id)}
-            <button class="link-button" type="button" onclick={() => continueWith(t.id)}>{t.name}</button>
+            <button class="link-button" type="button" onclick={() => continueWith(t)}>{t.name}</button>
           {/each}
         </div>
       </div>

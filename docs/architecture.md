@@ -7,7 +7,7 @@ Tools is a static Astro site with Svelte islands. All document and image work ha
  src/catalog/tools.ts  ──────────►  src/engine/registry.ts ──► src/engine/tools/*.ts
         │                                     ▲
         ▼                                     │ runTool(id, files, options)
- pages, search, palette ──► ToolRunner.svelte ┘
+ pages, search ───────────► ToolRunner.svelte ┘
                                 │
                      src/engine/client.ts
                        ├── Web Worker (worker.ts): Tools core (Rust), pdf-lib, qpdf, OffscreenCanvas
@@ -16,7 +16,7 @@ Tools is a static Astro site with Svelte islands. All document and image work ha
 
 ## The catalog
 
-`src/catalog/tools.ts` is the single source of truth, typed in `types.ts` beside it. The tool pages, the tools index, the header menu, the command palette, `search-index.json` and the sitemap are generated from it, and `ToolRunner.svelte` builds each form from the entry's `fields`. `special` mounts a dedicated panel for the two tools that need one, metadata and form filling.
+`src/catalog/tools.ts` is the single source of truth, typed in `types.ts` beside it. The tool pages, the tools index, search (`search-index.json`) and the sitemap are generated from it, and `ToolRunner.svelte` builds each form from the entry's `fields`. `special` mounts a dedicated panel for the two tools that need one, metadata and form filling.
 
 ## The engine
 
@@ -76,5 +76,5 @@ Keep helpers pure where possible. Pure code runs in Vitest under Node; anything 
 
 - `tests/unit`: Vitest in Node, with fixtures in `testdata/`.
 - `tests/e2e/run.mjs`: uploads a fixture to every tool in Chromium, runs it and checks the downloads.
-- `tests/e2e/ui.mjs`: navigation, theme, palette, overflow and page errors, from phone to desktop sizes.
+- `tests/e2e/ui.mjs`: the tool list, search, theme, overflow and page errors, from phone to desktop sizes.
 - `tests/layout-shift/run.mjs`: records layout shifts on a slow connection. Run it by hand; CI doesn't.

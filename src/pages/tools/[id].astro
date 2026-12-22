@@ -1,7 +1,7 @@
 ---
 import ToolRunner from "~/components/ToolRunner.svelte";
-import { GROUP_MAP, TOOLS, toolHref, toolsByGroup } from "~/catalog/tools";
-import type { Tool } from "~/catalog/types";
+import { GROUP_MAP, TOOLS, getTool, toolHref, toolsByGroup } from "~/catalog/tools";
+import type { NextTool, RunnerTool, Tool } from "~/catalog/types";
 import Base from "~/layouts/Base.astro";
 
 export function getStaticPaths() {
@@ -14,6 +14,13 @@ interface Props {
 const { tool } = Astro.props;
 const group = GROUP_MAP[tool.group];
 const related = toolsByGroup(tool.group).filter((t) => t.id !== tool.id);
+// Only what the page uses in the browser goes into its HTML.
+const { id, name, accept, multiple, minFiles, maxFiles, allowNoInput, fields, runtime, special } = tool;
+const runner: RunnerTool = { id, name, accept, multiple, minFiles, maxFiles, allowNoInput, fields, runtime, special };
+const next: NextTool[] = ["compress", "merge", "protect", "page-numbers", "watermark", "ocr", "pdf-to-word"]
+  .filter((t) => t !== id)
+  .slice(0, 6)
+  .map((t) => ({ id: t, name: getTool(t).name, maxFiles: getTool(t).maxFiles }));
 const site = Astro.site?.origin ?? "";
 
 const jsonLd = [
@@ -44,7 +51,7 @@ const jsonLd = [
       <p>{tool.tagline}</p>
     </header>
 
-    <ToolRunner client:load tool={tool} />
+    <ToolRunner client:load tool={runner} next={next} />
 
     <div class="tool-info">
       <section class="prose" aria-labelledby="about-title">

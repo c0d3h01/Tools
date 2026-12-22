@@ -1,6 +1,6 @@
 # Adding a tool
 
-A tool is a catalog entry, a mark, an implementation and tests. Most tools need no UI code, because the form is generated from the catalog.
+A tool is a catalog entry, an implementation and tests. Most tools need no UI code, because the form is generated from the catalog.
 
 ## 1. Pick the group
 
@@ -18,7 +18,7 @@ Choose the group a person would look in first, not the one that matches the code
 
 If two fit, go by how a non-technical person would say it: "I need to make this photo smaller" is Images.
 
-## 2. Add the catalog entry and the mark
+## 2. Add the catalog entry
 
 In `src/catalog/tools.ts`, add a `tool({...})` in its group's section:
 
@@ -26,9 +26,8 @@ In `src/catalog/tools.ts`, add a `tool({...})` in its group's section:
 tool({
   id: "grayscale-pdf",              // URL: /tools/grayscale-pdf/
   name: "Grayscale PDF",            // What it does
-  short: "Grayscale",               // Fits in a chip
+  short: "Grayscale",               // Extra words for search
   group: "optimize",
-  icon: "image",                    // A name from src/components/icons.ts
   tagline: "Print-ready black and white.",
   description: "One or two plain sentences: what goes in, what comes out.",
   how: "One sentence on how the browser does it, for the curious.",
@@ -38,8 +37,6 @@ tool({
   outputs: ["Grayscale PDF"],
 }),
 ```
-
-Then draw its mark in `src/components/marks.ts`, following [Tool marks](design-system.md#tool-marks). `tests/unit/marks.test.ts` fails without one.
 
 Fields:
 

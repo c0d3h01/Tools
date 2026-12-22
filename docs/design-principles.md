@@ -1,78 +1,50 @@
-# Design principles: fluid and quiet
+# Design principles
 
-How Tools should look and feel, and how to decide when no rule covers a case. [design-system.md](design-system.md) holds the tokens and components that carry it out.
+How Tools should look and behave, and how to decide when no rule covers a case. [design-system.md](design-system.md) holds the tokens and components.
 
-The interface should feel like an extension of the person using it. Quiet: a few strong decisions held everywhere, with the rest stripped back. Fluid: everything responds at once, moves like a physical object and can be caught and turned around at any moment.
+People arrive with a file and a job. Everything on the page either helps them finish it or gets out of the way.
 
-## 1. The job comes first
+## 1. The list is the home page
 
-People arrive with a file and a task. Get them from "I need to..." to a download in as few taps as possible.
+Every tool is on the first desktop screen, by name. There is one way to find a tool: narrow that list, by typing or by choosing a file. Don't add a second menu, a "popular" row or a featured tool.
 
-- **Three taps to a result:** pick a tool, drop a file, press the button. Defaults are good enough that most people never touch an option.
-- **The tool list is the hero.** It sits near the top of the home page, grouped the way people talk, not the way the code is organised.
-- **Search and drop anywhere.** `/` opens search from any page, and catalog keywords carry everyday words. A file dropped on the home page suggests the tools that accept it.
-- **No dead ends.** Every result offers the next likely step ("Compress this PDF").
+## 2. Words before pictures
 
-## 2. One bold move per screen
+A name says what a tool does faster than an icon. Use an icon only for an action everybody knows (search, close, move up, the theme), and give it an accessible name.
 
-Spend boldness in one place and keep everything around it quiet. On the home page it's the headline and the tool list; on a tool page it's the drop area. If a new element needs a colour, a shadow and an animation to be noticed, it probably shouldn't be there.
+## 3. Say it once
 
-## 3. Type does the talking
+One heading, one main button and one note about privacy on each screen. If two elements say the same thing, remove one.
 
-- Hierarchy comes from size, weight and space, not from mixing typefaces. Neighbouring sizes 1–2px apart read as mistakes.
-- Large headings are set tight; body text gets a line height near 1.5 and lines under about 70 characters.
-- Don't highlight one word of a headline in a different colour or style.
+## 4. Space groups things
 
-## 4. Colour is a budget
+Use distance first and a thin line between rows second. A border belongs to something you can act on: a field, a button, the drop area, a dialog. No cards, tinted panels, shadows, gradients or blur.
 
-- A near-neutral base does most of the work. One accent, ink, marks the next action, the focus ring and whatever is selected. If everything is coloured, nothing is.
-- Dark mode is designed, not inverted: surfaces step up in lightness as they come forward.
+## 5. Ink is the only accent
 
-## 5. Space is structure
+The main action, focus and the chosen item are ink. Green, amber and red mean success, caution and error, always with words.
 
-- Group by proximity first, then by lines, and only then by boxes. A card is a last resort.
-- Radius grows with size. One radius on everything looks templated.
-- Left-align text; centre only short, standalone moments.
-- Use the whole screen. Width goes to the work (files, the tool list, columns of sections), while each block of text keeps a readable measure.
-- A tool page is a workbench: files fill the main pane, and the options and run button stay in reach beside them.
+## 6. Nothing moves without a reason
 
-## 6. Motion behaves like a physical object
+Only the switch and the progress bar move. Pages, dialogs, lists and results appear at once, because these are used many times a day and waiting for an animation is waiting.
 
-- **Respond on press, not on release.** Pressing in is immediate; letting go springs back.
-- **Springs for anything that moves.** No bounce by default; a little only after a gesture carried momentum, or for something physical like a page turning.
-- **Interruptible everywhere.** Nothing locks out input while it animates.
-- **Gestures track 1:1 and hand off their speed.** The spring that finishes a drag leaves at the finger's speed. Past an edge, a drag resists instead of stopping dead.
-- **Things leave the way they came,** and menus grow out of the button that opened them.
-- **Frequent actions don't animate.** Keyboard actions and the search palette are instant.
-- **Reduced motion means fades, not nothing.** Movement stops; opacity changes stay.
+## 7. Fast is part of the design
 
-## 7. Materials show depth
+- Use the system font. Don't add a web font or a decorative image.
+- A page that needs no Svelte ships none. Small behaviour goes in a script in the Astro component.
+- Send the browser only the fields a page uses, never the whole catalog.
+- Reserve space for anything that arrives late, so nothing shifts.
 
-- Header, sticky bars, sheets, menus, dialogs and toasts are translucent layers that content passes under. The bigger the surface, the more opaque it is and the deeper its shadow.
-- Never stack one translucent layer on another; legibility suffers first.
-- Content fades into floating chrome instead of meeting a hard line.
-
-## 8. Haptics are rare
-
-A finished job, an error and a sheet committing get a short vibration, in the same frame as the screen change. Nothing else does, because constant feedback teaches people to ignore it.
-
-## 9. Words are design
+## 8. Plain, true words
 
 - Name things by what people want: "Remove photo data", not "Strip EXIF".
-- A button says exactly what happens ("Compress image"); the result echoes it ("Image compressed").
-- Errors say what went wrong and what to do next, in one or two sentences, without apology.
-- State trust once, plainly, where it matters: "Nothing is uploaded" next to the drop area.
+- A button says what happens ("Compress image").
+- An error says what went wrong and what to do next, without apology.
+- "Nothing is uploaded" appears only where it is always true. A tool that can send something says what and when.
 
-## 10. Craft you can't see
+## 9. Everybody can use it
 
-- Layouts hold at 320px wide with long file names and long translations.
-- Reserve space for previews and results, so nothing shifts when they load.
-- The page is usable before scripts finish.
-
-## Things to avoid
-
-- Identical rounded cards with the same soft shadow for every kind of content.
-- Gradient washes, glows and background blur as decoration.
-- Eyebrow labels above headings, numbered "01 / 02 / 03" markers on things that aren't steps, arrows appended to every link.
-- Stock illustrations and 3D blobs. Show real pages and real tools.
-- Pop-ups, cookie walls, newsletter prompts and anything else that stands between a person and their file.
+- Everything works by keyboard, with a visible focus outline.
+- Touch targets are 44px high on touch screens.
+- Layouts hold at 320px wide with long file names.
+- The tool list works before scripts load.
