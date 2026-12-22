@@ -17,10 +17,30 @@ export class CoreError extends Error {
 
 /* ------------------------------------------------------------ codec */
 
+/**
+ * Bytes `s` takes as UTF-8: exact for long text, an upper bound for short. A
+ * surrogate pair takes 4, and a lone half is written as U+FFFD, which takes 3.
+ */
+function textSize(s) {
+  if (s.length < 1024) return s.length * 3;
+  let n = s.length;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x80) continue;
+    if (c < 0x800) n += 1;
+    else if (c < 0xd800 || c > 0xdfff) n += 2;
+    else if (c < 0xdc00 && (s.charCodeAt(i + 1) & 0xfc00) === 0xdc00) {
+      n += 2;
+      i++;
+    } else n += 2;
+  }
+  return n;
+}
+
 function measure(v) {
   if (v === null || v === undefined || typeof v === "boolean") return 1;
   if (typeof v === "number") return 9;
-  if (typeof v === "string") return 5 + v.length * 3;
+  if (typeof v === "string") return 5 + textSize(v);
   if (v instanceof Uint8Array) return 5 + v.length;
   if (Array.isArray(v)) return v.reduce((n, x) => n + measure(x), 5);
   if (typeof v === "object") {
@@ -76,7 +96,11 @@ export function encodeValue(v) {
   return bytes.subarray(0, end);
 }
 
-/** Decodes a value; byte strings come back as copies, safe to keep. */
+/**
+ * Decodes a value; byte strings come back as copies, safe to keep. `bytes`
+ * may be a view of module memory, where an answer can point at large byte
+ * strings by address.
+ */
 export function decodeValue(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let at = 0;
@@ -127,6 +151,10 @@ export function decodeValue(bytes) {
           map[key] = read();
         }
         return map;
+      }
+      case 8: {
+        const ptr = len();
+        return new Uint8Array(bytes.buffer, ptr, len()).slice();
       }
       default:
         throw new Error(`Unreadable answer from the Tools core (tag ${tag})`);
@@ -185,17 +213,22 @@ export function createCore() {
   function call(op, args = {}) {
     const x = exports_;
     if (!x) throw new Error("The Tools core isn't loaded yet. Await init() first.");
-    const request = encodeValue([op, args]);
-    const ptr = x.tc_alloc(request.length);
-    new Uint8Array(x.memory.buffer, ptr, request.length).set(request);
+    // The request is written straight into module memory, and the core reads
+    // it in place, so a large file is copied once on the way in. Addresses
+    // are unsigned; `>>> 0` keeps those above 2 GiB positive.
+    const request = [op, args];
+    const size = measure(request);
+    const ptr = x.tc_alloc(size) >>> 0;
     let status;
     try {
-      status = x.tc_call(ptr, request.length);
+      const memory = x.memory.buffer;
+      const end = writeValue(request, new DataView(memory), new Uint8Array(memory), ptr);
+      status = x.tc_call(ptr, end - ptr);
     } finally {
-      x.tc_free(ptr, request.length);
+      x.tc_free(ptr, size);
     }
-    // Read after the call: memory may have grown and moved.
-    const answer = decodeValue(new Uint8Array(x.memory.buffer, x.tc_result_ptr(), x.tc_result_len()));
+    // Look at memory again after the call: it may have grown and moved.
+    const answer = decodeValue(new Uint8Array(x.memory.buffer, x.tc_result_ptr() >>> 0, x.tc_result_len()));
     x.tc_result_clear();
     if (status !== 0) throw new CoreError(answer);
     return answer;

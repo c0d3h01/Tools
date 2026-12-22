@@ -1,19 +1,19 @@
 {
   "version": "0.1.0",
-  "source": "7b11b8b17698a1bfdd18b798d9a33244f67c1b122b3a62b2b82a2ecd862d2ab2",
+  "source": "0f464fd1579d7051027f4de7676bb2936ce422243e3effcd5a0caadf56b39a26",
   "wasm": {
     "file": "tools-core.wasm",
-    "bytes": 631908,
-    "sha256": "616648d910ff8fd93cefba979138bfd69fbf90dcbb8e0731932c0909ab7f52aa"
+    "bytes": 632221,
+    "sha256": "76f5023df5fc9e268dd55e165c4bf9061a2f4c58a5327ef80d33c1fd10bce97a"
   },
   "pdf": {
     "file": "tools-core-pdf.wasm",
-    "bytes": 905597,
-    "sha256": "f313863d98710c3ac8f7826c3ed5b7448239186567ea75937cb7bc9c90dcc2a4"
+    "bytes": 905219,
+    "sha256": "40f7b9c54841148b71d709913fb7b7627ee37966ee3e985bfc6de5609486332e"
   },
   "ocr": {
     "file": "tools-core-ocr.wasm",
-    "bytes": 332438,
-    "sha256": "426e504f7920915010bfa0c0ad22495676296dd3d18a46364accf2f7ae5c6fb3"
+    "bytes": 331770,
+    "sha256": "197a832dde9e10bd7f0ecb6935fdd852bc1f8207333a6c22ba1d793914df2205"
   }
 }

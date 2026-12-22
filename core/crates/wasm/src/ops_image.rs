@@ -24,27 +24,27 @@ fn dim(args: &Value, key: &str) -> Result<u32> {
     Ok(n as u32)
 }
 
-fn image(args: &Value) -> Result<pixels::Rgba> {
+fn image<'a>(args: &'a Value) -> Result<pixels::RgbaRef<'a>> {
     let data = args
         .get("data")
         .and_then(Value::as_bytes)
         .ok_or_else(|| bad("`data` must be bytes."))?;
-    pixels::Rgba::new(dim(args, "width")?, dim(args, "height")?, data.to_vec()).map_err(|e| bad(&e.to_string()))
+    pixels::RgbaRef::new(dim(args, "width")?, dim(args, "height")?, data).map_err(|e| bad(&e.to_string()))
 }
 
-fn image_value(img: pixels::Rgba) -> Value {
+fn image_value(img: pixels::Rgba) -> Value<'static> {
     Value::map([
         ("width", Value::Num(img.width.into())),
         ("height", Value::Num(img.height.into())),
-        ("data", Value::Bytes(img.data)),
+        ("data", Value::bytes(img.data)),
     ])
 }
 
-fn size_value(s: Size) -> Value {
+fn size_value(s: Size) -> Value<'static> {
     Value::map([("width", Value::Num(s.width.into())), ("height", Value::Num(s.height.into()))])
 }
 
-fn rect_value(r: Rect) -> Value {
+fn rect_value(r: Rect) -> Value<'static> {
     Value::map([
         ("x", Value::Num(r.x.into())),
         ("y", Value::Num(r.y.into())),
@@ -71,7 +71,7 @@ fn geometry_error(e: geometry::GeometryError) -> CoreError {
     CoreError::new(kind, &e.to_string())
 }
 
-pub fn call(op: &str, args: &Value) -> Result<Value> {
+pub fn call(op: &str, args: &Value) -> Result<Value<'static>> {
     match op {
         "image.fitWithin" => Ok(size_value(geometry::fit_within(
             dim(args, "width")?,
@@ -109,24 +109,24 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
 
         "image.trimBox" => {
             let tolerance = num(args, "tolerance").map_or(pixels::TRIM_TOLERANCE, |t| t.clamp(0.0, 255.0) as u8);
-            Ok(pixels::trim_box(&image(args)?, tolerance).map_or(Value::Null, rect_value))
+            Ok(pixels::trim_box(image(args)?, tolerance).map_or(Value::Null, rect_value))
         }
-        "image.hasAlpha" => Ok(Value::Bool(pixels::has_alpha(&image(args)?))),
+        "image.hasAlpha" => Ok(Value::Bool(pixels::has_alpha(image(args)?))),
         "image.flatten" => {
             let bg = args
                 .get("background")
                 .and_then(Value::as_str)
                 .and_then(colour)
                 .unwrap_or([255, 255, 255]);
-            Ok(image_value(pixels::flatten(&image(args)?, bg)))
+            Ok(image_value(pixels::flatten(image(args)?, bg)))
         }
         "image.crop" => {
             let rect = Rect::new(dim(args, "x")?, dim(args, "y")?, dim(args, "cropWidth")?, dim(args, "cropHeight")?);
-            Ok(image_value(pixels::crop(&image(args)?, rect)))
+            Ok(image_value(pixels::crop(image(args)?, rect)))
         }
         "image.resize" => {
             let (w, h) = (dim(args, "toWidth")?.max(1), dim(args, "toHeight")?.max(1));
-            Ok(image_value(pixels::resize(&image(args)?, w, h)))
+            Ok(image_value(pixels::resize(image(args)?, w, h)))
         }
         "image.transform" => {
             let flag = |k: &str| args.get(k).and_then(Value::as_bool).unwrap_or(false);
@@ -136,7 +136,7 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
                 .and_then(colour)
                 .map(|[r, g, b]| [r, g, b, 255]);
             Ok(image_value(pixels::transform(
-                &image(args)?,
+                image(args)?,
                 num(args, "degrees").unwrap_or(0.0),
                 flag("flipH"),
                 flag("flipV"),
@@ -154,7 +154,7 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
             })?;
             let f = r.found;
             Ok(Value::map([
-                ("bytes", Value::Bytes(r.bytes)),
+                ("bytes", Value::bytes(r.bytes)),
                 (
                     "found",
                     Value::map([
@@ -179,7 +179,7 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
                 ("gps", Value::Bool(e.gps)),
             ]))
         }
-        "image.orientationSegment" => Ok(Value::Bytes(metadata::orientation_segment(
+        "image.orientationSegment" => Ok(Value::bytes(metadata::orientation_segment(
             num(args, "orientation").unwrap_or(1.0) as u16
         ))),
 

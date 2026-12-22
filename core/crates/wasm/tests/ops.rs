@@ -3,11 +3,11 @@
 use tools_wasm::abi::handle;
 use tools_wasm::value::{encode, Value};
 
-fn call(op: &str, args: Value) -> (u32, Value) {
+fn call(op: &str, args: Value) -> (u32, Value<'static>) {
     handle(&encode(&Value::List(vec![Value::str(op), args])))
 }
 
-fn ok(op: &str, args: Value) -> Value {
+fn ok(op: &str, args: Value) -> Value<'static> {
     let (status, v) = call(op, args);
     assert_eq!(status, 0, "{op} failed: {v:?}");
     v
@@ -29,13 +29,13 @@ fn rejects_unreadable_requests() {
 
 #[test]
 fn base64_both_ways() {
-    let v = ok("base64.encode", Value::map([("bytes", Value::Bytes(b"hello".to_vec()))]));
+    let v = ok("base64.encode", Value::map([("bytes", Value::bytes(b"hello".to_vec()))]));
     assert_eq!(v, Value::str("aGVsbG8="));
     let v = ok(
         "base64.decode",
         Value::map([("text", Value::str("data:text/plain;base64,aGVsbG8="))]),
     );
-    assert_eq!(v.get("bytes"), Some(&Value::Bytes(b"hello".to_vec())));
+    assert_eq!(v.get("bytes"), Some(&Value::bytes(b"hello".to_vec())));
     assert_eq!(v.get("mime"), Some(&Value::str("text/plain")));
     let (_, e) = call("base64.decode", Value::map([("text", Value::str("ab!d"))]));
     assert_eq!(e.get("kind"), Some(&Value::str("base64_character")));
@@ -76,7 +76,7 @@ fn image_operations() {
         vec![
             ("width", Value::Num(w.into())),
             ("height", Value::Num(h.into())),
-            ("data", Value::Bytes(data)),
+            ("data", Value::bytes(data)),
         ]
     };
     // 2x1: red, blue. Turn a quarter: 1x2, red on top.
@@ -84,7 +84,7 @@ fn image_operations() {
     args.push(("degrees", Value::Num(90.0)));
     let v = ok("image.transform", Value::map(args));
     assert_eq!(v.get("width"), Some(&Value::Num(1.0)));
-    assert_eq!(v.get("data"), Some(&Value::Bytes(vec![255, 0, 0, 255, 0, 0, 255, 255])));
+    assert_eq!(v.get("data"), Some(&Value::bytes(vec![255, 0, 0, 255, 0, 0, 255, 255])));
 
     let v = ok("image.hasAlpha", Value::map(px(1, 1, vec![0, 0, 0, 10])));
     assert_eq!(v, Value::Bool(true));
@@ -100,7 +100,7 @@ fn image_operations() {
     );
     assert_eq!(v.get("width"), Some(&Value::Num(10.0)));
     assert_eq!(
-        err_kind("image.stripMetadata", Value::map([("bytes", Value::Bytes(b"GIF89a".to_vec()))])),
+        err_kind("image.stripMetadata", Value::map([("bytes", Value::bytes(b"GIF89a".to_vec()))])),
         "unsupported"
     );
 
@@ -108,15 +108,15 @@ fn image_operations() {
     let tiff = vec![
         0x49, 0x49, 0x2a, 0, 8, 0, 0, 0, 1, 0, 0x12, 0x01, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0,
     ];
-    let v = ok("image.readExif", Value::map([("bytes", Value::Bytes(tiff))]));
+    let v = ok("image.readExif", Value::map([("bytes", Value::bytes(tiff))]));
     assert_eq!(v.get("orientation"), Some(&Value::Num(6.0)));
     assert_eq!(v.get("gps"), Some(&Value::Bool(false)));
 }
 
-fn zip_entry(name: &str, bytes: &[u8], level: f64) -> Value {
+fn zip_entry(name: &'static str, bytes: &[u8], level: f64) -> Value<'static> {
     Value::map([
         ("name", Value::str(name)),
-        ("bytes", Value::Bytes(bytes.to_vec())),
+        ("bytes", Value::bytes(bytes.to_vec())),
         ("level", Value::Num(level)),
     ])
 }
@@ -146,7 +146,7 @@ fn builds_and_extracts_zip_archives() {
 
     let files = ok(
         "zip.extract",
-        Value::map([("bytes", Value::Bytes(bytes.clone())), ("skipJunk", Value::Bool(true))]),
+        Value::map([("bytes", Value::bytes(bytes.clone())), ("skipJunk", Value::Bool(true))]),
     );
     let files = files.as_list().unwrap();
     assert_eq!(files.len(), 2);
@@ -154,12 +154,12 @@ fn builds_and_extracts_zip_archives() {
     assert_eq!(files[0].get("bytes").and_then(Value::as_bytes), Some(&text[..]));
     assert_eq!(files[1].get("path").and_then(Value::as_str), Some("dir/b.bin"));
 
-    let too_many = Value::map([("bytes", Value::Bytes(bytes.clone())), ("maxFiles", Value::Num(1.0))]);
+    let too_many = Value::map([("bytes", Value::bytes(bytes.clone())), ("maxFiles", Value::Num(1.0))]);
     assert_eq!(err_kind("zip.extract", too_many), "zip_too_many");
-    let too_big = Value::map([("bytes", Value::Bytes(bytes)), ("maxTotal", Value::Num(10.0))]);
+    let too_big = Value::map([("bytes", Value::bytes(bytes)), ("maxTotal", Value::Num(10.0))]);
     assert_eq!(err_kind("zip.extract", too_big), "zip_too_large");
     assert_eq!(
-        err_kind("zip.extract", Value::map([("bytes", Value::Bytes(b"not a zip".to_vec()))])),
+        err_kind("zip.extract", Value::map([("bytes", Value::bytes(b"not a zip".to_vec()))])),
         "zip_not_zip"
     );
 
@@ -172,7 +172,7 @@ fn computes_checksums() {
     let hex = |algo: &str, data: &[u8]| {
         ok(
             "hash.digest",
-            Value::map([("algo", Value::str(algo)), ("bytes", Value::Bytes(data.to_vec()))]),
+            Value::map([("algo", Value::str(algo)), ("bytes", Value::bytes(data.to_vec()))]),
         )
         .as_str()
         .unwrap()
@@ -188,7 +188,7 @@ fn computes_checksums() {
     assert_eq!(
         err_kind(
             "hash.digest",
-            Value::map([("algo", Value::str("sha3")), ("bytes", Value::Bytes(vec![]))])
+            Value::map([("algo", Value::str("sha3")), ("bytes", Value::bytes(vec![]))])
         ),
         "bad_request"
     );
@@ -223,11 +223,11 @@ fn encodes_qr_codes() {
     );
 }
 
-fn rgba_args(width: u32, height: u32, data: &[u8]) -> Vec<(&'static str, Value)> {
+fn rgba_args(width: u32, height: u32, data: &[u8]) -> Vec<(&'static str, Value<'static>)> {
     vec![
         ("width", Value::Num(width.into())),
         ("height", Value::Num(height.into())),
-        ("data", Value::Bytes(data.to_vec())),
+        ("data", Value::bytes(data.to_vec())),
     ]
 }
 
@@ -278,11 +278,11 @@ fn encodes_png_and_decodes_tiff() {
         &tools_tiff::WriteOptions::default(),
     )
     .unwrap();
-    let img = ok("tiff.decode", Value::map([("bytes", Value::Bytes(tiff))]));
+    let img = ok("tiff.decode", Value::map([("bytes", Value::bytes(tiff))]));
     assert_eq!(img.get("width"), Some(&Value::Num(16.0)));
     assert_eq!(img.get("data").and_then(Value::as_bytes), Some(px.as_slice()));
     assert_eq!(
-        err_kind("tiff.decode", Value::map([("bytes", Value::Bytes(b"II*\0junk".to_vec()))])),
+        err_kind("tiff.decode", Value::map([("bytes", Value::bytes(b"II*\0junk".to_vec()))])),
         "unsupported"
     );
 }

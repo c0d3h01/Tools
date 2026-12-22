@@ -54,7 +54,7 @@ fn time_arg(args: &Value) -> Result<DateTime> {
     })
 }
 
-fn build(args: &Value) -> Result<Value> {
+fn build(args: &Value) -> Result<Value<'static>> {
     let list = args
         .get("entries")
         .and_then(Value::as_list)
@@ -79,14 +79,14 @@ fn build(args: &Value) -> Result<Value> {
         opts.modified = modified;
         w.add_file(name, bytes, opts).map_err(zip_error)?;
     }
-    Ok(Value::Bytes(w.finish()))
+    Ok(Value::bytes(w.finish()))
 }
 
 fn is_junk(path: &str) -> bool {
     path.split('/').any(|p| p == "__MACOSX") || path.rsplit('/').next() == Some(".DS_Store")
 }
 
-fn extract(args: &Value) -> Result<Value> {
+fn extract(args: &Value) -> Result<Value<'static>> {
     let bytes = args
         .get("bytes")
         .and_then(Value::as_bytes)
@@ -119,12 +119,12 @@ fn extract(args: &Value) -> Result<Value> {
             return Err(zip_error(Error::Encrypted));
         }
         let data = zip.read(e).map_err(zip_error)?;
-        out.push(Value::map([("path", Value::Str(e.name.clone())), ("bytes", Value::Bytes(data))]));
+        out.push(Value::map([("path", Value::str(e.name.clone())), ("bytes", Value::bytes(data))]));
     }
     Ok(Value::List(out))
 }
 
-pub fn call(op: &str, args: &Value) -> Result<Value> {
+pub fn call(op: &str, args: &Value) -> Result<Value<'static>> {
     match op {
         "zip.build" => build(args),
         "zip.extract" => extract(args),

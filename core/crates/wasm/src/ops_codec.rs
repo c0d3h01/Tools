@@ -31,7 +31,7 @@ fn dim(args: &Value, key: &str) -> Result<u32> {
     Ok(n as u32)
 }
 
-fn png_encode(args: &Value) -> Result<Value> {
+fn png_encode(args: &Value) -> Result<Value<'static>> {
     let width = dim(args, "width")?;
     let height = dim(args, "height")?;
     let data = args
@@ -66,10 +66,10 @@ fn png_encode(args: &Value) -> Result<Value> {
             },
         )
     };
-    out.map(Value::Bytes).map_err(|e| bad(&e.to_string()))
+    out.map(Value::bytes).map_err(|e| bad(&e.to_string()))
 }
 
-fn tiff_decode(args: &Value) -> Result<Value> {
+fn tiff_decode(args: &Value) -> Result<Value<'static>> {
     let bytes = args
         .get("bytes")
         .and_then(Value::as_bytes)
@@ -88,11 +88,11 @@ fn tiff_decode(args: &Value) -> Result<Value> {
     Ok(Value::map([
         ("width", Value::Num(img.width.into())),
         ("height", Value::Num(img.height.into())),
-        ("data", Value::Bytes(img.data)),
+        ("data", Value::bytes(img.data)),
     ]))
 }
 
-pub fn call(op: &str, args: &Value) -> Result<Value> {
+pub fn call(op: &str, args: &Value) -> Result<Value<'static>> {
     match op {
         "png.encode" => png_encode(args),
         "tiff.decode" => tiff_decode(args),

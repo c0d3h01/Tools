@@ -10,7 +10,7 @@ use crate::value::Value;
 pub struct CoreError {
     pub kind: String,
     pub message: String,
-    pub details: Vec<(String, Value)>,
+    pub details: Vec<(String, Value<'static>)>,
 }
 
 impl CoreError {
@@ -21,23 +21,20 @@ impl CoreError {
             details: Vec::new(),
         }
     }
-    pub fn with(mut self, key: &str, v: Value) -> Self {
+    pub fn with(mut self, key: &str, v: Value<'static>) -> Self {
         self.details.push((key.into(), v));
         self
     }
-    pub fn into_value(self) -> Value {
-        let mut entries = vec![
-            ("kind".to_string(), Value::Str(self.kind)),
-            ("message".to_string(), Value::Str(self.message)),
-        ];
-        entries.extend(self.details);
+    pub fn into_value(self) -> Value<'static> {
+        let mut entries = vec![("kind".into(), Value::str(self.kind)), ("message".into(), Value::str(self.message))];
+        entries.extend(self.details.into_iter().map(|(k, v)| (k.into(), v)));
         Value::Map(entries)
     }
 }
 
 type Result<T> = std::result::Result<T, CoreError>;
 
-pub fn call(op: &str, args: &Value) -> Result<Value> {
+pub fn call(op: &str, args: &Value) -> Result<Value<'static>> {
     match op {
         "version" => Ok(Value::str(env!("CARGO_PKG_VERSION"))),
 

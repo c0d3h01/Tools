@@ -116,13 +116,60 @@ impl Rgba {
     fn offset(&self, x: u32, y: u32) -> usize {
         (y as usize * self.width as usize + x as usize) * 4
     }
+}
 
-    fn row(&self, y: usize) -> &[u8] {
+/// A borrowed [`Rgba`]. Functions here take anything that converts into it,
+/// so pixels that already sit in memory are worked on without a copy.
+#[derive(Clone, Copy)]
+pub struct RgbaRef<'a> {
+    pub width: u32,
+    pub height: u32,
+    /// `width * height * 4` bytes, laid out as in [`Rgba::data`].
+    pub data: &'a [u8],
+}
+
+impl<'a> From<&'a Rgba> for RgbaRef<'a> {
+    fn from(img: &'a Rgba) -> Self {
+        Self {
+            width: img.width,
+            height: img.height,
+            data: &img.data,
+        }
+    }
+}
+
+impl<'a> RgbaRef<'a> {
+    /// Wraps a slice, checking that its length matches the size.
+    pub fn new(width: u32, height: u32, data: &'a [u8]) -> Result<Self, PixelError> {
+        let expected = byte_len(width, height).ok_or(PixelError::TooLarge)?;
+        if data.len() != expected {
+            return Err(PixelError::WrongLength {
+                expected,
+                actual: data.len(),
+            });
+        }
+        Ok(Self { width, height, data })
+    }
+
+    /// An owned copy.
+    pub fn to_rgba(self) -> Rgba {
+        Rgba {
+            width: self.width,
+            height: self.height,
+            data: self.data.to_vec(),
+        }
+    }
+
+    fn offset(self, x: u32, y: u32) -> usize {
+        (y as usize * self.width as usize + x as usize) * 4
+    }
+
+    fn row(self, y: usize) -> &'a [u8] {
         let stride = self.width as usize * 4;
         &self.data[y * stride..(y + 1) * stride]
     }
 
-    fn check(&self) {
+    fn check(self) {
         let expected = byte_len(self.width, self.height);
         assert!(
             expected == Some(self.data.len()),
@@ -148,7 +195,8 @@ pub const TRIM_TOLERANCE: u8 = 16;
 ///
 /// The TS takes a number; a fractional tolerance `t` there behaves exactly
 /// like `floor(t)` here, because channel differences are whole numbers.
-pub fn trim_box(img: &Rgba, tolerance: u8) -> Option<Rect> {
+pub fn trim_box<'a>(img: impl Into<RgbaRef<'a>>, tolerance: u8) -> Option<Rect> {
+    let img = img.into();
     img.check();
     let (w, h) = (img.width as usize, img.height as usize);
     if w == 0 || h == 0 {
@@ -196,7 +244,8 @@ pub fn trim_box(img: &Rgba, tolerance: u8) -> Option<Rect> {
 /* ------------------------------------------------------ alpha basics */
 
 /// True when any pixel is less than fully opaque.
-pub fn has_alpha(img: &Rgba) -> bool {
+pub fn has_alpha<'a>(img: impl Into<RgbaRef<'a>>) -> bool {
+    let img = img.into();
     img.check();
     img.data.chunks_exact(4).any(|p| p[3] < 255)
 }
@@ -204,9 +253,10 @@ pub fn has_alpha(img: &Rgba) -> bool {
 /// Composites the image onto an opaque colour, as filling a canvas with
 /// `background` and drawing the image over it does. Every output pixel is
 /// opaque. Used before JPEG, which has no transparency.
-pub fn flatten(img: &Rgba, background: [u8; 3]) -> Rgba {
+pub fn flatten<'a>(img: impl Into<RgbaRef<'a>>, background: [u8; 3]) -> Rgba {
+    let img = img.into();
     img.check();
-    let mut out = img.clone();
+    let mut out = img.to_rgba();
     for p in out.data.chunks_exact_mut(4) {
         let a = u32::from(p[3]);
         for (c, &b) in p[..3].iter_mut().zip(&background) {
@@ -221,13 +271,14 @@ pub fn flatten(img: &Rgba, background: [u8; 3]) -> Rgba {
 /// Composites the image over a colour that may itself be translucent
 /// (source-over, straight alpha, in sRGB bytes like a canvas). With an opaque
 /// `background` this equals [`flatten`] up to rounding.
-pub fn composite_over(img: &Rgba, background: [u8; 4]) -> Rgba {
+pub fn composite_over<'a>(img: impl Into<RgbaRef<'a>>, background: [u8; 4]) -> Rgba {
+    let img = img.into();
     img.check();
     if background[3] == 255 {
         return flatten(img, [background[0], background[1], background[2]]);
     }
     let ab = f64::from(background[3]) / 255.0;
-    let mut out = img.clone();
+    let mut out = img.to_rgba();
     for p in out.data.chunks_exact_mut(4) {
         let a = f64::from(p[3]) / 255.0;
         let ao = a + ab * (1.0 - a);
@@ -253,7 +304,8 @@ fn to_byte(v: f64) -> u8 {
 
 /// Copies `rect` out of the image. Parts of `rect` outside the image come out
 /// transparent, as `drawImage` with an out-of-range source rectangle does.
-pub fn crop(img: &Rgba, rect: Rect) -> Rgba {
+pub fn crop<'a>(img: impl Into<RgbaRef<'a>>, rect: Rect) -> Rgba {
+    let img = img.into();
     img.check();
     let mut out = Rgba::transparent(rect.width, rect.height);
     let x0 = rect.x.min(img.width);
@@ -275,9 +327,10 @@ pub fn crop(img: &Rgba, rect: Rect) -> Rgba {
 }
 
 /// Mirrors the image left to right.
-pub fn flip_horizontal(img: &Rgba) -> Rgba {
+pub fn flip_horizontal<'a>(img: impl Into<RgbaRef<'a>>) -> Rgba {
+    let img = img.into();
     img.check();
-    let mut out = img.clone();
+    let mut out = img.to_rgba();
     let stride = img.width as usize * 4;
     if stride == 0 {
         return out;
@@ -292,11 +345,12 @@ pub fn flip_horizontal(img: &Rgba) -> Rgba {
 }
 
 /// Mirrors the image top to bottom.
-pub fn flip_vertical(img: &Rgba) -> Rgba {
+pub fn flip_vertical<'a>(img: impl Into<RgbaRef<'a>>) -> Rgba {
+    let img = img.into();
     img.check();
     let stride = img.width as usize * 4;
     if stride == 0 {
-        return img.clone();
+        return img.to_rgba();
     }
     let data = img.data.chunks_exact(stride).rev().flatten().copied().collect();
     Rgba {
@@ -351,7 +405,7 @@ fn store(v: [f32; 4]) -> [u8; 4] {
     [c(v[0]), c(v[1]), c(v[2]), alpha]
 }
 
-fn load_row(lut: &[f32; 256], img: &Rgba, y: usize, out: &mut [f32]) {
+fn load_row(lut: &[f32; 256], img: RgbaRef<'_>, y: usize, out: &mut [f32]) {
     for (dst, p) in out.chunks_exact_mut(4).zip(img.row(y).chunks_exact(4)) {
         dst.copy_from_slice(&load(lut, p));
     }
@@ -416,10 +470,11 @@ fn taps(src: usize, dst: usize) -> Vec<Taps> {
 /// `drawImage` pass aliases. Enlargements use the plain Catmull-Rom cubic,
 /// which is sharper than bilinear and rings far less than Lanczos. A same-size
 /// call returns an unchanged copy.
-pub fn resize(img: &Rgba, width: u32, height: u32) -> Rgba {
+pub fn resize<'a>(img: impl Into<RgbaRef<'a>>, width: u32, height: u32) -> Rgba {
+    let img = img.into();
     img.check();
     if (width, height) == (img.width, img.height) {
-        return img.clone();
+        return img.to_rgba();
     }
     if width == 0 || height == 0 {
         return Rgba {
@@ -472,7 +527,8 @@ pub fn resize(img: &Rgba, width: u32, height: u32) -> Rgba {
 /// Rotates clockwise by `degrees` onto a canvas of
 /// [`rotated_size`](crate::geometry::rotated_size), centred as the site does
 /// it. See [`transform`].
-pub fn rotate(img: &Rgba, degrees: f64, background: Option<[u8; 4]>) -> Rgba {
+pub fn rotate<'a>(img: impl Into<RgbaRef<'a>>, degrees: f64, background: Option<[u8; 4]>) -> Rgba {
+    let img = img.into();
     transform(img, degrees, false, false, background)
 }
 
@@ -492,7 +548,8 @@ pub fn rotate(img: &Rgba, degrees: f64, background: Option<[u8; 4]>) -> Rgba {
 /// With `background`, the result is composited over that colour (as filling
 /// the canvas first would), which fills the uncovered areas and also shows
 /// through any transparency in the source.
-pub fn transform(img: &Rgba, degrees: f64, flip_h: bool, flip_v: bool, background: Option<[u8; 4]>) -> Rgba {
+pub fn transform<'a>(img: impl Into<RgbaRef<'a>>, degrees: f64, flip_h: bool, flip_v: bool, background: Option<[u8; 4]>) -> Rgba {
+    let img = img.into();
     img.check();
     let degrees = if degrees.is_finite() { degrees } else { 0.0 };
     let size = rotated_size(img.width, img.height, degrees);
@@ -512,7 +569,7 @@ pub fn transform(img: &Rgba, degrees: f64, flip_h: bool, flip_v: bool, backgroun
 
 /// Quarter turns and flips, by moving pixels. Works in doubled coordinates so
 /// pixel centres stay whole numbers.
-fn transform_exact(img: &Rgba, quarter: u8, flip_h: bool, flip_v: bool, out: &mut Rgba) {
+fn transform_exact(img: RgbaRef<'_>, quarter: u8, flip_h: bool, flip_v: bool, out: &mut Rgba) {
     let (cos, sin): (i64, i64) = match quarter {
         0 => (1, 0),
         1 => (0, 1),
@@ -541,7 +598,7 @@ fn transform_exact(img: &Rgba, quarter: u8, flip_h: bool, flip_v: bool, out: &mu
 
 /// Any angle, by bilinear sampling. Neighbours outside the source count as
 /// transparent, which anti-aliases the turned image's edges.
-fn transform_bilinear(img: &Rgba, degrees: f64, flip_h: bool, flip_v: bool, out: &mut Rgba) {
+fn transform_bilinear(img: RgbaRef<'_>, degrees: f64, flip_h: bool, flip_v: bool, out: &mut Rgba) {
     let lut = decode_lut();
     let (sin, cos) = (degrees * std::f64::consts::PI / 180.0).sin_cos();
     let fx = if flip_h { -1.0 } else { 1.0 };
