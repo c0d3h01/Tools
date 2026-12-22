@@ -37,6 +37,17 @@ OCR language data (`*.traineddata`) is copied at build time from
 It is licensed Apache-2.0 by the Tesseract project, Copyright Google and
 contributors.
 
+## npm package (`packages/tools`)
+
+The package includes the fonts, OCR language data (English) and engine libraries
+listed above. It also uses:
+
+| Component | License | Source |
+| --- | --- | --- |
+| parse5, entities | MIT; BSD-2-Clause | https://github.com/inikulin/parse5, https://github.com/fb55/entities |
+| @napi-rs/canvas, which contains Skia | MIT; BSD-3-Clause | https://github.com/Brooooooklyn/canvas |
+| MCP TypeScript SDK (`@modelcontextprotocol/server`) and the libraries bundled in it, incl. zod, Ajv and content-type | Apache-2.0; MIT | https://github.com/modelcontextprotocol/typescript-sdk |
+
 ## Worker
 
 | Component | License | Source |

@@ -11,3 +11,7 @@ test-results/
 .DS_Store
 *.log
 out/
+packages/tools/dist/
+packages/tools/LICENSE
+packages/tools/THIRD_PARTY_NOTICES.md
+*.tgz

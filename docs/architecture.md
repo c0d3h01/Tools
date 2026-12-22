@@ -80,6 +80,22 @@ Keep helpers pure where possible. Pure code runs in Vitest under Node; anything 
 
 `npm run vendor` fills `public/vendor` (generated, not committed) from `vendor/` and npm packages: pdf.js, OCR language data, qpdf and fonts. Each folder's name gets a hash of its contents, and `src/engine/vendored.ts` turns a path into its address, so browsers keep files for good but never use an outdated one. Never hard-code a `/vendor/` address. The Rust core is bundled from `core/modules/` instead, by `src/engine/modules.ts`, under names that contain a content hash. A page therefore always gets the modules its JavaScript was built with, even when the browser has cached an older deploy. Everything is served from Tools' own origin, so the Content Security Policy can stay strict.
 
+## The npm package
+
+`packages/tools` is the same engine for other people's apps: a library for browsers and Node, the `tools` command and an MCP server. It has no engine code of its own. `build.mjs` bundles `src/engine` and swaps the parts that belong to the site:
+
+| Site | In the package |
+| --- | --- |
+| `src/engine/api.ts` calls this site's server | `host/no-server.ts`, which refuses |
+| `src/engine/vendored.ts` gives `/vendor` addresses | `host/data-url.ts`: files next to the engine's code |
+| `OffscreenCanvas`, `createImageBitmap`, `DOMParser` | In Node, `host/canvas.ts` and `host/dom.ts`, injected so the app's globals stay as they were |
+
+In a browser, `dist/browser.js` is a small loader and the engine is a folder that the app serves itself. That way no bundler has to understand its workers and WebAssembly.
+
+`src/options.ts` checks every option against the catalog. A form can't send a wrong option but code can, and one that is quietly ignored gives a wrong file. The tool guides in `docs/tools` and `docs/choosing.md` are written from the catalog by `npm run sdk:build`, and a unit test fails when they are out of date.
+
+`npm run sdk:test` packs the package, installs it in an empty folder and runs every tool there in Node and in a Vite app in Chromium, along with the command, the MCP server and the types.
+
 ## Tests
 
 - `tests/unit`: Vitest in Node, with fixtures in `testdata/`.

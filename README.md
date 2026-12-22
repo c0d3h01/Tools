@@ -24,6 +24,10 @@ The full details are in the [privacy policy](https://tools.harshalsawant.com/pri
 | Secure | Protect with AES-256, unlock, redact, compare |
 | Files & data | Checksums (SHA-256, SHA-1, SHA-512, MD5, CRC32) with verify and compare, make or open a ZIP, Base64 encode and decode, format and validate JSON, CSV to JSON, JSON to CSV, QR codes |
 
+## Use it in your own app
+
+The same 50 tools come as a package for websites, Node, the command line and AI agents. Everything runs on your side, and this site's server is never involved. See [packages/tools](packages/tools/README.md).
+
 ## Contributing
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md). How the code fits together is in [docs/architecture.md](docs/architecture.md).

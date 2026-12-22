@@ -1,0 +1,91 @@
+{
+  "name": "@c0d3h01/tools",
+  "version": "0.1.0",
+  "description": "50 PDF, image and file tools for your own app, scripts and AI agents. Everything runs on your side; nothing is uploaded.",
+  "license": "Apache-2.0",
+  "author": "Harshal Sawant",
+  "homepage": "https://tools.harshalsawant.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/c0d3h01/Tools.git",
+    "directory": "packages/tools"
+  },
+  "bugs": "https://github.com/c0d3h01/Tools/issues",
+  "funding": "https://github.com/sponsors/c0d3h01",
+  "keywords": [
+    "pdf",
+    "image",
+    "ocr",
+    "merge",
+    "compress",
+    "convert",
+    "redact",
+    "wasm",
+    "cli",
+    "mcp",
+    "mcp-server",
+    "agent"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "tools": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "browser": {
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      },
+      "node": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "bun": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "deno": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "default": {
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      }
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "default": "./dist/browser.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "skills",
+    "AGENTS.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "sideEffects": false,
+  "dependencies": {
+    "@cantoo/fontkit": "^2.0.12",
+    "@cantoo/pdf-lib": "^2.11.1",
+    "@napi-rs/canvas": "^1.2.1",
+    "@neslinesli93/qpdf-wasm": "^0.3.1",
+    "parse5": "^8.1.1",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "scripts": {
+    "prepack": "node build.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
