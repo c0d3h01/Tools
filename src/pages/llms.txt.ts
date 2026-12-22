@@ -9,7 +9,7 @@ export const GET: APIRoute = ({ site }) => {
 
 > ${tools.length} free, open-source tools for PDFs, pictures and files. They run on the device that uses them: in the browser on this site, or in your own app, scripts and agents with the \`@c0d3h01/tools\` package.
 
-This site has no API for processing files. To run a tool from code, install the package: it isn't on npm yet, and its page says how to build it from the repository. It has a command (\`tools <tool> <files> --option value --json\`), a library for browsers and Node, and an MCP server (\`tools mcp --root <folder>\`).
+This site has no API for processing files. To run a tool from code, install the package with \`npm install @c0d3h01/tools\`. It has a command (\`npx @c0d3h01/tools <tool> <files> --option value --json\`), a library for browsers and Node, and an MCP server (\`npx @c0d3h01/tools mcp --root <folder>\`).
 
 - [Choosing a tool](${url("/guides/choosing.md")}): which tool fits which job, limits, and what to do about errors
 - [Add Tools to your app](${url("/developers/")}): setup for websites, servers, mobile apps, workflows and AI agents

@@ -26,7 +26,7 @@ const next: NextTool[] = ["compress", "merge", "protect", "page-numbers", "water
 // The same example as in the package's guide for this tool.
 const packaged = listTools().find((t) => t.id === id)!;
 const sample = `import { runTool } from "@c0d3h01/tools";\n\n${javascript(packaged)}`;
-const command = `npx ${commandLine(packaged)}`;
+const command = commandLine(packaged);
 const site = Astro.site?.origin ?? "";
 
 const jsonLd = [
@@ -72,7 +72,7 @@ const jsonLd = [
         {tool.runtime !== "device" && <p>The package never uses a server, so it does less than this page. {packaged.avoid}</p>}
         <pre><code>{sample}</code></pre>
         {tool.maxFiles > 0 && <p>In a web page, pass the file your visitor chose instead of a name.</p>}
-        <p>Or run it as a command in the same project:</p>
+        <p>Or run it as a command:</p>
         <pre><code>{command}</code></pre>
         <p><a href={`/guides/${tool.id}.md`}>All options and limits</a></p>
       </section>
