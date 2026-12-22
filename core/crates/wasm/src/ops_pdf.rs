@@ -87,7 +87,7 @@ fn render_error(e: &RenderError) -> CoreError {
     }
 }
 
-fn open(args: &Value) -> Result<Value> {
+fn open(args: &Value) -> Result<Value<'static>> {
     let bytes = args
         .get("bytes")
         .and_then(Value::as_bytes)
@@ -136,7 +136,7 @@ fn with_page<T>(args: &Value, f: impl FnOnce(&Document, usize, &Fallbacks) -> Re
     })
 }
 
-fn page_size(args: &Value) -> Result<Value> {
+fn page_size(args: &Value) -> Result<Value<'static>> {
     with_page(args, |doc, page, _| {
         let info = doc.page_info(page).map_err(|e| pdf_error(&e))?;
         let unit = if info.user_unit.is_finite() && info.user_unit > 0.0 {
@@ -168,7 +168,7 @@ fn background(args: &Value) -> Result<[u8; 4]> {
     Ok(out)
 }
 
-fn render(args: &Value) -> Result<Value> {
+fn render(args: &Value) -> Result<Value<'static>> {
     let scale = args.get("scale").and_then(Value::as_f64).unwrap_or(1.0);
     let background = background(args)?;
     let annotations = args.get("annotations").and_then(Value::as_bool).unwrap_or(true);
@@ -187,12 +187,12 @@ fn render(args: &Value) -> Result<Value> {
         opts.fonts.fallbacks = fallbacks.clone();
         let mut r = Renderer::new(doc, opts);
         let image = r.render(page).map_err(|e| render_error(&e))?;
-        let warnings = r.take_warnings().into_iter().map(Value::Str).collect();
+        let warnings = r.take_warnings().into_iter().map(Value::str).collect();
         let missing = r.take_missing_fallbacks().into_iter().map(class_value).collect();
         Ok(Value::map([
             ("width", Value::Num(image.width as f64)),
             ("height", Value::Num(image.height as f64)),
-            ("data", Value::Bytes(image.data)),
+            ("data", Value::bytes(image.data)),
             ("warnings", Value::List(warnings)),
             ("missingFonts", Value::List(missing)),
         ]))
@@ -209,7 +209,7 @@ fn family_name(f: Family) -> &'static str {
     }
 }
 
-fn class_value(c: FontClass) -> Value {
+fn class_value(c: FontClass) -> Value<'static> {
     Value::map([
         ("family", Value::str(family_name(c.family))),
         ("bold", c.bold.into()),
@@ -217,7 +217,7 @@ fn class_value(c: FontClass) -> Value {
     ])
 }
 
-fn fonts_needed(args: &Value) -> Result<Value> {
+fn fonts_needed(args: &Value) -> Result<Value<'static>> {
     let handle = whole(args, "handle")? as u32;
     let pages: Option<Vec<usize>> = match args.get("pages") {
         None => None,
@@ -252,13 +252,13 @@ fn fonts_needed(args: &Value) -> Result<Value> {
     })
 }
 
-fn close(args: &Value) -> Result<Value> {
+fn close(args: &Value) -> Result<Value<'static>> {
     let handle = whole(args, "handle")? as u32;
     let found = STATE.with(|s| s.borrow_mut().docs.remove(&handle).is_some());
     Ok(Value::Bool(found))
 }
 
-fn fonts(args: &Value) -> Result<Value> {
+fn fonts(args: &Value) -> Result<Value<'static>> {
     let list = args
         .get("fonts")
         .and_then(Value::as_list)
@@ -289,7 +289,7 @@ fn fonts(args: &Value) -> Result<Value> {
     Ok(count.into())
 }
 
-pub fn call(op: &str, args: &Value) -> Result<Value> {
+pub fn call(op: &str, args: &Value) -> Result<Value<'static>> {
     match op {
         "pdf.open" => open(args),
         "pdf.pageSize" => page_size(args),
@@ -319,7 +319,7 @@ mod tests {
 
     #[test]
     fn opens_measures_draws_and_closes() {
-        let opened = call("pdf.open", &Value::map([("bytes", Value::Bytes(red_square_pdf()))])).unwrap();
+        let opened = call("pdf.open", &Value::map([("bytes", Value::bytes(red_square_pdf()))])).unwrap();
         assert_eq!(opened.get("pages").and_then(Value::as_f64), Some(1.0));
         let h = handle_of(&opened);
 
@@ -347,7 +347,7 @@ mod tests {
 
     #[test]
     fn reports_a_page_past_the_end() {
-        let opened = call("pdf.open", &Value::map([("bytes", Value::Bytes(red_square_pdf()))])).unwrap();
+        let opened = call("pdf.open", &Value::map([("bytes", Value::bytes(red_square_pdf()))])).unwrap();
         let h = handle_of(&opened);
         let err = call("pdf.render", &Value::map([("handle", Value::Num(h)), ("page", Value::Num(3.0))])).unwrap_err();
         assert_eq!(err.kind, "pdf_no_page");
@@ -356,13 +356,13 @@ mod tests {
 
     #[test]
     fn refuses_a_file_that_is_not_a_pdf() {
-        let err = call("pdf.open", &Value::map([("bytes", Value::Bytes(b"hello".to_vec()))])).unwrap_err();
+        let err = call("pdf.open", &Value::map([("bytes", Value::bytes(b"hello".to_vec()))])).unwrap_err();
         assert_eq!(err.kind, "pdf_not_pdf");
     }
 
     #[test]
     fn refuses_a_page_too_large() {
-        let opened = call("pdf.open", &Value::map([("bytes", Value::Bytes(red_square_pdf()))])).unwrap();
+        let opened = call("pdf.open", &Value::map([("bytes", Value::bytes(red_square_pdf()))])).unwrap();
         let h = handle_of(&opened);
         let err = call(
             "pdf.render",
@@ -398,7 +398,7 @@ mod tests {
 
     #[test]
     fn names_the_fallback_fonts_a_page_needs() {
-        let opened = call("pdf.open", &Value::map([("bytes", Value::Bytes(helvetica_pdf()))])).unwrap();
+        let opened = call("pdf.open", &Value::map([("bytes", Value::bytes(helvetica_pdf()))])).unwrap();
         let h = handle_of(&opened);
         let needed = call("pdf.fontsNeeded", &Value::map([("handle", Value::Num(h))])).unwrap();
         let bold_sans = Value::map([
@@ -426,7 +426,7 @@ mod tests {
                 "fonts",
                 Value::List(vec![Value::map([
                     ("family", Value::str("comic")),
-                    ("bytes", Value::Bytes(vec![0])),
+                    ("bytes", Value::bytes(vec![0])),
                 ])]),
             )]),
         )

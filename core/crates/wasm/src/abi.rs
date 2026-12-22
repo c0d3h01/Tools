@@ -1,17 +1,17 @@
 //! The functions that WebAssembly exports to JavaScript.
 //!
 //! JavaScript copies a request into memory from `tc_alloc`, calls `tc_call`,
-//! reads the answer at `tc_result_ptr` / `tc_result_len`, then frees the
-//! request. A request is a value list `[operation, arguments]`. `tc_call`
+//! reads the answer at `tc_result_ptr` / `tc_result_len` and clears it, then
+//! frees the request. A request is a value list `[operation, arguments]`. `tc_call`
 //! returns 0 when the answer is the result and 1 when it is an error map with
 //! `kind` and `message`.
 
 use crate::ops;
-use crate::value::{self, Value};
+use crate::value::{self, Answer, Value};
 use std::cell::RefCell;
 
 thread_local! {
-    static RESULT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static RESULT: RefCell<Option<Answer>> = const { RefCell::new(None) };
 }
 
 #[no_mangle]
@@ -35,29 +35,29 @@ pub unsafe extern "C" fn tc_free(ptr: *mut u8, len: usize) {
 pub unsafe extern "C" fn tc_call(ptr: *const u8, len: usize) -> u32 {
     let request = std::slice::from_raw_parts(ptr, len);
     let (status, answer) = handle(request);
-    RESULT.with(|r| *r.borrow_mut() = value::encode(&answer));
+    RESULT.with(|r| *r.borrow_mut() = Some(Answer::new(answer)));
     status
 }
 
 #[no_mangle]
 pub extern "C" fn tc_result_ptr() -> *const u8 {
-    RESULT.with(|r| r.borrow().as_ptr())
+    RESULT.with(|r| r.borrow().as_ref().map_or(std::ptr::null(), |a| a.encoded().as_ptr()))
 }
 
 #[no_mangle]
 pub extern "C" fn tc_result_len() -> usize {
-    RESULT.with(|r| r.borrow().len())
+    RESULT.with(|r| r.borrow().as_ref().map_or(0, |a| a.encoded().len()))
 }
 
 /// Frees the last answer once JavaScript has copied it.
 #[no_mangle]
 pub extern "C" fn tc_result_clear() {
-    RESULT.with(|r| *r.borrow_mut() = Vec::new());
+    RESULT.with(|r| *r.borrow_mut() = None);
 }
 
 /// Decodes a request, runs it and encodes the answer. Public so native tests
 /// can drive the same path JavaScript does.
-pub fn handle(request: &[u8]) -> (u32, Value) {
+pub fn handle(request: &[u8]) -> (u32, Value<'static>) {
     let parsed = value::decode(request).ok().and_then(|v| match v {
         Value::List(mut items) if items.len() == 2 => {
             let args = items.pop()?;

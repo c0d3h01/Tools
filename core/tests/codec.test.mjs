@@ -8,6 +8,13 @@ test("round-trips every kind of value", () => {
   assert.deepEqual(decodeValue(encodeValue(v)), v);
 });
 
+test("measures long text exactly enough", () => {
+  for (const piece of ["a", "é", "✓", "😀", "\ud800", "\udc00", "a\ud800é"]) {
+    const s = piece.repeat(2000);
+    assert.equal(decodeValue(encodeValue(s)), s.toWellFormed(), JSON.stringify(piece));
+  }
+});
+
 test("drops undefined map entries", () => {
   assert.deepEqual(decodeValue(encodeValue({ a: undefined, b: 1 })), { b: 1 });
 });

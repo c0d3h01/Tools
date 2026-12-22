@@ -6,16 +6,16 @@ use tools_data::{base64, csv, ico, json, sniff};
 
 type Result<T> = std::result::Result<T, CoreError>;
 
-fn arg<'a>(args: &'a Value, key: &str) -> Result<&'a Value> {
+fn arg<'a>(args: &'a Value<'a>, key: &str) -> Result<&'a Value<'a>> {
     args.get(key)
         .ok_or_else(|| CoreError::new("bad_request", &format!("Missing argument `{key}`.")))
 }
-fn str_arg<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
+fn str_arg<'a>(args: &'a Value<'a>, key: &str) -> Result<&'a str> {
     arg(args, key)?
         .as_str()
         .ok_or_else(|| CoreError::new("bad_request", &format!("`{key}` must be a string.")))
 }
-fn bytes_arg<'a>(args: &'a Value, key: &str) -> Result<&'a [u8]> {
+fn bytes_arg<'a>(args: &'a Value<'a>, key: &str) -> Result<&'a [u8]> {
     arg(args, key)?
         .as_bytes()
         .ok_or_else(|| CoreError::new("bad_request", &format!("`{key}` must be bytes.")))
@@ -26,7 +26,7 @@ fn num_or(args: &Value, key: &str, default: f64) -> f64 {
 fn bool_or(args: &Value, key: &str, default: bool) -> bool {
     args.get(key).and_then(Value::as_bool).unwrap_or(default)
 }
-fn opt_str<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
+fn opt_str<'a>(args: &'a Value<'a>, key: &str) -> Option<&'a str> {
     args.get(key).and_then(Value::as_str)
 }
 fn one_char(s: &str) -> Option<char> {
@@ -50,16 +50,16 @@ fn json_error(e: json::ParseError) -> CoreError {
         .with("column", e.column.into())
 }
 
-pub fn call(op: &str, args: &Value) -> Result<Value> {
+pub fn call(op: &str, args: &Value) -> Result<Value<'static>> {
     match op {
         "base64.encode" => {
             let wrap = num_or(args, "wrap", 0.0).max(0.0) as usize;
-            Ok(Value::Str(base64::encode(bytes_arg(args, "bytes")?, wrap)))
+            Ok(Value::str(base64::encode(bytes_arg(args, "bytes")?, wrap)))
         }
         "base64.decode" => match base64::decode(str_arg(args, "text")?) {
             Ok(d) => Ok(Value::map([
-                ("bytes", Value::Bytes(d.bytes)),
-                ("mime", d.mime.map(Value::Str).unwrap_or(Value::Null)),
+                ("bytes", Value::bytes(d.bytes)),
+                ("mime", d.mime.map(Value::str).unwrap_or(Value::Null)),
             ])),
             Err(base64::DecodeError::Character(at)) => {
                 Err(CoreError::new("base64_character", "A character is not allowed in Base64.").with("position", at.into()))
@@ -69,7 +69,7 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
 
         "sniff" => {
             let (ext, mime) = sniff::sniff_file(bytes_arg(args, "bytes")?, opt_str(args, "declared"));
-            Ok(Value::map([("ext", Value::Str(ext)), ("mime", Value::Str(mime))]))
+            Ok(Value::map([("ext", Value::str(ext)), ("mime", Value::str(mime))]))
         }
 
         "json.format" => {
@@ -81,7 +81,7 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
             )
             .map_err(json_error)?;
             Ok(Value::map([
-                ("text", Value::Str(f.text)),
+                ("text", Value::str(f.text)),
                 ("values", f.values.into()),
                 ("depth", f.depth.into()),
             ]))
@@ -101,10 +101,10 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
             )
             .map_err(|_| CoreError::new("csv_empty", "There are no rows."))?;
             Ok(Value::map([
-                ("json", Value::Str(r.json)),
+                ("json", Value::str(r.json)),
                 ("rows", r.rows.into()),
                 ("columns", r.columns.into()),
-                ("delimiter", Value::Str(r.delimiter.to_string())),
+                ("delimiter", Value::str(r.delimiter.to_string())),
             ]))
         }
         "json.toCsv" => {
@@ -117,7 +117,7 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
                 csv::JsonToCsvError::NoRecords => CoreError::new("json_no_records", "There is no list of records."),
             })?;
             Ok(Value::map([
-                ("csv", Value::Str(r.csv)),
+                ("csv", Value::str(r.csv)),
                 ("rows", r.rows.into()),
                 ("columns", r.columns.into()),
             ]))
@@ -132,7 +132,7 @@ pub fn call(op: &str, args: &Value) -> Result<Value> {
                 let size = num_or(item, "size", 0.0) as u32;
                 images.push((size, bytes_arg(item, "png")?));
             }
-            Ok(Value::Bytes(ico::build(&images)))
+            Ok(Value::bytes(ico::build(&images)))
         }
 
         _ => Err(CoreError::new("unknown_operation", &format!("No operation named `{op}`."))),

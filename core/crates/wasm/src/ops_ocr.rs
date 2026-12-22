@@ -68,7 +68,7 @@ fn ocr_error(e: &OcrError) -> CoreError {
     }
 }
 
-fn load(args: &Value) -> Result<Value> {
+fn load(args: &Value) -> Result<Value<'static>> {
     let bytes = args
         .get("bytes")
         .and_then(Value::as_bytes)
@@ -84,7 +84,7 @@ fn load(args: &Value) -> Result<Value> {
     Ok(Value::map([("handle", Value::Num(handle as f64))]))
 }
 
-fn rect(r: Rect) -> Value {
+fn rect(r: Rect) -> Value<'static> {
     Value::map([
         ("x0", Value::Num(r.x0 as f64)),
         ("y0", Value::Num(r.y0 as f64)),
@@ -94,11 +94,11 @@ fn rect(r: Rect) -> Value {
 }
 
 /// Rounds to two decimals so answers stay small and stable.
-fn num(n: f32) -> Value {
+fn num(n: f32) -> Value<'static> {
     Value::Num((n as f64 * 100.0).round() / 100.0)
 }
 
-fn run(args: &Value) -> Result<Value> {
+fn run(args: &Value) -> Result<Value<'static>> {
     let handle = whole(args, "handle")? as u32;
     let width = whole(args, "width")? as u32;
     let height = whole(args, "height")? as u32;
@@ -136,7 +136,7 @@ fn run(args: &Value) -> Result<Value> {
                                 .iter()
                                 .map(|w| {
                                     Value::map([
-                                        ("text", Value::str(w.text.as_str())),
+                                        ("text", Value::str(w.text.clone())),
                                         ("bbox", rect(w.bbox)),
                                         ("confidence", num(w.confidence)),
                                         ("rtl", w.rtl.into()),
@@ -145,7 +145,7 @@ fn run(args: &Value) -> Result<Value> {
                                 .collect();
                             let (x0, y0, x1, y1) = l.baseline;
                             Value::map([
-                                ("text", Value::str(l.text.as_str())),
+                                ("text", Value::str(l.text.clone())),
                                 ("bbox", rect(l.bbox)),
                                 (
                                     "baseline",
@@ -158,7 +158,7 @@ fn run(args: &Value) -> Result<Value> {
                         })
                         .collect();
                     Value::map([
-                        ("text", Value::str(p.text.as_str())),
+                        ("text", Value::str(p.text.clone())),
                         ("bbox", rect(p.bbox)),
                         ("confidence", num(p.confidence)),
                         ("lines", Value::List(lines)),
@@ -166,7 +166,7 @@ fn run(args: &Value) -> Result<Value> {
                 })
                 .collect();
             Value::map([
-                ("text", Value::str(b.text.as_str())),
+                ("text", Value::str(b.text.clone())),
                 ("bbox", rect(b.bbox)),
                 ("confidence", num(b.confidence)),
                 ("paragraphs", Value::List(paragraphs)),
@@ -178,19 +178,19 @@ fn run(args: &Value) -> Result<Value> {
         ("height", Value::Num(page.height as f64)),
         ("skew", Value::Num(page.skew as f64)),
         ("inverted", page.inverted.into()),
-        ("text", Value::Str(page.text)),
+        ("text", Value::str(page.text)),
         ("confidence", num(page.confidence)),
         ("blocks", Value::List(blocks)),
     ]))
 }
 
-fn close(args: &Value) -> Result<Value> {
+fn close(args: &Value) -> Result<Value<'static>> {
     let handle = whole(args, "handle")? as u32;
     let found = STATE.with(|s| s.borrow_mut().models.remove(&handle).is_some());
     Ok(Value::Bool(found))
 }
 
-pub fn call(op: &str, args: &Value) -> Result<Value> {
+pub fn call(op: &str, args: &Value) -> Result<Value<'static>> {
     match op {
         "ocr.load" => load(args),
         "ocr.recognize" => run(args),
@@ -205,10 +205,10 @@ mod tests {
 
     #[test]
     fn refuses_a_file_that_is_not_a_language_file() {
-        let err = call("ocr.load", &Value::map([("bytes", Value::Bytes(b"not a language file".to_vec()))])).unwrap_err();
+        let err = call("ocr.load", &Value::map([("bytes", Value::bytes(b"not a language file".to_vec()))])).unwrap_err();
         assert_eq!(err.kind, "ocr_bad_language");
         // A gzip header with nothing behind it is damaged, not a crash.
-        let err = call("ocr.load", &Value::map([("bytes", Value::Bytes(vec![0x1f, 0x8b, 8, 0]))])).unwrap_err();
+        let err = call("ocr.load", &Value::map([("bytes", Value::bytes(vec![0x1f, 0x8b, 8, 0]))])).unwrap_err();
         assert_eq!(err.kind, "ocr_bad_language");
     }
 
@@ -226,7 +226,7 @@ mod tests {
                 ("handle", Value::Num(999.0)),
                 ("width", Value::Num(1.0)),
                 ("height", Value::Num(1.0)),
-                ("data", Value::Bytes(vec![255; 4])),
+                ("data", Value::bytes(vec![255; 4])),
             ]),
         )
         .unwrap_err();

@@ -24,7 +24,7 @@ fn qr_error(e: Error) -> CoreError {
     CoreError::new(kind, &e.to_string())
 }
 
-fn encode(args: &Value) -> Result<Value> {
+fn encode(args: &Value) -> Result<Value<'static>> {
     let text = args
         .get("text")
         .and_then(Value::as_str)
@@ -46,11 +46,11 @@ fn encode(args: &Value) -> Result<Value> {
     Ok(Value::map([
         ("version", Value::Num(f64::from(code.version()))),
         ("size", size.into()),
-        ("modules", Value::Bytes(modules)),
+        ("modules", Value::bytes(modules)),
     ]))
 }
 
-pub fn call(op: &str, args: &Value) -> Result<Value> {
+pub fn call(op: &str, args: &Value) -> Result<Value<'static>> {
     match op {
         "qr.encode" => encode(args),
         _ => Err(CoreError::new("unknown_operation", &format!("No operation named `{op}`."))),

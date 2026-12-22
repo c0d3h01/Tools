@@ -13,13 +13,10 @@ publish = false
 [workspace.dependencies]
 
 [profile.release]
-opt-level = "s"
+# Speed over size: PDF pages and rotated photos take less than half as long as
+# at "s", for about 10% more to download.
+opt-level = 3
 lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
-
-# The recognition network's inner loops only vectorise at full optimisation
-# (about three times faster than at "s").
-[profile.release.package.tools-ocr]
-opt-level = 3

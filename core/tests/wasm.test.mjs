@@ -53,6 +53,19 @@ test("pixel work on a large image survives memory growth", async () => {
   assert.ok(out.data.every((v) => v === 200));
 });
 
+test("byte strings of every size come back whole", async () => {
+  await init(await readFile(wasm));
+  // Answers switch from inline bytes to an address at 1024.
+  const sizes = [0, 1, 1023, 1024, 1025, 300_000];
+  const entries = sizes.map((n) => ({ name: `${n}.bin`, bytes: new Uint8Array(n).map((_, i) => (i * 31 + n) & 255), level: n % 2 ? 6 : 0 }));
+  const files = call("zip.extract", { bytes: call("zip.build", { entries }) });
+  assert.deepEqual(files.map((f) => f.bytes), entries.map((e) => e.bytes));
+  // The caller's copy must not change when the module reuses its memory.
+  const kept = files.at(-1).bytes.slice();
+  call("zip.build", { entries });
+  assert.deepEqual(files.at(-1).bytes, kept);
+});
+
 test("ZIP archives round-trip", async () => {
   await init(await readFile(wasm));
   const text = new TextEncoder().encode("hello ".repeat(50));
