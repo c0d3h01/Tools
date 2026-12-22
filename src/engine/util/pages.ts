@@ -65,3 +65,15 @@ export function describePages(indices: number[]): string {
   }
   return parts.join(", ");
 }
+
+/** Writes zero-based indices as a page list in their own order, so "5, 1-3" comes back as "5, 1-3". */
+export function writePageList(indices: number[]): string {
+  const parts: string[] = [];
+  for (let i = 0; i < indices.length; ) {
+    let j = i;
+    while (j + 1 < indices.length && indices[j + 1] === indices[j]! + 1) j++;
+    parts.push(i === j ? `${indices[i]! + 1}` : `${indices[i]! + 1}-${indices[j]! + 1}`);
+    i = j + 1;
+  }
+  return parts.join(", ");
+}

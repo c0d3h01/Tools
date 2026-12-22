@@ -64,6 +64,19 @@ export function cropToRatio(w: number, h: number, ratio: string, anchor = "cente
   }
 }
 
+/** A hand-drawn crop in whole pixels, kept inside the image. Without one, the area the editor starts with. */
+export function cropToArea(w: number, h: number, area: unknown, shape = "free"): Rect {
+  const stage = { stageWidth: w, stageHeight: h };
+  try {
+    const chosen = (area as { [key: string]: number } | null | undefined) ?? core<{ [key: string]: number }>("editor.start", { ...stage, shape });
+    return core<Rect>("editor.pixels", { ...stage, area: chosen });
+  } catch (e) {
+    if (isCoreError(e, "unknown_ratio")) throw invalid("Choose a shape.");
+    if (isCoreError(e)) throw invalid("Draw the crop area again.");
+    throw e;
+  }
+}
+
 /** Canvas pixels as plain bytes, which is what the core takes. */
 const bytesOf = (data: Uint8ClampedArray | Uint8Array) => new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
 
@@ -297,7 +310,8 @@ export const convertImage: ToolRun = async (files, options, ctx) => {
 /* ---------------------------------------------------------------- crop */
 
 export const cropImage: ToolRun = async (files, options, ctx) => {
-  const mode = String(options.mode ?? "ratio");
+  const mode = String(options.mode ?? "area");
+  const areas = Array.isArray(options.areas) ? options.areas : [];
   let last: Rect | null = null;
   const r = await eachImage(files, ctx, "cropped", async ({ input, kind, bitmap }) => {
     let rect: Rect;
@@ -313,6 +327,8 @@ export const cropImage: ToolRun = async (files, options, ctx) => {
         width: Math.min(bitmap.width, box.x + box.width + pad) - Math.max(0, box.x - pad),
         height: Math.min(bitmap.height, box.y + box.height + pad) - Math.max(0, box.y - pad),
       };
+    } else if (mode === "area") {
+      rect = cropToArea(bitmap.width, bitmap.height, areas[files.indexOf(input)], String(options.shape ?? "free"));
     } else {
       rect = cropToRatio(bitmap.width, bitmap.height, String(options.ratio ?? "1:1"), String(options.anchor ?? "center"));
     }

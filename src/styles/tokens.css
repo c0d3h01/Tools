@@ -22,6 +22,7 @@
   --color-inverse: #111111;       /* the logo tile and short messages */
   --color-on-inverse: #fafafa;
   --color-scrim: rgb(0 0 0 / 0.4);
+  --color-redact: rgb(0 0 0 / 0.75); /* an area to black out, still readable while it is placed */
 
   --color-text: #111111;
   --color-text-soft: #3d3d3d;

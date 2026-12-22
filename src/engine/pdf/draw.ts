@@ -131,6 +131,8 @@ export interface PagePixels {
 
 export interface PdfDrawing {
   pages: number;
+  /** Page `index` as displayed, in points. */
+  size(index: number): { width: number; height: number };
   /** Draws page `index` (from 0) at `dpi` into RGBA pixels on a white background. */
   pixels(index: number, dpi: number, options?: { annotations?: boolean }): Promise<PagePixels>;
   /**
@@ -183,6 +185,13 @@ export async function openDrawing(input: InputFile | Uint8Array, password?: unkn
   };
   return {
     pages: opened.pages,
+    size(index) {
+      try {
+        return pdfCore.call<{ width: number; height: number }>("pdf.pageSize", { handle, page: index });
+      } catch (e) {
+        throw asToolError(e);
+      }
+    },
     pixels,
     async draw(index, dpi, options) {
       const image = await pixels(index, dpi, options);

@@ -7,6 +7,7 @@ import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, devices } from "playwright";
+import { checkEditors } from "./editors.mjs";
 
 const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const REDUCED = process.env.REDUCED_MOTION === "1";
@@ -251,6 +252,7 @@ async function main() {
       await checkList(page, base, device, check);
       await checkSearch(page, base, device, check);
       await checkTheme(page, base, device, check);
+      await checkEditors(page, base, device, check);
 
       check(`${device} no page errors`, errors.length === 0, errors[0]?.slice(0, 160));
       await context.close();

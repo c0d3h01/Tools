@@ -16,7 +16,15 @@ Tools is a static Astro site with Svelte islands. All document and image work ha
 
 ## The catalog
 
-`src/catalog/tools.ts` is the single source of truth, typed in `types.ts` beside it. The tool pages, the tools index, search (`search-index.json`) and the sitemap are generated from it, and `ToolRunner.svelte` builds each form from the entry's `fields`. `special` mounts a dedicated panel for the two tools that need one, metadata and form filling.
+`src/catalog/tools.ts` is the single source of truth, typed in `types.ts` beside it. The tool pages, the tools index, search (`search-index.json`) and the sitemap are generated from it, and `ToolRunner.svelte` builds each form from the entry's `fields`. `special` adds what a plain form can't do: values read from the file (metadata, form filling), or an editor.
+
+## Editors
+
+Crop image, Crop PDF, Redact, Rotate and the page pickers show the file and let people work on it directly. `ToolRunner.svelte` loads `src/components/editors/` once a file is chosen, so a tool page's first load doesn't include it.
+
+- **Geometry is Rust.** `AreaStage.svelte` reports the pointer or key; `core/crates/editor` decides which area and handle it is on, and where the area ends up. Each step is worked out from where the drag began, so rounding never adds up.
+- **Pages are drawn off the main thread.** `src/engine/preview.ts` opens the PDF in its own worker, which draws with the same Rust renderer the tools use. Closing the preview ends the worker.
+- **The form stays in charge.** Editors write ordinary option values: page lists, margins, or `areas`. A tool therefore runs the same whether people drag or type, and still runs if a preview can't be shown.
 
 ## The engine
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describePages, parsePageList, parseRangeGroups } from "~/engine/util/pages";
+import { describePages, parsePageList, parseRangeGroups, writePageList } from "~/engine/util/pages";
 
 describe("parsePageList", () => {
   it("parses lists and ranges in written order", () => {
@@ -31,5 +31,13 @@ describe("range groups and labels", () => {
   });
   it("describes pages compactly", () => {
     expect(describePages([0, 1, 2, 4, 6, 7])).toBe("1-3, 5, 7-8");
+  });
+});
+
+describe("writePageList", () => {
+  it("writes lists that read back in the same order", () => {
+    expect(writePageList([])).toBe("");
+    expect(writePageList([4, 0, 1, 2])).toBe("5, 1-3");
+    for (const list of [[2, 1, 0], [0, 0, 1], [9, 3, 4, 5, 1]]) expect(parsePageList(writePageList(list), 10)).toEqual(list);
   });
 });
