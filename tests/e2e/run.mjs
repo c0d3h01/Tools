@@ -10,7 +10,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { call as core, init as initCore } from "../../vendor/tools-core/tools-core.js";
+import { call as core, init as initCore } from "../../core/js/tools-core.js";
 import { createCanvas } from "@napi-rs/canvas";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
@@ -30,7 +30,7 @@ function zipText(files) {
 
 async function fixtures() {
   await mkdir(out, { recursive: true });
-  await initCore(await readFile(join(root, "vendor", "tools-core", "tools-core.wasm")));
+  await initCore(await readFile(join(root, "core", "modules", "tools-core.wasm")));
   const csv = join(out, "sample.csv");
   await writeFile(csv, "Item,Qty,Price\nPaper,10,4.50\nInk,2,19.99\nStaples,100,0.02\n");
   const html = join(out, "sample.html");

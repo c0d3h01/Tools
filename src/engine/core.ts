@@ -1,12 +1,11 @@
-import { CoreError, call, init, ready, type CoreValue } from "../../vendor/tools-core/tools-core.js";
+import { CoreError, call, init, ready, type CoreValue } from "../../core/js/tools-core.js";
 import { ToolError } from "./errors";
 
 /*
- * Tools' own core, written in Rust and compiled to WebAssembly (the
- * tools-core repository). The compiled module is committed in
- * vendor/tools-core and served from /vendor/tools-core/ like the other engine
- * assets. Load it once with `loadCore()`; after that `core()` runs an
- * operation synchronously.
+ * Tools' own core, written in Rust and compiled to WebAssembly. The source is
+ * in core/; the compiled modules are committed in core/modules and served from
+ * /vendor/tools-core/ like the other engine assets. Load it once with
+ * `loadCore()`; after that `core()` runs an operation synchronously.
  */
 
 export { CoreError };

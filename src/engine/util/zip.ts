@@ -1,7 +1,7 @@
 import { core } from "../core";
 
 /*
- * ZIP archives through the Rust core (crates/zip in tools-core). The core must
+ * ZIP archives through the Rust core (core/crates/zip). The core must
  * be loaded first; the worker and the main-thread runner load it before any
  * tool runs.
  */

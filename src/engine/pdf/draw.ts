@@ -1,10 +1,10 @@
-import { CoreError, createCore } from "../../../vendor/tools-core/tools-core.js";
+import { CoreError, createCore } from "../../../core/js/tools-core.js";
 import { ToolError, needPassword } from "../errors";
 import type { InputFile } from "../types";
 
 /*
  * Draws PDF pages with Tools' own renderer, the separate PDF module of the
- * Rust core (vendor/tools-core/tools-core-pdf.wasm). Only tools that draw
+ * Rust core (core/modules/tools-core-pdf.wasm). Only tools that draw
  * pages load it. Fonts a PDF names but does not embed are drawn with the
  * Liberation faces under /vendor/fonts/liberation, fetched only when a page
  * needs them.
