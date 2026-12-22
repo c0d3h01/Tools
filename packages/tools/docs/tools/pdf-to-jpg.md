@@ -24,5 +24,5 @@ const result = await runTool("pdf-to-jpg", "report.pdf", { format: "png", dpi: 1
 ```
 
 ```sh
-tools pdf-to-jpg report.pdf --format png --dpi 150 --pages 1
+npx @c0d3h01/tools pdf-to-jpg report.pdf --format png --dpi 150 --pages 1
 ```

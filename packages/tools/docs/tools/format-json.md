@@ -21,5 +21,5 @@ const result = await runTool("format-json", "data.json", { sortKeys: true });
 ```
 
 ```sh
-tools format-json data.json --sort-keys
+npx @c0d3h01/tools format-json data.json --sort-keys
 ```

@@ -25,5 +25,5 @@ const result = await runTool("ocr", "report.pdf", { language: "eng", alsoText: t
 ```
 
 ```sh
-tools ocr report.pdf --language eng --also-text
+npx @c0d3h01/tools ocr report.pdf --language eng --also-text
 ```

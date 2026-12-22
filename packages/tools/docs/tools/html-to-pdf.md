@@ -24,5 +24,5 @@ const result = await runTool("html-to-pdf", "invoice.html", { paper: "a4" });
 ```
 
 ```sh
-tools html-to-pdf invoice.html --paper a4
+npx @c0d3h01/tools html-to-pdf invoice.html --paper a4
 ```

@@ -22,5 +22,5 @@ const result = await runTool("flatten", "report.pdf", { mode: "forms" });
 ```
 
 ```sh
-tools flatten report.pdf --mode forms
+npx @c0d3h01/tools flatten report.pdf --mode forms
 ```

@@ -22,5 +22,5 @@ const result = await runTool("convert-image", "photo.png", { to: "webp" });
 ```
 
 ```sh
-tools convert-image photo.png --to webp
+npx @c0d3h01/tools convert-image photo.png --to webp
 ```

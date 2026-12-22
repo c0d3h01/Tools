@@ -21,5 +21,5 @@ const result = await runTool("pdf-to-markdown", "report.pdf");
 ```
 
 ```sh
-tools pdf-to-markdown report.pdf
+npx @c0d3h01/tools pdf-to-markdown report.pdf
 ```

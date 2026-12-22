@@ -22,5 +22,5 @@ const result = await runTool("rotate", "report.pdf", { angle: 90, pages: "2" });
 ```
 
 ```sh
-tools rotate report.pdf --angle 90 --pages 2
+npx @c0d3h01/tools rotate report.pdf --angle 90 --pages 2
 ```

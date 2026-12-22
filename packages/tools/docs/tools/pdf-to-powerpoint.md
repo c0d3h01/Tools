@@ -21,5 +21,5 @@ const result = await runTool("pdf-to-powerpoint", "report.pdf");
 ```
 
 ```sh
-tools pdf-to-powerpoint report.pdf
+npx @c0d3h01/tools pdf-to-powerpoint report.pdf
 ```

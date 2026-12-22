@@ -11,19 +11,9 @@ Everything runs on your side, in your user's browser or in your own process. The
 | A workflow, or an app in another language | [The `tools` command](#on-the-command-line) |
 | An AI agent | [The MCP server](#for-ai-agents), or the guides in [docs](docs/choosing.md) |
 
-[docs/integrating.md](docs/integrating.md) covers Next.js, Electron, Tauri, Capacitor, React Native, Flutter, GitHub Actions, n8n and Python.
+[Add Tools to your app](docs/integrating.md) is the step-by-step guide, with complete samples for web apps, plain HTML pages, Node, mobile and desktop apps, Python, GitHub Actions and AI agents.
 
 ## Install
-
-> **Not on npm yet.** Until the first release, the `npm install` and `npx` commands with this name won't work. Build the package from this repository instead:
->
-> ```sh
-> git clone https://github.com/c0d3h01/Tools && cd Tools
-> npm ci && npm run vendor && npm pack ./packages/tools
-> npm install /path/to/Tools/c0d3h01-tools-0.1.0.tgz   # in your own project
-> ```
->
-> Then run `npx tools` where this page says `npx @c0d3h01/tools`.
 
 ```sh
 npm install @c0d3h01/tools
@@ -59,7 +49,7 @@ Tools run in your process, and a long OCR job blocks it. On a busy server, run t
 The engine has its own workers, WebAssembly and fonts, so your site serves it from a folder. Create that folder once, and again after each update:
 
 ```sh
-npx tools assets public/tools-engine
+npx @c0d3h01/tools assets public/tools-engine
 ```
 
 Then call tools from any page:
@@ -83,7 +73,7 @@ npx @c0d3h01/tools split report.pdf --ranges "1-3, 4-10" -o parts
 npx @c0d3h01/tools export-form form.pdf --json
 ```
 
-`tools help <tool>` lists a tool's options. `--json` prints paths and details for a program to read. The exit code is 0 when it worked, 1 when the tool failed and 2 when the command was wrong.
+`npx @c0d3h01/tools help <tool>` lists a tool's options. `--json` prints paths and details for a program to read. The exit code is 0 when it worked, 1 when the tool failed and 2 when the command was wrong.
 
 ## For AI agents
 

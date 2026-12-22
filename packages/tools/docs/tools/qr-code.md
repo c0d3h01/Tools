@@ -25,5 +25,5 @@ const result = await runTool("qr-code", [], { text: "https://example.com" });
 ```
 
 ```sh
-tools qr-code --text https://example.com
+npx @c0d3h01/tools qr-code --text https://example.com
 ```

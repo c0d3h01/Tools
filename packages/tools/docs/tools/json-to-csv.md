@@ -20,5 +20,5 @@ const result = await runTool("json-to-csv", "records.json");
 ```
 
 ```sh
-tools json-to-csv records.json
+npx @c0d3h01/tools json-to-csv records.json
 ```

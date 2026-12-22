@@ -21,5 +21,5 @@ const result = await runTool("merge", ["cover.pdf", "report.pdf"]);
 ```
 
 ```sh
-tools merge cover.pdf report.pdf
+npx @c0d3h01/tools merge cover.pdf report.pdf
 ```

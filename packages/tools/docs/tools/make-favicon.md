@@ -23,5 +23,5 @@ const result = await runTool("make-favicon", "logo.png");
 ```
 
 ```sh
-tools make-favicon logo.png
+npx @c0d3h01/tools make-favicon logo.png
 ```

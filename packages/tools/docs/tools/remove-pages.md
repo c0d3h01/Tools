@@ -21,5 +21,5 @@ const result = await runTool("remove-pages", "report.pdf", { pages: "2, 5-7" });
 ```
 
 ```sh
-tools remove-pages report.pdf --pages '2, 5-7'
+npx @c0d3h01/tools remove-pages report.pdf --pages '2, 5-7'
 ```

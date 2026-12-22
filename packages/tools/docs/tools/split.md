@@ -23,5 +23,5 @@ const result = await runTool("split", "report.pdf", { ranges: "1-3, 4-10" });
 ```
 
 ```sh
-tools split report.pdf --ranges '1-3, 4-10'
+npx @c0d3h01/tools split report.pdf --ranges '1-3, 4-10'
 ```

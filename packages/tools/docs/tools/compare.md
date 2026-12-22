@@ -19,5 +19,5 @@ const result = await runTool("compare", ["old.pdf", "new.pdf"]);
 ```
 
 ```sh
-tools compare old.pdf new.pdf
+npx @c0d3h01/tools compare old.pdf new.pdf
 ```

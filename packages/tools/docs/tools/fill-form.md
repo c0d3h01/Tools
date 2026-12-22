@@ -22,5 +22,5 @@ const result = await runTool("fill-form", "form.pdf", { values: { name: "Ada Lov
 ```
 
 ```sh
-tools fill-form form.pdf --values '{"name":"Ada Lovelace","agree":true}'
+npx @c0d3h01/tools fill-form form.pdf --values '{"name":"Ada Lovelace","agree":true}'
 ```
