@@ -61,6 +61,13 @@ describe("organize tools", () => {
     expect(box.height).toBeCloseTo(media.height * 0.8, 1);
   });
 
+  it("crops to a small region near one corner", async () => {
+    const r = await crop([sample()], { top: 70, bottom: 10, left: 5, right: 65 }, ctx());
+    const page = (await load(pdfOf(r).bytes)).getPage(0);
+    expect(page.getCropBox().width).toBeCloseTo(page.getMediaBox().width * 0.3, 1);
+    expect(page.getCropBox().height).toBeCloseTo(page.getMediaBox().height * 0.2, 1);
+  });
+
   it("imposes n-up and booklet sheets", async () => {
     const r = await nUp([sample()], { perSheet: 4, paper: "A4P", margin: 10 }, ctx());
     expect((await load(pdfOf(r).bytes)).getPageCount()).toBe(1);

@@ -154,4 +154,48 @@ describe("redact tool", () => {
     await task.destroy();
     expect((result.report ?? []).some((r) => /verified/i.test(r.label + r.value))).toBe(true);
   });
+
+  it("hides what is under a drawn area, and the copies a page can keep of it", async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const p1 = doc.addPage([400, 400]);
+    p1.drawText("Salary 48213", { x: 40, y: 300, size: 12, font });
+    const field = doc.getForm().createTextField("salary");
+    field.setText("Bonus 9917");
+    field.addToPage(p1, { x: 40, y: 200, width: 120, height: 20 });
+    doc.addPage([400, 400]).drawText("Page two stays", { x: 40, y: 300, size: 12, font });
+    const element = doc.context.register(doc.context.obj({ Type: "StructElem", S: "P", ActualText: PDFString.of("Salary 48213") }));
+    doc.catalog.set(PDFName.of("StructTreeRoot"), doc.context.register(doc.context.obj({ Type: "StructTreeRoot", K: [element] })));
+    const input = { name: "pay.pdf", type: "application/pdf", bytes: await doc.save() };
+
+    const result = await redact([input], { areas: [{ page: 0, x: 0.05, y: 0.2, width: 0.5, height: 0.35 }] }, ctx());
+    const out = pdfOf(result);
+    expect(await pageTexts(out.bytes)).toEqual(["", "Page two stays"]);
+    const raw = await rawText(out.bytes);
+    for (const secret of ["48213", "9917"]) {
+      expect(raw).not.toContain(secret);
+      expect(raw).not.toContain(Buffer.from(secret).toString("hex"));
+      // Text strings can also be stored as UTF-16.
+      expect(raw).not.toContain([...secret].map((c) => `00${c.charCodeAt(0).toString(16)}`).join(""));
+    }
+    // The first page is one picture, black where the area was and white outside it.
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const task = pdfjs.getDocument({ data: new Uint8Array(out.bytes), verbosity: 0 });
+    const page = await (await task.promise).getPage(1);
+    const viewport = page.getViewport({ scale: 1 });
+    const canvas = createCanvas(viewport.width, viewport.height);
+    await page.render({ canvas: canvas as never, canvasContext: canvas.getContext("2d") as never, viewport }).promise;
+    const sum = (x: number, y: number) => canvas.getContext("2d").getImageData(x, y, 1, 1).data.slice(0, 3).reduce((a, b) => a + b, 0);
+    expect(sum(60, 97)).toBeLessThan(60);
+    expect(sum(300, 97)).toBeGreaterThan(700);
+    await task.destroy();
+  });
+
+  it("stops when an area doesn't fit the document, instead of leaving it out", async () => {
+    const input = await secretPdf();
+    for (const area of [{ page: 9, x: 0, y: 0, width: 1, height: 1 }, { page: 0, x: 0, y: 0, width: Number.NaN, height: 1 }]) {
+      await expect(redact([input], { terms: "Johnson", areas: [area] }, ctx())).rejects.toThrow(/draw them again/);
+    }
+    await expect(redact([input], {}, ctx())).rejects.toThrow(/Draw over/);
+  });
 });

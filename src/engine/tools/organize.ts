@@ -146,7 +146,7 @@ export const rotate: ToolRun = async ([f], options) => {
 export const crop: ToolRun = async ([f], options) => {
   const doc = await openPdf(f!, options.password);
   const indices = parsePageList(options.pages, doc.getPageCount(), { unique: true });
-  const pct = (k: string) => Math.min(45, Math.max(0, num(options[k], 0))) / 100;
+  const pct = (k: string) => Math.min(98, Math.max(0, num(options[k], 0))) / 100;
   for (const i of indices) {
     const page = doc.getPage(i);
     const box = page.getCropBox();

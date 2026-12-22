@@ -1,6 +1,6 @@
 import UPNG from "@cantoo/pdf-lib/upng";
 import { describe, expect, it } from "vitest";
-import { cropToRatio, fitWithin, resizeTarget, rotatedSize, trimBox } from "~/engine/tools/photo";
+import { cropToArea, cropToRatio, fitWithin, resizeTarget, rotatedSize, trimBox } from "~/engine/tools/photo";
 import { readExif, stripJpeg, stripPng, stripWebp } from "~/engine/util/metadata";
 import { fixture } from "./helpers";
 
@@ -43,6 +43,23 @@ describe("readExif", () => {
   it("reads orientation and spots a GPS block", () => {
     expect(readExif(Uint8Array.from(tiff(6, true)))).toEqual({ orientation: 6, gps: true });
     expect(readExif(Uint8Array.from(tiff(1, false)))).toEqual({ orientation: 1, gps: false });
+  });
+});
+
+describe("cropToArea", () => {
+  it("lands on whole pixels inside the image", () => {
+    expect(cropToArea(400, 300, { x: 10.4, y: 10.6, width: 20.2, height: 20.2 })).toEqual({ x: 10, y: 11, width: 21, height: 20 });
+    expect(cropToArea(400, 300, { x: 390, y: 290, width: 500, height: 500 })).toEqual({ x: 0, y: 0, width: 400, height: 300 });
+  });
+
+  it("starts from the frame the editor shows when nothing was drawn", () => {
+    expect(cropToArea(400, 300, null)).toEqual({ x: 40, y: 30, width: 320, height: 240 });
+    expect(cropToArea(400, 300, undefined, "1:1")).toEqual({ x: 50, y: 0, width: 300, height: 300 });
+  });
+
+  it("asks again for an area or shape it can't use", () => {
+    expect(() => cropToArea(400, 300, { x: 1 })).toThrow("Draw the crop area again.");
+    expect(() => cropToArea(400, 300, null, "2:1:3")).toThrow("Choose a shape.");
   });
 });
 

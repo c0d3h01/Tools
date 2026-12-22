@@ -349,6 +349,49 @@ function scrubDocument(doc: PDFDocument, needles: string[], keepPages: Set<numbe
   return { strings, annots, streams };
 }
 
+/** An area drawn on a page, as fractions of the displayed page from its top-left corner. */
+interface DrawnArea {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function drawnAreas(input: unknown, pages: number): DrawnArea[] {
+  if (!Array.isArray(input)) return [];
+  return (input as DrawnArea[]).map((a) => {
+    const ok = Number.isInteger(a?.page) && a.page >= 0 && a.page < pages && [a.x, a.y, a.width, a.height].every(Number.isFinite) && a.width > 0 && a.height > 0;
+    // Skipping a bad area would leave something visible that the person meant to hide.
+    if (!ok) throw invalid("One of the areas doesn't fit this document. Remove the areas and draw them again.");
+    return a;
+  });
+}
+
+/**
+ * Text under a drawn area isn't known, so nothing can be searched for by
+ * value. Instead this drops every other place a page's text is kept: the
+ * values of form fields on these pages, the form's XML copy and the
+ * document's structure tree, which can repeat text for screen readers.
+ */
+function dropPageCopies(doc: PDFDocument, pages: Iterable<number>) {
+  const clear = ["V", "DV", "RV", "AP", "TU", "MK", "Contents", "RC", "Opt", "I"].map((k) => PDFName.of(k));
+  for (const i of pages) {
+    const annots = doc.getPage(i).node.Annots();
+    for (let k = 0; annots && k < annots.size(); k++) {
+      let node = doc.context.lookup(annots.get(k));
+      for (let depth = 0; node instanceof PDFDict && depth < 32; depth++) {
+        for (const key of clear) node.delete(key);
+        node = doc.context.lookup(node.get(PDFName.of("Parent")));
+      }
+    }
+  }
+  const form = doc.context.lookup(doc.catalog.get(PDFName.of("AcroForm")));
+  if (form instanceof PDFDict) form.delete(PDFName.of("XFA"));
+  doc.catalog.delete(PDFName.of("StructTreeRoot"));
+  doc.catalog.delete(PDFName.of("MarkInfo"));
+}
+
 /** Re-reads a redacted file and lists every place a redacted value still appears. */
 async function findLeaks(bytes: Uint8Array, password: unknown, terms: string[], patterns: string[], values: string[]): Promise<string[]> {
   const leaks: string[] = [];
@@ -384,8 +427,9 @@ export const redact: ToolRun = async ([f], options, ctx) => {
     .map((t) => t.trim())
     .filter(Boolean);
   const patterns = Array.isArray(options.patterns) ? (options.patterns as string[]) : [];
-  if (!terms.length && !patterns.length) throw invalid("Enter words to redact, or pick a pattern.");
   const doc = await openPdf(f!, options.password);
+  const drawn = drawnAreas(options.areas, doc.getPageCount());
+  if (!terms.length && !patterns.length && !drawn.length) throw invalid("Draw over what you want to hide, enter words to find, or pick a pattern.");
   const { doc: pdf, close } = await openPdfjs(f!, options.password);
   const byPage = new Map<number, RedactionBox[]>();
   const matches: Match[] = [];
@@ -406,13 +450,23 @@ export const redact: ToolRun = async ([f], options, ctx) => {
   }
   // Values to hunt for outside the pages: the terms, plus the actual text each pattern matched.
   const values = [...new Set([...terms, ...matches.filter((m) => m.kind !== "term").map((m) => m.text)])];
+  for (const a of drawn) if (!byPage.has(a.page)) byPage.set(a.page, []);
   if (!byPage.size && !values.length) throw new ToolError("empty", "Nothing matched, so nothing was redacted. Check spelling, or note that scanned pages need OCR first.");
   const dpi = Number(options.dpi) || 200;
   const pad = 1.5;
+  if (drawn.length) dropPageCopies(doc, new Set(drawn.map((a) => a.page)));
   const rebuilt = [...byPage.keys()].sort((a, b) => a - b);
   await rasterize(doc, f!.bytes, options.password, rebuilt, dpi, ctx, (i) => (g, scale) => {
     g.fillStyle = "#000";
     for (const b of byPage.get(i) ?? []) g.fillRect((b.x - pad) * scale, (b.y - pad) * scale, (b.w + pad * 2) * scale, (b.h + pad * 2) * scale);
+    for (const a of drawn) {
+      if (a.page !== i) continue;
+      // Rounded outward, so no edge of what is underneath shows through.
+      const { width, height } = g.canvas;
+      const x = Math.floor(a.x * width);
+      const y = Math.floor(a.y * height);
+      g.fillRect(x, y, Math.ceil((a.x + a.width) * width) - x, Math.ceil((a.y + a.height) * height) - y);
+    }
   });
   ctx.progress({ value: 0.9, label: "Removing hidden copies" });
   const untouched = new Set(doc.getPageIndices().filter((i) => !byPage.has(i)));
@@ -434,6 +488,7 @@ export const redact: ToolRun = async ([f], options, ctx) => {
     redactedAt: new Date().toISOString(),
     pages: rebuilt.map((p) => p + 1),
     matches: matches.map((m) => ({ page: m.page + 1, kind: m.kind, length: m.text.length, preview: m.text.length > 4 ? `${m.text.slice(0, 2)}…${m.text.slice(-1)}` : "…" })),
+    drawnAreas: drawn.map((a) => ({ page: a.page + 1, x: a.x, y: a.y, width: a.width, height: a.height })),
     outsidePages: scrubbed,
     verified: true,
   };
@@ -441,11 +496,13 @@ export const redact: ToolRun = async ([f], options, ctx) => {
   return {
     files: [file(named(f!.name, "redacted", "pdf"), bytes, "pdf"), textFile(named(f!.name, "redaction-report", "json"), JSON.stringify(report, null, 2), "json")],
     report: [
-      { label: "Matches", value: String(matches.length) },
+      ...(terms.length || patterns.length ? [{ label: "Matches", value: String(matches.length) }] : []),
+      ...(drawn.length ? [{ label: "Areas drawn", value: String(drawn.length) }] : []),
       { label: "Pages rebuilt as images", value: report.pages.join(", ") || "None" },
       ...(elsewhere ? [{ label: "Removed outside the pages", value: `${elsewhere} (metadata, bookmarks, notes or attachments)` }] : []),
       { label: "Other pages", value: "Unchanged, text still selectable" },
-      { label: "Verified", value: "Output re-read: no redacted value remains", tone: "good" as const },
+      ...(values.length ? [{ label: "Verified", value: "Output re-read: no redacted value remains", tone: "good" as const }] : []),
+      ...(drawn.length ? [{ label: "Check", value: "Bookmarks, notes and other pages may repeat what you covered. Add those words to find them too.", tone: "warn" as const }] : []),
     ],
     data: report,
   };
