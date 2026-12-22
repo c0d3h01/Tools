@@ -18,5 +18,5 @@ const result = await runTool("clean-image", "photo.jpg");
 ```
 
 ```sh
-tools clean-image photo.jpg
+npx @c0d3h01/tools clean-image photo.jpg
 ```

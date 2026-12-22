@@ -22,5 +22,5 @@ const result = await runTool("excel-to-pdf", "figures.xlsx");
 ```
 
 ```sh
-tools excel-to-pdf figures.xlsx
+npx @c0d3h01/tools excel-to-pdf figures.xlsx
 ```

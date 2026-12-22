@@ -49,7 +49,7 @@ Tools run in your process, and a long OCR job blocks it. On a busy server, run t
 The engine has its own workers, WebAssembly and fonts, so your site serves it from a folder. Create that folder once, and again after each update:
 
 ```sh
-npx tools assets public/tools-engine
+npx @c0d3h01/tools assets public/tools-engine
 ```
 
 Then call tools from any page:
@@ -73,7 +73,7 @@ npx @c0d3h01/tools split report.pdf --ranges "1-3, 4-10" -o parts
 npx @c0d3h01/tools export-form form.pdf --json
 ```
 
-`tools help <tool>` lists a tool's options. `--json` prints paths and details for a program to read. The exit code is 0 when it worked, 1 when the tool failed and 2 when the command was wrong.
+`npx @c0d3h01/tools help <tool>` lists a tool's options. `--json` prints paths and details for a program to read. The exit code is 0 when it worked, 1 when the tool failed and 2 when the command was wrong.
 
 ## For AI agents
 

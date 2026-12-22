@@ -21,5 +21,5 @@ const result = await runTool("zip-files", ["report.pdf", "photo.jpg"], { name: "
 ```
 
 ```sh
-tools zip-files report.pdf photo.jpg --name for-ada
+npx @c0d3h01/tools zip-files report.pdf photo.jpg --name for-ada
 ```

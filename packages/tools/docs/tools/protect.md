@@ -22,5 +22,5 @@ const result = await runTool("protect", "report.pdf", { userPassword: "a long pa
 ```
 
 ```sh
-tools protect report.pdf --user-password 'a long password'
+npx @c0d3h01/tools protect report.pdf --user-password 'a long password'
 ```

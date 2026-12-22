@@ -24,5 +24,5 @@ const result = await runTool("redact", "report.pdf", { terms: "Ada Lovelace", pa
 ```
 
 ```sh
-tools redact report.pdf --terms 'Ada Lovelace' --patterns 'email,phone'
+npx @c0d3h01/tools redact report.pdf --terms 'Ada Lovelace' --patterns 'email,phone'
 ```

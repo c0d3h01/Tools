@@ -22,5 +22,5 @@ const result = await runTool("compress", "report.pdf", { level: "high" });
 ```
 
 ```sh
-tools compress report.pdf --level high
+npx @c0d3h01/tools compress report.pdf --level high
 ```

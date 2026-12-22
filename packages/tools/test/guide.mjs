@@ -25,7 +25,7 @@ const node = (file) => execFileSync(process.execPath, [file], { cwd: app, encodi
 for (const f of ["report.pdf", "cover.pdf"]) await copyFile(join(data, "sample.pdf"), join(app, f));
 
 /* Commands */
-const commands = samples.filter((s) => s.language === "sh").flatMap((s) => s.code.split("\n")).filter((line) => line.startsWith("npx tools "));
+const commands = samples.filter((s) => s.language === "sh").flatMap((s) => s.code.split("\n")).filter((line) => line.startsWith("npx @c0d3h01/tools "));
 assert.ok(commands.length >= 4);
 for (const line of commands) execFileSync("sh", ["-c", line], { cwd: app, stdio: ["ignore", "pipe", "pipe"] });
 console.log(`✓ ${commands.length} commands`);

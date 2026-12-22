@@ -93,7 +93,7 @@ export function commandLine(tool: PackageTool): string {
     if (v === true) return flag;
     return `${flag} ${quoteArg(Array.isArray(v) ? v.join(",") : typeof v === "object" ? JSON.stringify(v) : String(v))}`;
   });
-  return ["tools", tool.id, ...exampleFiles(tool).map(quoteArg), ...args].join(" ");
+  return ["npx @c0d3h01/tools", tool.id, ...exampleFiles(tool).map(quoteArg), ...args].join(" ");
 }
 
 /** The same example as a call to the library. */

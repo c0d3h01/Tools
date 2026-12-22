@@ -22,5 +22,5 @@ const result = await runTool("extract-images", "report.pdf");
 ```
 
 ```sh
-tools extract-images report.pdf
+npx @c0d3h01/tools extract-images report.pdf
 ```

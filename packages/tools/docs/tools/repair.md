@@ -20,5 +20,5 @@ const result = await runTool("repair", "report.pdf");
 ```
 
 ```sh
-tools repair report.pdf
+npx @c0d3h01/tools repair report.pdf
 ```

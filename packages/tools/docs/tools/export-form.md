@@ -19,5 +19,5 @@ const result = await runTool("export-form", "form.pdf");
 ```
 
 ```sh
-tools export-form form.pdf
+npx @c0d3h01/tools export-form form.pdf
 ```

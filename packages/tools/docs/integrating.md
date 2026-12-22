@@ -22,10 +22,10 @@ You need Node 22 or later. In your project's folder, run:
 npm install @c0d3h01/tools
 ```
 
-Your project now has the library, `@c0d3h01/tools`, and a command. Run the command inside your project as `npx tools`. To see that it works:
+Your project now has the library, `@c0d3h01/tools`, and a command. Always run it by its full name, because `tools` alone is somebody else's package on npm. To see that it works:
 
 ```sh
-npx tools qr-code --text "https://example.com" -o qr
+npx @c0d3h01/tools qr-code --text "https://example.com" -o qr
 ```
 
 ## Web apps
@@ -94,7 +94,7 @@ With server-side rendering, call `runTool` in an event handler, as above. Code t
 Copy the engine once, then upload the `tools-engine` folder to the root of your site:
 
 ```sh
-npx tools assets tools-engine
+npx @c0d3h01/tools assets tools-engine
 ```
 
 Add this to the page:
@@ -187,7 +187,7 @@ import json
 import subprocess
 
 run = subprocess.run(
-    ["npx", "tools", "pdf-to-text", "report.pdf", "-o", "out", "--json"],
+    ["npx", "@c0d3h01/tools", "pdf-to-text", "report.pdf", "-o", "out", "--json"],
     capture_output=True, text=True,
 )
 answer = json.loads(run.stdout)
@@ -208,7 +208,7 @@ Add the package to the project's `package.json`, and any system that runs comman
   with:
     node-version: 22
 - run: npm ci
-- run: npx tools compress docs/manual.pdf --level high -o dist/manual.pdf
+- run: npx @c0d3h01/tools compress docs/manual.pdf --level high -o dist/manual.pdf
 ```
 
 The same line works in cron, a Makefile, or a workflow tool that you host yourself and that can run commands. The exit code is 0 when it worked, 1 when the tool failed and 2 when the command was wrong.
@@ -260,8 +260,8 @@ export async function answer(call, files) {
 Every tool has an id, such as `compress` or `pdf-to-word`. [Choosing a tool](https://www.tools.harshalsawant.com/guides/choosing.md) has them all, or ask the command:
 
 ```sh
-npx tools find "make a pdf smaller"
-npx tools help compress
+npx @c0d3h01/tools find "make a pdf smaller"
+npx @c0d3h01/tools help compress
 ```
 
 In code, `listTools()`, `findTools("make a pdf smaller")` and `optionsSchema(tool)` give the same, for building your own forms.
@@ -276,7 +276,7 @@ A failure is a `ToolError` with a `code` for your program and a `message` you ca
 | `invalid_input` | Fix the option or file that the message names. |
 | `not_pdf` or `damaged` | Try the `repair` tool, or get the file again. |
 | `empty` | A scanned PDF has no text yet. Run `ocr` first. |
-| "The Tools engine isn't at…" | Create the engine folder with `tools assets`, and check its address. |
+| "The Tools engine isn't at…" | Create the engine folder with `npx @c0d3h01/tools assets`, and check its address. |
 | A message that a font or language isn't installed | Install the package it names. In a browser, copy the engine again afterwards. |
 
 To stop a job, pass `{ signal }` from an `AbortController` after the options.

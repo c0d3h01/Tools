@@ -21,5 +21,5 @@ const result = await runTool("extract-pages", "report.pdf", { pages: "5, 1-3" })
 ```
 
 ```sh
-tools extract-pages report.pdf --pages '5, 1-3'
+npx @c0d3h01/tools extract-pages report.pdf --pages '5, 1-3'
 ```

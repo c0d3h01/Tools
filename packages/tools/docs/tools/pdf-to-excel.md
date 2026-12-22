@@ -22,5 +22,5 @@ const result = await runTool("pdf-to-excel", "report.pdf", { format: "csv" });
 ```
 
 ```sh
-tools pdf-to-excel report.pdf --format csv
+npx @c0d3h01/tools pdf-to-excel report.pdf --format csv
 ```

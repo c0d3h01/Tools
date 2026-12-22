@@ -26,5 +26,5 @@ const result = await runTool("metadata", "report.pdf", { title: "Annual report" 
 ```
 
 ```sh
-tools metadata report.pdf --title 'Annual report'
+npx @c0d3h01/tools metadata report.pdf --title 'Annual report'
 ```
