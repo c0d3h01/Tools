@@ -93,12 +93,28 @@ pub fn encode_lossy(rgba: &[u8], width: u32, height: u32, opts: &LossyOptions<'_
     if q.exact || !opts.prefer_lossless {
         return Ok(lossy);
     }
+    let image = ImageRef {
+        width,
+        height,
+        pixels: PixelsRef::Rgba8(rgba),
+    };
+    // Most photos are several times larger without a palette. A quick try
+    // shows that, and saves the slow search for images where it is close.
+    if rgba.len() > 256 << 10 {
+        let quick = encode(
+            &image,
+            &EncodeOptions {
+                level: opts.level.min(3),
+                filter: FilterStrategy::Auto,
+                ..eopts
+            },
+        )?;
+        if quick.len() / 2 > lossy.len() {
+            return Ok(lossy);
+        }
+    }
     let lossless = encode(
-        &ImageRef {
-            width,
-            height,
-            pixels: PixelsRef::Rgba8(rgba),
-        },
+        &image,
         // Full search for small images; the quick filter choice for big ones.
         &EncodeOptions {
             filter: if rgba.len() <= 4 << 20 { opts.filter } else { FilterStrategy::Auto },

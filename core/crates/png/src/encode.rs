@@ -468,8 +468,9 @@ pub fn encode(img: &ImageRef<'_>, opts: &EncodeOptions<'_>) -> Result<Vec<u8>, E
     let level = opts.level.min(9);
     let raw_guess = t_raw_size(&targets, w, h, opts.interlace);
     let tries: usize = targets.iter().map(|t| picks_for(t).len()).sum();
-    // Big images try strategies at a fast level, then redo the winner.
-    let trial_level = if tries > 1 && raw_guess > (2 << 20) { level.min(3) } else { level };
+    // Strategies rank the same at a fast level, so only the winner is
+    // compressed in full. Icons are quick enough to try each one in full.
+    let trial_level = if tries > 1 && raw_guess > (64 << 10) { level.min(3) } else { level };
     let mut best: Option<(usize, usize, Vec<u8>, Vec<u8>)> = None; // target, size, raw, zlib
     for (ti, t) in targets.iter().enumerate() {
         for pick in picks_for(t) {
