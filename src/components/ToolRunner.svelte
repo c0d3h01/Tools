@@ -140,7 +140,10 @@
       const options = { ...$state.snapshot(values) } as Record<string, unknown>;
       if (tool.special === "fill-form") options.values = $state.snapshot(formValues);
       const attached = Object.fromEntries(Object.entries($state.snapshot(assets)).filter(([, v]) => v)) as Record<string, InputFile>;
-      result = await runTool(tool.id, $state.snapshot(files) as Picked[], options, {
+      // Not $state.snapshot: it would clone every file, and runTool already
+      // copies what it hands to the worker.
+      const inputs = files.map(({ name, type, bytes }) => ({ name, type, bytes }));
+      result = await runTool(tool.id, inputs, options, {
         signal: controller.signal,
         assets: attached,
         onProgress: (p) => (progress = p),
