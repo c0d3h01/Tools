@@ -4,7 +4,7 @@ import { vendorUrl } from "../vendored";
 
 /*
  * OCR worker: keeps text recognition off the page, which stays responsive
- * while a page is read. Messages in:  { type: "start", lang, base }
+ * while a page is read. Messages in:  { type: "start", lang }
  *                                     { type: "read", id, image }
  * Messages out: { type: "ready" } | { type: "page", id, page }
  *               | { type: "error", id?, failure, message }
@@ -13,7 +13,7 @@ import { vendorUrl } from "../vendored";
 
 declare const self: DedicatedWorkerGlobalScope;
 
-export type OcrRequest = { type: "start"; lang: string; base: string } | { type: "read"; id: number; image: PageImage };
+export type OcrRequest = { type: "start"; lang: string } | { type: "read"; id: number; image: PageImage };
 
 let engine: OcrEngine | null = null;
 
@@ -27,7 +27,7 @@ self.onmessage = async (event: MessageEvent<OcrRequest>) => {
   if (msg.type === "start") {
     try {
       engine = await startEngine(async (path) => {
-        const res = await fetch(`${msg.base}${vendorUrl(path)}`);
+        const res = await fetch(vendorUrl(path));
         if (!res.ok) throw new Error(`${path} could not be loaded (${res.status}).`);
         return new Uint8Array(await res.arrayBuffer());
       }, msg.lang);

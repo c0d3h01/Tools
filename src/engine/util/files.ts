@@ -75,7 +75,7 @@ export function bundle(files: OutputFile[], zipName: string): OutputFile[] {
     // Already-compressed formats are stored, everything else deflated.
     entries.push({ name, bytes: f.bytes, level: PRECOMPRESSED.test(name) ? 0 : 6 });
   }
-  return [...files, { name: zipName, type: MIME.zip, bytes: zipBytes(entries) }];
+  return [...files, { name: zipName, type: MIME.zip, bytes: zipBytes(entries), bundle: true }];
 }
 
 export function formatBytes(bytes: number): string {

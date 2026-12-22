@@ -9,6 +9,8 @@ export interface OutputFile {
   name: string;
   type: string;
   bytes: Uint8Array;
+  /** Set on the ZIP that repeats the other files, for a one-click download. */
+  bundle?: true;
 }
 
 export interface ReportItem {

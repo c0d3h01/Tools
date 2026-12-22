@@ -1,7 +1,8 @@
+import { createCanvas } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
 import { openDrawing } from "~/engine/pdf/draw";
 import { openReader } from "~/engine/pdf/ocr";
-import { supportsSimd } from "~/engine/pdf/ocr-engine";
+import { supportsSimd, surerPage, type OcrPage } from "~/engine/pdf/ocr-engine";
 
 /**
  * A one-page PDF with two lines of Helvetica text, which the core draws with
@@ -28,6 +29,37 @@ function textPage(): Uint8Array {
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return new TextEncoder().encode(pdf);
 }
+
+describe("two languages on one page", () => {
+  it("keeps the surer reading of each word", async () => {
+    const canvas = createCanvas(1400, 420);
+    const g = canvas.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, 1400, 420);
+    g.fillStyle = "#111";
+    g.font = "56px sans-serif";
+    g.fillText("Invoice number 48213", 60, 120);
+    const image = () => ({ width: 1400, height: 420, data: new Uint8Array(g.getImageData(0, 0, 1400, 420).data) });
+    const reader = await openReader("eng+hin", new AbortController().signal);
+    try {
+      expect((await reader.read(image())).text).toBe("Invoice number 48213\n");
+    } finally {
+      reader.close();
+    }
+  });
+
+  it("chooses word by word, or by line when the words differ", () => {
+    const box = { x0: 0, y0: 0, x1: 1, y1: 1 };
+    const page = (...words: [string, number][]): OcrPage => {
+      const confidence = words.reduce((n, w) => n + w[1], 0) / words.length;
+      const line = { text: "", bbox: box, baseline: box, confidence, rtl: false, words: words.map(([text, c]) => ({ text, bbox: box, confidence: c, rtl: false })) };
+      line.text = words.map((w) => w[0]).join(" ");
+      return { width: 1, height: 1, text: `${line.text}\n`, confidence, blocks: [{ text: line.text, bbox: box, confidence, paragraphs: [{ text: line.text, bbox: box, confidence, lines: [line] }] }] };
+    };
+    expect(surerPage(page(["Total", 99], ["YTTdT", 40]), page(["109", 30], ["भुगतान", 90])).text).toBe("Total भुगतान\n");
+    expect(surerPage(page(["Total", 60]), page(["To", 80], ["tal", 90])).text).toBe("To tal\n");
+  });
+});
 
 describe("OCR in the core", () => {
   it("reads text with its words placed on the page", async () => {

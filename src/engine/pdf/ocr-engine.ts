@@ -92,8 +92,47 @@ export interface OcrEngine {
   close(): void;
 }
 
-/** Loads the OCR module and the language file `lang` (such as "eng"). */
+type Paragraph = OcrPage["blocks"][number]["paragraphs"][number];
+
+const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0);
+
+function surerLine(a: OcrLine, b: OcrLine): OcrLine {
+  // Both languages find words in the same places, so each word can come from
+  // the language that is surer of it. If they don't, take a whole line.
+  if (a.words.length !== b.words.length) return a.confidence >= b.confidence ? a : b;
+  const words = a.words.map((w, i) => (w.confidence >= b.words[i]!.confidence ? w : b.words[i]!));
+  return { ...a, words, text: words.map((w) => w.text).join(" "), confidence: mean(words.map((w) => w.confidence)) };
+}
+
+/** One page read in two languages, as one page that keeps the surer reading of every word. */
+export function surerPage(a: OcrPage, b: OcrPage): OcrPage {
+  const shape = (p: OcrPage) => p.blocks.map((x) => x.paragraphs.map((y) => y.lines.length).join()).join("|");
+  if (shape(a) !== shape(b)) return a.confidence >= b.confidence ? a : b;
+  const blocks = a.blocks.map((block, i) => {
+    const paragraphs = block.paragraphs.map((p, j): Paragraph => {
+      const lines = p.lines.map((line, k) => surerLine(line, b.blocks[i]!.paragraphs[j]!.lines[k]!));
+      return { ...p, lines, text: lines.map((l) => l.text).join("\n"), confidence: mean(lines.map((l) => l.confidence)) };
+    });
+    return { ...block, paragraphs, text: paragraphs.map((p) => p.text).join("\n\n"), confidence: mean(paragraphs.map((p) => p.confidence)) };
+  });
+  return { ...a, blocks, text: blocks.map((x) => `${x.text}\n`).join("\n"), confidence: mean(blocks.map((x) => x.confidence)) };
+}
+
+/** Starts the engine for `lang`: a code such as "eng", or several joined with "+" for a page that mixes them. */
 export async function startEngine(load: OcrLoader, lang: string): Promise<OcrEngine> {
+  const started = await Promise.allSettled(lang.split("+").map((code) => startLanguage(load, code)));
+  const engines = started.flatMap((s) => (s.status === "fulfilled" ? [s.value] : []));
+  const close = () => engines.forEach((e) => e.close());
+  const failed = started.find((s) => s.status === "rejected");
+  if (failed) {
+    close();
+    throw failed.reason;
+  }
+  return { read: (image) => engines.map((e) => e.read(image)).reduce(surerPage), close };
+}
+
+/** Loads the OCR module and one language file. */
+async function startLanguage(load: OcrLoader, lang: string): Promise<OcrEngine> {
   if (!/^[a-z_]+$/.test(lang)) throw new OcrEngineError("language", `Unknown language “${lang}”.`);
   if (!supportsSimd()) throw new OcrEngineError("browser", "WebAssembly SIMD is not available.");
   const core = createCore();

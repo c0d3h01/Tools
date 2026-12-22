@@ -44,6 +44,9 @@ describe("metadata and security", () => {
     const meta = await inspectMetadata(asInput(pdfOf(r)));
     expect(meta.title).toBe("Field report");
     expect(meta.author).toBe("Ops");
+    // What isn't given stays, and an empty value clears.
+    const later = asInput(pdfOf(await metadata([asInput(pdfOf(r))], { title: "Second", keywords: "" }, ctx())));
+    expect(await inspectMetadata(later)).toMatchObject({ title: "Second", author: "Ops", keywords: "" });
     const stripped = await metadata([sample()], { strip: true }, ctx());
     expect((await inspectMetadata(asInput(pdfOf(stripped)))).title).toBe("");
   });
@@ -84,6 +87,7 @@ describe("forms", () => {
     if (box) expect(after.find((f) => f.name === box.name)!.value).toBe(true);
     const exported = await exportForm([asInput(pdfOf(filled))], { format: "csv" }, ctx());
     expect(new TextDecoder().decode(exported.files[0]!.bytes)).toContain("Ada Lovelace");
+    await expect(fillForm([form], { values: { nothing: "x" } }, ctx())).rejects.toThrow(/no field “nothing”. It has: /);
     const flat = await fillForm([form], { values, flatten: true }, ctx());
     expect(await inspectForm(asInput(pdfOf(flat)))).toHaveLength(0);
   });

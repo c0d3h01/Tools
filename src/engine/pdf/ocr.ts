@@ -62,8 +62,7 @@ export async function openReader(lang: string, signal: AbortSignal): Promise<Tex
     const load: OcrLoader =
       testLoader ??
       (async (path) => {
-        const base = (globalThis as { TOOLS_ASSET_BASE?: string }).TOOLS_ASSET_BASE ?? "";
-        const res = await fetch(`${base}${vendorUrl(path)}`);
+        const res = await fetch(vendorUrl(path));
         if (!res.ok) throw new Error(`${path} could not be loaded (${res.status}).`);
         return new Uint8Array(await res.arrayBuffer());
       });
@@ -110,8 +109,7 @@ export async function openReader(lang: string, signal: AbortSignal): Promise<Tex
   await new Promise<void>((resolve, reject) => {
     if (stopped) return reject(stopped);
     ready = { resolve, reject };
-    const base = (globalThis as { TOOLS_ASSET_BASE?: string }).TOOLS_ASSET_BASE ?? location.origin;
-    worker.postMessage({ type: "start", lang, base });
+    worker.postMessage({ type: "start", lang });
   });
 
   return {

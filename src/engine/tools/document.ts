@@ -72,16 +72,20 @@ export const metadata: ToolRun = async ([f], options) => {
     };
   }
   const value = (k: (typeof FIELDS)[number]) => String(options[k] ?? "").trim();
-  doc.setTitle(value("title"), { showInWindowTitleBar: Boolean(value("title")) });
-  doc.setAuthor(value("author"));
-  doc.setSubject(value("subject"));
-  doc.setCreator(value("creator"));
-  doc.setKeywords(
-    value("keywords")
-      .split(",")
-      .map((k) => k.trim())
-      .filter(Boolean),
-  );
+  // An option left out keeps what the file has; an empty one clears it.
+  const given = (k: (typeof FIELDS)[number]) => options[k] !== undefined;
+  if (given("title")) doc.setTitle(value("title"), { showInWindowTitleBar: Boolean(value("title")) });
+  if (given("author")) doc.setAuthor(value("author"));
+  if (given("subject")) doc.setSubject(value("subject"));
+  if (given("creator")) doc.setCreator(value("creator"));
+  if (given("keywords")) {
+    doc.setKeywords(
+      value("keywords")
+        .split(",")
+        .map((k) => k.trim())
+        .filter(Boolean),
+    );
+  }
   // An old XMP packet would contradict the new Info values in some viewers.
   doc.catalog.delete(PDFName.of("Metadata"));
   const bytes = await savePdf(doc);
@@ -203,9 +207,22 @@ export const fillForm: ToolRun = async ([f], options) => {
   const form = doc.getForm();
   const values = (options.values ?? {}) as Record<string, unknown>;
   let changed = 0;
+  const readOnly: string[] = [];
+  const choose = (name: string, options: string[], picked: string[]) => {
+    const wrong = picked.find((v) => !options.includes(v));
+    if (wrong !== undefined) throw invalid(`“${wrong}” isn't a choice for “${name}”. Use one of: ${options.join(", ")}.`);
+  };
   for (const [name, value] of Object.entries(values)) {
     const field = form.getFieldMaybe(name);
-    if (!field || field.isReadOnly()) continue;
+    if (!field) {
+      const names = form.getFields().map((x) => x.getName());
+      throw names.length ? invalid(`This form has no field “${name}”. It has: ${names.slice(0, 40).join(", ")}${names.length > 40 ? " and more" : ""}.`) : new ToolError("empty", "This PDF has no form fields.");
+    }
+    if (field.isReadOnly()) {
+      readOnly.push(name);
+      continue;
+    }
+    if (field instanceof PDFRadioGroup || field instanceof PDFDropdown) choose(name, field.getOptions(), value ? [String(value)] : []);
     if (field instanceof PDFTextField) {
       const text = String(value ?? "");
       const max = field.getMaxLength();
@@ -221,6 +238,7 @@ export const fillForm: ToolRun = async ([f], options) => {
       else field.clear();
     } else if (field instanceof PDFOptionList) {
       const list = (Array.isArray(value) ? value : [value]).filter(Boolean).map(String);
+      choose(name, field.getOptions(), list);
       if (list.length) field.select(list);
       else field.clear();
     } else continue;
@@ -238,6 +256,7 @@ export const fillForm: ToolRun = async ([f], options) => {
     files: [file(named(f!.name, "filled", "pdf"), await savePdf(doc), "pdf")],
     report: [
       { label: "Fields filled", value: String(changed) },
+      ...(readOnly.length ? [{ label: "Read-only, left as they were", value: readOnly.join(", "), tone: "warn" as const }] : []),
       ...(options.flatten ? [{ label: "Form", value: "Flattened — values are now part of the page" }] : []),
       ...encryptionNote(doc),
     ],
