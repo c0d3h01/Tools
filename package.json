@@ -24,8 +24,9 @@
     "check:types": "astro sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p worker/tsconfig.json --noEmit",
     "check:tokens": "node scripts/lint-tokens.mjs",
     "test": "vitest run",
+    "verify": "node scripts/verify.mjs",
     "test:e2e": "node tests/e2e/run.mjs && node tests/e2e/ui.mjs",
-    "preversion": "node scripts/preversion.mjs && npm run check && npm test",
+    "preversion": "node scripts/preversion.mjs && npm run verify -- --core",
     "postversion": "git push origin HEAD --follow-tags",
     "cf-typegen": "wrangler types worker/worker-configuration.d.ts"
   },

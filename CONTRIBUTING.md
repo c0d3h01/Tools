@@ -30,11 +30,12 @@ Keep pull requests focused. A fix and an unrelated refactor are two pull request
 ```sh
 npm run check      # types, Svelte and the design-token lint
 npm test           # unit tests
-npx astro build
-npm run test:e2e   # every tool in Chromium
+npm run verify     # everything: the above, the build, every tool in Chromium and the npm package
 ```
 
-The first e2e run needs a browser: `npx playwright install chromium`.
+GitHub only lints a pull request, so run `npm run verify` yourself and say in the pull request that it passed.
+
+The first full run needs a browser: `npx playwright install chromium`.
 
 For visual changes, include before and after screenshots at desktop and phone widths in the pull request.
 

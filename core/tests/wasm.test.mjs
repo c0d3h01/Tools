@@ -191,8 +191,8 @@ function readPgm(bytes) {
 }
 
 // The language files are several megabytes, so they are not in the
-// repository. `npm run vendor` copies them into public/vendor/ocr, and CI
-// fetches English into TOOLS_OCR_TESSDATA; without either this test is
+// repository. `npm run vendor` copies them into public/vendor/ocr.*, and
+// TOOLS_OCR_TESSDATA can point elsewhere; without either this test is
 // skipped.
 const vendor = fileURLToPath(new URL("../../public/vendor", import.meta.url));
 const ocrFolder = existsSync(vendor) && readdirSync(vendor).find((name) => name.startsWith("ocr."));

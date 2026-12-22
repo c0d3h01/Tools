@@ -1,0 +1,31 @@
+name: Lint
+
+# Quick checks only. Tests, builds and the browser suites run on a
+# developer's machine: `npm run verify`.
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Copy engine assets, which the types refer to
+        run: npm run vendor
+      - name: Types (Astro, Svelte, Worker) and design-token lint
+        run: npm run check

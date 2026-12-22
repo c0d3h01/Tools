@@ -4,7 +4,7 @@ The core of Tools, written in Rust and compiled to WebAssembly. Every tool
 that runs on the device calls into it, so files never leave the browser.
 
 No outside code: every crate here depends only on other crates in this
-workspace (`scripts/check-no-deps.mjs` enforces it in CI).
+workspace (`scripts/check-no-deps.mjs` enforces it on every change).
 
 ## Layout
 
@@ -17,7 +17,7 @@ workspace (`scripts/check-no-deps.mjs` enforces it in CI).
 | `js/tools-core.js` | The JavaScript side: loads the module and encodes calls. No dependencies. |
 | `tests/*.test.mjs` | Node tests of the JavaScript side against the built module. |
 | `modules/` | The built modules the site ships, and `manifest.json`, which records the source they came from. Committed, so the site builds without Rust. |
-| `scripts/` | The build, and CI helpers: dependency check, size check, source fingerprint. |
+| `scripts/` | The build, and helpers for the checks: dependency check, size check, source fingerprint. |
 
 ## Build and test
 
@@ -32,7 +32,7 @@ npm run core:lint    # dependency check, rustfmt, clippy
 Commit the rebuilt `modules/` with the source change. Two checks keep them together:
 
 - `npm test` compares a fingerprint of the source with the one in `manifest.json`. It needs no Rust.
-- CI rebuilds the modules and compares them byte for byte. The build is reproducible, so a Mac and CI produce the same files.
+- `npm run verify` rebuilds the modules and compares them byte for byte. The build is reproducible, so every machine should produce the same files.
 
 If two branches both change the core, don't merge the `.wasm` files by hand: merge the source, then run `npm run core:build`.
 

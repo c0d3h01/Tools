@@ -1,0 +1,33 @@
+name: Core lint
+
+# The Rust core's quick checks, only when the core changes. Its tests and
+# the comparison of core/modules with a fresh build are in `npm run verify`.
+on:
+  push:
+    branches: [master]
+    paths:
+      - "core/**"
+      - ".github/workflows/core-lint.yml"
+  pull_request:
+    paths:
+      - "core/**"
+      - ".github/workflows/core-lint.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust, as pinned in core/rust-toolchain.toml
+        run: rustup toolchain install
+        working-directory: core
+      - name: No outside crates, format and Clippy
+        run: npm run core:lint

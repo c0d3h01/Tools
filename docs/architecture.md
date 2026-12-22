@@ -48,7 +48,7 @@ Byte-level work (sniffing, ZIP, JSON and CSV, checksums, QR codes, PNG and TIFF,
 - A failure throws a `CoreError` with a stable `kind`, such as `json_syntax`. The tool turns it into a `ToolError` with words for the person.
 - PDF drawing (`tools-core-pdf.wasm`) and OCR (`tools-core-ocr.wasm`) are separate modules, loaded on first use, so other tools don't download them.
 - `pdf/draw.ts` draws pages. Fonts a PDF names but doesn't embed are drawn with Liberation, and a page fetches only the faces it needs.
-- To change it, edit `core/`, run `npm run core:build` and commit both. Unit tests compare the source with the fingerprint in `manifest.json`, and CI rebuilds the modules and compares them byte for byte.
+- To change it, edit `core/`, run `npm run core:build` and commit both. Unit tests compare the source with the fingerprint in `manifest.json`, and `npm run verify` rebuilds the modules and compares them byte for byte.
 
 ### Shared engine code
 
@@ -101,4 +101,4 @@ In a browser, `dist/browser.js` is a small loader and the engine is a folder tha
 - `tests/unit`: Vitest in Node, with fixtures in `testdata/`.
 - `tests/e2e/run.mjs`: uploads a fixture to every tool in Chromium, runs it and checks the downloads.
 - `tests/e2e/ui.mjs`: the tool list, search, theme, overflow and page errors, from phone to desktop sizes.
-- `tests/layout-shift/run.mjs`: records layout shifts on a slow connection. Run it by hand; CI doesn't.
+- `tests/layout-shift/run.mjs`: records layout shifts on a slow connection. Run it by hand; `npm run verify` doesn't.
