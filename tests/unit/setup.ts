@@ -3,6 +3,7 @@ import { loadCore } from "~/engine/core";
 import { setModuleSource, type ModuleName } from "~/engine/modules";
 import { setDrawLoader } from "~/engine/pdf/draw";
 import { setOcrLoader } from "~/engine/pdf/ocr";
+import { vendorUrl } from "~/engine/vendored";
 
 const read = (path: string) => new Uint8Array(readFileSync(new URL(`../../${path}`, import.meta.url)));
 
@@ -15,4 +16,4 @@ await loadCore();
 setDrawLoader(async (path) => read(`vendor/${path}`));
 
 // Language files that `npm run vendor` copies from @tesseract.js-data.
-setOcrLoader(async (path) => read(`public/vendor/${path}`));
+setOcrLoader(async (path) => read(`public${vendorUrl(path)}`));

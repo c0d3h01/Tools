@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { OcrEngineError, startEngine, type OcrEngine, type PageImage } from "./ocr-engine";
+import { vendorUrl } from "../vendored";
 
 /*
  * OCR worker: keeps text recognition off the page, which stays responsive
@@ -26,7 +27,7 @@ self.onmessage = async (event: MessageEvent<OcrRequest>) => {
   if (msg.type === "start") {
     try {
       engine = await startEngine(async (path) => {
-        const res = await fetch(`${msg.base}/vendor/${path}`);
+        const res = await fetch(`${msg.base}${vendorUrl(path)}`);
         if (!res.ok) throw new Error(`${path} could not be loaded (${res.status}).`);
         return new Uint8Array(await res.arrayBuffer());
       }, msg.lang);

@@ -4,13 +4,14 @@ import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { setFontLoader } from "~/engine/fonts";
 import { setPdfjs } from "~/engine/pdf/pdfjs";
 import type { InputFile, OutputFile, ToolContext, ToolResult } from "~/engine/types";
+import { vendorUrl } from "~/engine/vendored";
 import { unzipBytes, zipBytes } from "~/engine/util/zip";
 
 const root = new URL("../../", import.meta.url);
 
 setPdfjs(async () => pdfjs as never, new URL("node_modules/pdfjs-dist/", root).pathname);
 
-setFontLoader(async (file) => new Uint8Array(readFileSync(new URL(`public/vendor/fonts/${file}`, root))));
+setFontLoader(async (file) => new Uint8Array(readFileSync(new URL(`public${vendorUrl(`fonts/${file}`)}`, root))));
 
 export function fixture(name: string, type = "application/pdf"): InputFile {
   return { name, type, bytes: new Uint8Array(readFileSync(new URL(`testdata/${name}`, root))) };

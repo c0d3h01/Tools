@@ -2,6 +2,7 @@ import { CoreError, createCore } from "../../../core/js/tools-core.js";
 import { ToolError, needPassword } from "../errors";
 import { moduleSource } from "../modules";
 import type { InputFile } from "../types";
+import { vendorUrl } from "../vendored";
 
 /*
  * Draws PDF pages with Tools' own renderer, the separate PDF module of the
@@ -15,7 +16,7 @@ type Loader = (path: string) => Promise<Uint8Array>;
 
 let loader: Loader = async (path) => {
   const base = (globalThis as { TOOLS_ASSET_BASE?: string }).TOOLS_ASSET_BASE ?? "";
-  const res = await fetch(`${base}/vendor/${path}`);
+  const res = await fetch(`${base}${vendorUrl(path)}`);
   if (!res.ok) throw new Error(`${path} could not be loaded (${res.status}).`);
   return new Uint8Array(await res.arrayBuffer());
 };

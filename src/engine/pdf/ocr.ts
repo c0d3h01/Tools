@@ -1,4 +1,5 @@
 import { ToolError } from "../errors";
+import { vendorUrl } from "../vendored";
 import { OcrEngineError, startEngine, type OcrEngine, type OcrFailure, type OcrLoader, type OcrPage, type PageImage } from "./ocr-engine";
 
 /*
@@ -62,7 +63,7 @@ export async function openReader(lang: string, signal: AbortSignal): Promise<Tex
       testLoader ??
       (async (path) => {
         const base = (globalThis as { TOOLS_ASSET_BASE?: string }).TOOLS_ASSET_BASE ?? "";
-        const res = await fetch(`${base}/vendor/${path}`);
+        const res = await fetch(`${base}${vendorUrl(path)}`);
         if (!res.ok) throw new Error(`${path} could not be loaded (${res.status}).`);
         return new Uint8Array(await res.arrayBuffer());
       });
