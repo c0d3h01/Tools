@@ -1,0 +1,3 @@
+# Built by `npm run core:build`; see core/README.md.
+core/modules/*.wasm binary linguist-generated
+core/modules/manifest.json linguist-generated

@@ -1,0 +1,8 @@
+# Pinned so every machine builds byte-identical modules and lints with the
+# same clippy. CI compares its build with core/modules. Bump on purpose, and
+# commit the rebuilt modules with the bump.
+[toolchain]
+channel = "1.97.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]
