@@ -1,7 +1,7 @@
 // Copies runtime assets that ship inside npm packages (pdf.js worker and
 // data, OCR language data, qpdf wasm, document fonts) and Tools' own
-// WebAssembly core and the fallback fonts it draws PDF pages with (both
-// committed under vendor/) into public/vendor so the site serves them from
+// WebAssembly core (core/modules) and the fallback fonts it draws PDF pages
+// with (vendor/fonts) into public/vendor so the site serves them from
 // its own origin. public/vendor is generated and is not committed.
 import { cp, mkdir, readdir, rm, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -22,7 +22,7 @@ async function main() {
   await rm(out, { recursive: true, force: true });
 
   for (const file of ["tools-core.wasm", "tools-core-pdf.wasm", "tools-core-ocr.wasm"]) {
-    await copy(join(root, "vendor", "tools-core", file), join(out, "tools-core", file));
+    await copy(join(root, "core", "modules", file), join(out, "tools-core", file));
   }
   await copy(join(root, "vendor", "fonts", "liberation"), join(out, "fonts", "liberation"), (src) => !src.endsWith("LICENSE"));
 

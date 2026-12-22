@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
-  "commit": "7fd134abe82bfe837e5f15135eb4290f4506f58a",
+  "source": "7b11b8b17698a1bfdd18b798d9a33244f67c1b122b3a62b2b82a2ecd862d2ab2",
   "wasm": {
     "file": "tools-core.wasm",
     "bytes": 631908,

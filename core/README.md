@@ -1,8 +1,7 @@
 # Tools core
 
-The core of [Tools](https://github.com/c0d3h01/tools), written in Rust and
-compiled to WebAssembly. Every tool that runs on the device calls into this
-module, so files never leave the browser.
+The core of Tools, written in Rust and compiled to WebAssembly. Every tool
+that runs on the device calls into it, so files never leave the browser.
 
 No outside code: every crate here depends only on other crates in this
 workspace (`scripts/check-no-deps.mjs` enforces it in CI).
@@ -16,20 +15,25 @@ workspace (`scripts/check-no-deps.mjs` enforces it in CI).
 | `crates/wasm/` | The modules the site loads: `abi.rs` (exports), `value.rs` (wire format), `ops.rs` (operation name to crate). Built three times: `basic` for every tool, `pdf` for drawing PDF pages, `ocr` for recognising text. |
 | `js/tools-core.js` | The JavaScript side: loads the module and encodes calls. No dependencies. |
 | `tests/*.test.mjs` | Node tests of the JavaScript side against the built module. |
-| `scripts/` | CI helpers: dependency check, size check, packaging. |
+| `modules/` | The built modules the site ships, and `manifest.json`, which records the source they came from. Committed, so the site builds without Rust. |
+| `scripts/` | The build, and CI helpers: dependency check, size check, source fingerprint. |
 
 ## Build and test
 
+Run these from the repository root. `rust-toolchain.toml` pins the compiler, and rustup installs it on first use.
+
 ```sh
-cargo test --workspace                       # everything, natively
-rustup target add wasm32-unknown-unknown     # once
-node scripts/build-wasm.mjs                  # target/modules/: tools-core.wasm, tools-core-pdf.wasm, tools-core-ocr.wasm
-node --test tests/*.test.mjs
-node scripts/package.mjs                     # dist/: the modules, tools-core.js, manifest.json
+npm run core:build   # rebuild core/modules after changing anything here
+npm run core:test    # native tests, then the JavaScript side against the modules
+npm run core:lint    # dependency check, rustfmt, clippy
 ```
 
-Every push to `main` builds the modules in GitHub Actions and publishes
-`dist/` to the `dist` branch, which the site pins by commit.
+Commit the rebuilt `modules/` with the source change. Two checks keep them together:
+
+- `npm test` compares a fingerprint of the source with the one in `manifest.json`. It needs no Rust.
+- CI rebuilds the modules and compares them byte for byte. The build is reproducible, so a Mac and CI produce the same files.
+
+If two branches both change the core, don't merge the `.wasm` files by hand: merge the source, then run `npm run core:build`.
 
 ## Calling it
 

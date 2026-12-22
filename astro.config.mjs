@@ -56,6 +56,8 @@ export default defineConfig({
     },
   },
   vite: {
+    // Cargo writes thousands of files here; the dev server has no use for them.
+    server: { watch: { ignored: ["**/core/target/**"] } },
     define: {
       __BUILD_COMMIT__: JSON.stringify(buildCommit()),
     },

@@ -6,7 +6,7 @@ resolver = "2"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-repository = "https://github.com/c0d3h01/tools-core"
+repository = "https://github.com/c0d3h01/tools"
 publish = false
 
 # No crate here may depend on anything outside this workspace.

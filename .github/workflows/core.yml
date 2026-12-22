@@ -30,11 +30,8 @@ jobs:
         working-directory: core
     steps:
       - uses: actions/checkout@v4
-      # Pinned so CI lints with the same clippy as local runs. Bump on purpose.
-      - name: Rust 1.97.0 with the WebAssembly target
-        run: |
-          rustup toolchain install 1.97.0 --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
-          rustup default 1.97.0
+      - name: Rust, as pinned in core/rust-toolchain.toml
+        run: rustup toolchain install
       - name: No outside crates
         run: node scripts/check-no-deps.mjs
       - name: Format
@@ -43,10 +40,16 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Native tests
         run: cargo test --workspace
-      - name: Build the WebAssembly modules
-        run: node scripts/build-wasm.mjs
+      # The build is reproducible, so a fresh one must match what is committed.
+      - name: The committed modules are built from this source
+        run: |
+          node scripts/build-wasm.mjs
+          git diff --exit-code --stat -- modules || {
+            echo "::error::core/modules doesn't match core/. Run 'npm run core:build' and commit the result."
+            exit 1
+          }
       - name: Size check (Cloudflare serves files up to 25 MiB)
-        run: node scripts/size-check.mjs target/modules/tools-core.wasm target/modules/tools-core-pdf.wasm target/modules/tools-core-ocr.wasm
+        run: node scripts/size-check.mjs modules/tools-core.wasm modules/tools-core-pdf.wasm modules/tools-core-ocr.wasm
       # Test data only: the English language file the site ships, too large
       # to keep in the repository.
       - name: Fetch the English language file for the OCR test
@@ -60,10 +63,3 @@ jobs:
         env:
           TOOLS_OCR_TESSDATA: ${{ runner.temp }}/tessdata
         run: node --test tests/*.test.mjs
-      - name: Package
-        run: node scripts/package.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tools-core
-          path: core/dist/
-          retention-days: 30

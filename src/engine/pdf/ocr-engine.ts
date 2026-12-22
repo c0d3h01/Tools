@@ -1,8 +1,8 @@
-import { CoreError, createCore } from "../../../vendor/tools-core/tools-core.js";
+import { CoreError, createCore } from "../../../core/js/tools-core.js";
 
 /*
  * Text recognition with Tools' own engine, the OCR module of the Rust core
- * (vendor/tools-core/tools-core-ocr.wasm). It reads the same language files
+ * (core/modules/tools-core-ocr.wasm). It reads the same language files
  * the site has always served (`/vendor/ocr/<lang>.traineddata.gz`). This
  * file has no DOM code: the OCR worker runs it in the browser and unit tests
  * run it directly in Node.

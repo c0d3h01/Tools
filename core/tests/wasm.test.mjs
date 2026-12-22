@@ -1,14 +1,16 @@
 // Loads the built module and calls through it, as the site does.
-// Build them first: node scripts/build-wasm.mjs
+// Build them first: npm run core:build
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { CoreError, call, createCore, init } from "../js/tools-core.js";
 
-const wasm = new URL("../target/modules/tools-core.wasm", import.meta.url);
-const pdfWasm = new URL("../target/modules/tools-core-pdf.wasm", import.meta.url);
-const ocrWasm = new URL("../target/modules/tools-core-ocr.wasm", import.meta.url);
+const wasm = new URL("../modules/tools-core.wasm", import.meta.url);
+const pdfWasm = new URL("../modules/tools-core-pdf.wasm", import.meta.url);
+const ocrWasm = new URL("../modules/tools-core-ocr.wasm", import.meta.url);
 
 test("loads and answers", async () => {
   await init(await readFile(wasm));
@@ -162,10 +164,12 @@ function readPgm(bytes) {
 }
 
 // The language files are several megabytes, so they are not in the
-// repository. CI fetches English into TOOLS_OCR_TESSDATA; without it this
-// test is skipped.
-const tessdata = process.env.TOOLS_OCR_TESSDATA;
-test("OCR reads a page with the English language file", { skip: !tessdata && "set TOOLS_OCR_TESSDATA" }, async () => {
+// repository. `npm run vendor` copies them into public/vendor/ocr, and CI
+// fetches English into TOOLS_OCR_TESSDATA; without either this test is
+// skipped.
+const vendored = fileURLToPath(new URL("../../public/vendor/ocr", import.meta.url));
+const tessdata = process.env.TOOLS_OCR_TESSDATA ?? (existsSync(join(vendored, "eng.traineddata.gz")) ? vendored : undefined);
+test("OCR reads a page with the English language file", { skip: !tessdata && "run npm run vendor, or set TOOLS_OCR_TESSDATA" }, async () => {
   const ocr = createCore();
   await ocr.init(await readFile(ocrWasm));
   let started = performance.now();
