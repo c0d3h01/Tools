@@ -1,6 +1,5 @@
-import { loadCore } from "./core";
 import { ToolError, deserializeError } from "./errors";
-import { MAIN_TOOLS, WORKER_TOOLS } from "./registry";
+import { MAIN_TOOLS, WORKER_TOOLS, prepare } from "./registry";
 import type { InputFile, Progress, ToolOptions, ToolResult } from "./types";
 import type { WorkerRequest, WorkerResponse } from "./worker";
 
@@ -45,6 +44,15 @@ function getWorker(): Worker {
   return worker;
 }
 
+/**
+ * Starts loading what `tool` needs, so a later run doesn't wait for it. Safe
+ * to call at any time; a failure here is retried, and reported, by the run.
+ */
+export function warmTool(tool: string) {
+  if (tool in WORKER_TOOLS && typeof Worker !== "undefined") getWorker().postMessage({ type: "warm", tool } satisfies WorkerRequest);
+  else if (MAIN_TOOLS[tool]) prepare(MAIN_TOOLS[tool], tool).catch(() => {});
+}
+
 /** Copies input bytes so the caller keeps its own (workers receive transferred copies). */
 const copy = (f: InputFile): InputFile => ({ name: f.name, type: f.type, bytes: f.bytes.slice() });
 
@@ -65,7 +73,7 @@ export async function runTool(tool: string, files: InputFile[], options: ToolOpt
   }
   const load = MAIN_TOOLS[tool] ?? WORKER_TOOLS[tool];
   if (!load) throw new ToolError("unsupported", `Unknown tool “${tool}”.`);
-  const [fn] = await Promise.all([load(), loadCore()]);
+  const fn = await prepare(load, tool);
   const controller = new AbortController();
   run.signal?.addEventListener("abort", () => controller.abort(), { once: true });
   try {

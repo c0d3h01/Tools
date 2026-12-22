@@ -17,6 +17,20 @@ test("loads and answers", async () => {
   assert.match(call("version"), /^\d+\.\d+\.\d+$/);
 });
 
+test("loads from a response, streaming when the type allows it", async () => {
+  const bytes = await readFile(wasm);
+  for (const type of ["application/wasm", "application/octet-stream"]) {
+    const core = createCore();
+    await core.init(new Response(bytes, { headers: { "content-type": type } }));
+    assert.equal(core.ready(), true);
+  }
+  const core = createCore();
+  await assert.rejects(core.init(new Response("", { status: 404 })), /404/);
+  // A failed load can be tried again.
+  await core.init(bytes);
+  assert.equal(core.ready(), true);
+});
+
 test("reports errors with a kind", async () => {
   await init(await readFile(wasm));
   assert.throws(() => call("no.such.op"), (e) => e instanceof CoreError && e.kind === "unknown_operation");

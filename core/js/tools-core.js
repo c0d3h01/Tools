@@ -163,7 +163,13 @@ export function createCore() {
       else {
         const response = source instanceof Response ? source : await fetch(source);
         if (!response.ok) throw new Error(`Couldn't load the Tools core (${response.status})`);
-        ({ instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {}));
+        // Streaming compiles while the file downloads and lets the browser
+        // cache the compiled code. It needs the right Content-Type.
+        const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+        ({ instance } =
+          type === "application/wasm" && WebAssembly.instantiateStreaming
+            ? await WebAssembly.instantiateStreaming(response, {})
+            : await WebAssembly.instantiate(await response.arrayBuffer(), {}));
       }
       exports_ = instance.exports;
     })().catch((e) => {

@@ -11,7 +11,7 @@
   import { defaultOptions, fieldVisible } from "~/catalog/tools";
   import type { Tool } from "~/catalog/types";
   import { haptic } from "~/lib/haptics";
-  import { runTool } from "~/engine/client";
+  import { runTool, warmTool } from "~/engine/client";
   import { ToolError } from "~/engine/errors";
   import type { InputFile, Progress, ToolResult } from "~/engine/types";
   import { accepts, readFile, takeHandOff, type Picked } from "~/lib/files";
@@ -51,6 +51,19 @@
       (tool.allowNoInput ? files.length > 0 || Boolean(String(values.url ?? values.text ?? "").trim()) : true) &&
       tool.fields.every((f) => !f.required || !fieldVisible(f, values) || (f.type === "asset" ? assets[f.key] : String(values[f.key] ?? "").trim())),
   );
+
+  // Load the engine while the person chooses a file, once the page is idle.
+  // On a metered connection it waits until they run the tool.
+  onMount(() => {
+    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const start = () => warmTool(tool.id);
+    if (!window.requestIdleCallback) {
+      const timer = setTimeout(start, 1000);
+      return () => clearTimeout(timer);
+    }
+    const idle = requestIdleCallback(start, { timeout: 3000 });
+    return () => cancelIdleCallback(idle);
+  });
 
   onMount(async () => {
     const carried = await takeHandOff().catch(() => [] as Picked[]);

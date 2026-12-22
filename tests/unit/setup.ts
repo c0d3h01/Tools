@@ -1,20 +1,18 @@
 import { readFileSync } from "node:fs";
-import { loadCore, setCoreSource } from "~/engine/core";
+import { loadCore } from "~/engine/core";
+import { setModuleSource, type ModuleName } from "~/engine/modules";
 import { setDrawLoader } from "~/engine/pdf/draw";
 import { setOcrLoader } from "~/engine/pdf/ocr";
 
+const read = (path: string) => new Uint8Array(readFileSync(new URL(`../../${path}`, import.meta.url)));
+
 // Tools' Rust core, read from the committed build instead of fetched.
-setCoreSource(() => readFileSync(new URL("../../core/modules/tools-core.wasm", import.meta.url)));
+const MODULES: Record<ModuleName, string> = { core: "tools-core.wasm", pdf: "tools-core-pdf.wasm", ocr: "tools-core-ocr.wasm" };
+setModuleSource((name) => read(`core/modules/${MODULES[name]}`));
 await loadCore();
 
-/** Where a file the site serves from /vendor/ is kept in the repository. */
-const onDisk = (path: string) =>
-  path.startsWith("tools-core/") ? path.replace("tools-core/", "../../core/modules/") : path.startsWith("ocr/") ? `../../public/vendor/${path}` : `../../vendor/${path}`;
-const read = async (path: string) => new Uint8Array(readFileSync(new URL(onDisk(path), import.meta.url)));
+// Fallback fonts for drawing PDF pages, committed under vendor/.
+setDrawLoader(async (path) => read(`vendor/${path}`));
 
-// The PDF drawing module and its fallback fonts.
-setDrawLoader(read);
-
-// The OCR module, and the language files that `npm run vendor` copies from
-// @tesseract.js-data into public/vendor/ocr.
-setOcrLoader(read);
+// Language files that `npm run vendor` copies from @tesseract.js-data.
+setOcrLoader(async (path) => read(`public/vendor/${path}`));

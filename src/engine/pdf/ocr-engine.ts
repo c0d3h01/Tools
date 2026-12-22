@@ -1,4 +1,5 @@
 import { CoreError, createCore } from "../../../core/js/tools-core.js";
+import { moduleSource } from "../modules";
 
 /*
  * Text recognition with Tools' own engine, the OCR module of the Rust core
@@ -96,17 +97,14 @@ export async function startEngine(load: OcrLoader, lang: string): Promise<OcrEng
   if (!/^[a-z_]+$/.test(lang)) throw new OcrEngineError("language", `Unknown language “${lang}”.`);
   if (!supportsSimd()) throw new OcrEngineError("browser", "WebAssembly SIMD is not available.");
   const core = createCore();
-  const [module, language] = await Promise.all([
-    load("tools-core/tools-core-ocr.wasm").catch((e) => {
+  const [, language] = await Promise.all([
+    core.init(moduleSource("ocr")).catch((e) => {
       throw new OcrEngineError("engine", String(e));
     }),
     load(`ocr/${lang}.traineddata.gz`).catch((e) => {
       throw new OcrEngineError("language", String(e));
     }),
   ]);
-  await core.init(module).catch((e) => {
-    throw new OcrEngineError("engine", String(e));
-  });
   let handle: number;
   try {
     ({ handle } = core.call<{ handle: number }>("ocr.load", { bytes: language }));

@@ -1,5 +1,6 @@
 import { CoreError, createCore } from "../../../core/js/tools-core.js";
 import { ToolError, needPassword } from "../errors";
+import { moduleSource } from "../modules";
 import type { InputFile } from "../types";
 
 /*
@@ -19,23 +20,19 @@ let loader: Loader = async (path) => {
   return new Uint8Array(await res.arrayBuffer());
 };
 
-/** Lets tests read the module and fonts from disk instead of fetching them. */
+/** Lets tests read the fonts from disk instead of fetching them. */
 export function setDrawLoader(fn: Loader) {
   loader = fn;
 }
 
 const pdfCore = createCore();
-let loading: Promise<void> | null = null;
 
-function loadPdfCore(): Promise<void> {
+/** Loads the PDF module once. Drawing does this itself; call it early to save the wait. */
+export function loadPdfCore(): Promise<void> {
   if (pdfCore.ready()) return Promise.resolve();
-  loading ??= loader("tools-core/tools-core-pdf.wasm")
-    .then((bytes) => pdfCore.init(bytes))
-    .catch(() => {
-      loading = null;
-      throw new ToolError("network", "Tools couldn't load its PDF engine. Check your connection, then reload the page and try again.");
-    });
-  return loading;
+  return pdfCore.init(moduleSource("pdf")).catch(() => {
+    throw new ToolError("network", "Tools couldn't load its PDF engine. Check your connection, then reload the page and try again.");
+  });
 }
 
 type Family = "sans" | "serif" | "mono" | "symbol" | "dingbats";
