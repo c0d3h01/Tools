@@ -16,7 +16,7 @@ const DEVICES = {
   tablet: { viewport: { width: 820, height: 1180 }, hasTouch: true },
   desktop: { viewport: { width: 1440, height: 900 } },
 };
-const PAGES = ["/", "/tools/", "/tools/merge/", "/tools/crop/", "/tools/hash-file/", "/about/", "/privacy/", "/terms/", "/security/", "/licenses/", "/sponsor/"];
+const PAGES = ["/", "/tools/", "/tools/merge/", "/tools/crop/", "/tools/hash-file/", "/about/", "/developers/", "/privacy/", "/terms/", "/security/", "/licenses/", "/sponsor/"];
 // Served with a 404 status on purpose: the not-found page.
 const MISSING = "/no-such-page/";
 
@@ -135,6 +135,28 @@ async function checkWorkbench(page, base, check) {
   check("desktop with files chosen the run button is ready and in view", ready.inView && ready.beside && ready.enabled, JSON.stringify(ready));
 }
 
+/** The way from the home page to a tool's code: every tool is offered, every link on the way lands, and the code copies. */
+async function checkIntegration(page, base, check) {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(base + "/", { waitUntil: "networkidle" });
+  const tools = await page.locator(".tool-row").count();
+  const anchors = await page.$$eval('main a[href^="/developers/#"]', (links) => links.map((a) => a.hash));
+  await page.goto(base + "/developers/", { waitUntil: "networkidle" });
+  const dead = await page.evaluate(
+    (more) => [...document.querySelectorAll('main a[href^="#"]')].map((a) => a.hash).concat(more).filter((h) => !document.getElementById(h.slice(1))),
+    anchors,
+  );
+  check("the integration guide's links land on a section", anchors.length > 0 && dead.length === 0, dead.join(" "));
+  const offered = await page.locator(".features .tool-row").count();
+  check("the integration guide offers every tool", tools > 0 && offered === tools, `${offered} of ${tools}`);
+  await page.locator('.features a[href="/tools/compress/#integrate"]').click();
+  await page.waitForURL("**/tools/compress/#integrate");
+  await page.locator(".sample__copy").first().click();
+  await page.waitForFunction(() => document.querySelector(".sample__copy").textContent === "Copied");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  check("a tool's page copies the code that runs it", copied.includes('runTool("compress"'), copied.split("\n").at(-1));
+}
+
 /** The header fits on one line, and the tool list narrows by typing and by file. */
 async function checkList(page, base, device, check) {
   await page.goto(base + "/", { waitUntil: "networkidle" });
@@ -249,6 +271,7 @@ async function main() {
       }
 
       if (device === "desktop") await checkWorkbench(page, base, check);
+      if (device === "desktop") await checkIntegration(page, base, check);
       await checkList(page, base, device, check);
       await checkSearch(page, base, device, check);
       await checkTheme(page, base, device, check);

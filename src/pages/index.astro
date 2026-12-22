@@ -22,7 +22,7 @@ const jsonLd = [
     name: "Tools",
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "Any (web browser)",
-    description: "Free PDF and image tools that run in your browser: merge, split, compress, convert, edit, sign, redact, OCR, resize and clean photos.",
+    description: "Free PDF and image tools that run in your browser: merge, split, compress, convert, edit, redact, OCR, resize and clean photos.",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     isAccessibleForFree: true,
     license: "https://www.apache.org/licenses/LICENSE-2.0",
@@ -35,10 +35,20 @@ const jsonLd = [
   },
 ];
 ---
-<Base title="Tools" description={`${TOOLS.length} free PDF and image tools that run in your browser. Merge, compress, convert, sign and redact PDFs, or shrink and clean photos, without uploading anything.`} {jsonLd}>
+<Base title="Tools" description={`${TOOLS.length} free PDF and image tools that run in your browser. Merge, compress, convert, protect and redact PDFs, or shrink and clean photos, without uploading anything.`} {jsonLd}>
   <div class="page home">
     <h1 class="page-title">PDF, image and file tools that run on your device</h1>
     <ToolIndex />
+    <section class="integrate" aria-labelledby="integrate-title">
+      <h2 id="integrate-title">Add these tools to your own product</h2>
+      <p>All {TOOLS.length} are free to build into what you make. They run on your side, with no API key and nothing sent to us.</p>
+      <dl>
+        <div><dt><a href="/developers/#web-apps">Websites and apps</a></dt><dd>Let people merge, convert or shrink files without leaving your page.</dd></div>
+        <div><dt><a href="/developers/#workflows">Workflows</a></dt><dd>Convert and clean up files in scripts, scheduled jobs and pipelines.</dd></div>
+        <div><dt><a href="/developers/#ai-agents">AI agents</a></dt><dd>Give an agent tools to read, fill in and redact documents.</dd></div>
+      </dl>
+      <a class="btn" href="/developers/">See how to add them</a>
+    </section>
     <section class="faq" aria-labelledby="faq-title">
       <h2 id="faq-title">Questions</h2>
       {faqs.map((f) => (
@@ -58,9 +68,40 @@ const jsonLd = [
   h1 {
     margin-bottom: var(--space-6);
   }
+  .integrate {
+    max-width: var(--measure);
+    margin-top: var(--space-12);
+  }
+  .integrate h2 {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+  }
+  .integrate p,
+  .integrate dd {
+    color: var(--color-text-soft);
+  }
+  .integrate dl {
+    display: grid;
+    gap: var(--space-4);
+    margin-block: var(--space-5);
+  }
+  .integrate dt {
+    font-weight: var(--weight-medium);
+  }
+  .integrate dt a {
+    color: var(--color-link);
+    text-underline-offset: 0.18em;
+  }
+  @media (min-width: 40rem) {
+    .integrate dl > div {
+      display: grid;
+      grid-template-columns: 11rem 1fr;
+    }
+  }
   .faq {
     max-width: var(--measure);
-    margin-top: var(--space-8);
+    margin-top: var(--space-12);
   }
   .faq h2 {
     margin-bottom: var(--space-2);

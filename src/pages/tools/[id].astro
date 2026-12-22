@@ -3,6 +3,8 @@ import ToolRunner from "~/components/ToolRunner.svelte";
 import { GROUP_MAP, TOOLS, getTool, toolHref, toolsByGroup } from "~/catalog/tools";
 import type { NextTool, RunnerTool, Tool } from "~/catalog/types";
 import Base from "~/layouts/Base.astro";
+import { listTools } from "../../../packages/tools/src/catalog";
+import { commandLine, javascript } from "../../../packages/tools/src/guides";
 
 export function getStaticPaths() {
   return TOOLS.map((tool) => ({ params: { id: tool.id }, props: { tool } }));
@@ -21,6 +23,10 @@ const next: NextTool[] = ["compress", "merge", "protect", "page-numbers", "water
   .filter((t) => t !== id)
   .slice(0, 6)
   .map((t) => ({ id: t, name: getTool(t).name, maxFiles: getTool(t).maxFiles }));
+// The same example as in the package's guide for this tool.
+const packaged = listTools().find((t) => t.id === id)!;
+const sample = `import { runTool } from "@c0d3h01/tools";\n\n${javascript(packaged)}`;
+const command = commandLine(packaged);
 const site = Astro.site?.origin ?? "";
 
 const jsonLd = [
@@ -60,6 +66,15 @@ const jsonLd = [
         <p>{tool.how}</p>
         {tool.notes && <p>{tool.notes}</p>}
         {tool.tips && tool.tips.length > 0 && <ul>{tool.tips.map((t) => <li>{t}</li>)}</ul>}
+
+        <h2 id="integrate">Use it in your own app or workflow</h2>
+        <p>{tool.name} also runs inside your website, server, script or AI agent, on your side. <a href="/developers/">Set it up</a>, then call it from JavaScript:</p>
+        {tool.runtime !== "device" && <p>The package never uses a server, so it does less than this page. {packaged.avoid}</p>}
+        <pre><code>{sample}</code></pre>
+        {tool.maxFiles > 0 && <p>In a web page, pass the file your visitor chose instead of a name.</p>}
+        <p>Or run it as a command:</p>
+        <pre><code>{command}</code></pre>
+        <p><a href={`/guides/${tool.id}.md`}>All options and limits</a></p>
       </section>
       <nav aria-labelledby="related-title">
         <h2 id="related-title">More in {group.name}</h2>
@@ -70,6 +85,10 @@ const jsonLd = [
     </div>
   </div>
 </Base>
+
+<script>
+  import "~/lib/copy-code";
+</script>
 
 <style>
   .tool-page {
@@ -83,6 +102,7 @@ const jsonLd = [
   }
   .tool-info {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* long code lines scroll instead of widening the page */
     gap: var(--space-10);
     margin-top: var(--space-16);
   }
@@ -98,8 +118,13 @@ const jsonLd = [
     color: var(--color-text);
   }
   .prose p,
-  .prose ul {
+  .prose ul,
+  .prose pre {
     margin-top: var(--space-2);
+  }
+  .prose #integrate {
+    margin-top: var(--space-10);
+    scroll-margin-top: var(--space-6);
   }
   .related {
     columns: 2;
