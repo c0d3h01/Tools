@@ -6,6 +6,11 @@ Cloudflare Worker. Their own licenses apply to them, not to Tools' code.
 Full license texts are included in each package in `node_modules` and in the
 built assets' license comments.
 
+## Interface fonts (SIL Open Font License 1.1)
+
+IBM Plex Sans and IBM Plex Mono, Copyright 2019 IBM Corp., are committed in
+`ui/assets/fonts/` with their licence text and used by the Rust pages.
+
 ## Document fonts (SIL Open Font License 1.1)
 
 Copied to `public/vendor/fonts/` at build time from the `@expo-google-fonts/*`

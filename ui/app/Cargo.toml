@@ -1,0 +1,21 @@
+[package]
+name = "tools-ui"
+description = "Pages, components and islands of the Tools site."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+ssr = ["leptos/ssr"]
+hydrate = ["leptos/hydrate"]
+
+[dependencies]
+leptos = { workspace = true, features = ["islands"] }
+wasm-bindgen.workspace = true
+js-sys.workspace = true
+send_wrapper = "0.6"
+web-sys = { workspace = true, features = ["Blob", "BlobPropertyBag", "Clipboard", "DataTransfer", "DragEvent", "File", "FileList", "HtmlAnchorElement", "HtmlDialogElement", "HtmlInputElement", "HtmlTextAreaElement", "KeyboardEvent", "MessageEvent", "Navigator", "Storage", "Url", "Worker", "WorkerOptions", "WorkerType", "Window", "Document", "Element", "HtmlElement", "Performance"] }

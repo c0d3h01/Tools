@@ -1,0 +1,1 @@
+try{const t=localStorage.getItem("tools-theme");if(t)document.documentElement.dataset.theme=t}catch{}addEventListener("submit",e=>{if(!window.toolsReady){e.preventDefault();window.toolsEarly=e.target}})
